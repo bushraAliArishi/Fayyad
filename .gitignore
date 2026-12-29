@@ -1,0 +1,20 @@
+# The signing key, its password, built packages and local build output never belong in this repository.
+keystore/
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+password*.txt
+local.properties
+build/
+*.apk
+*.aab
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+# screenshots and logs written by the page tests
+uitests/shots/
+uitests/logs/

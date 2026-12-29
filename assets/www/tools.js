@@ -1,0 +1,208 @@
+/* tools.js: two helpers for the month pages.
+   1. Weekly expenses (petrol and the like): a rule {id, n, a, dow, f, c, gr, hw} puts one dated entry per week into the pay period
+      the date falls in. Entries are normal month entries (extras) tagged q[12] = rule id and q[13] = yyyy-mm-dd, so they count in the
+      month like any other and the Fixed page can add them up per month. hw (high-water mark) is the last date already written, so a
+      week she deleted by hand is never written again and the list only grows forward (up to the end of the last year the app has).
+      Weeks that fall in a closed month are saved as paid (a closed month can't be ticked afterwards).
+   2. "Clean the month" (current month only): deletes the ordinary entries; fixed items, installments and weekly entries stay.
+      Items are deleted the way the item sheet deletes them (fxDelItem: gone from this month on, closed months keep their figures);
+      one-off entries of the month are removed.
+   Loaded after fixed.js; uses its globals (D, S, M, $, esc, fm, save, render, openSh, closeSh, CATS, GR, covName, curBlock, fxLocked,
+   fxLockedM, fxNow, fxK, fxSY, fxId, fxTl, fxStop, fxClearFrom, fxLabel, fxToast). */
+
+var WK_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+function wkRules() { return D.wk || (D.wk = []); }
+function wkFind(id) { return wkRules().filter(function (r) { return r.id === id; })[0]; }
+function wkIso(d) { var m = d.getMonth() + 1, x = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (x < 10 ? '0' : '') + x; }
+function wkParse(s) { var a = String(s).split('-'); return new Date(+a[0], +a[1] - 1, +a[2]); }
+function wkFmt(iso) { var a = iso.split('-'); return a[2] + '/' + a[1] + '/' + a[0]; }
+function wkBlock(d) { var p = D.pay || 26, y = d.getFullYear(), m = d.getMonth() + 1; if (d.getDate() < p) { m--; if (m < 1) { m = 12; y--; } } return { y: y, m: m }; }
+function wkFirstDay() { var ys = Object.keys(D.yrs).map(Number); return wkIso(new Date(Math.min.apply(null, ys), 0, D.pay || 26)); }
+function wkLastDay() { var ys = Object.keys(D.yrs).map(Number); return wkIso(new Date(Math.max.apply(null, ys) + 1, 0, (D.pay || 26) - 1)); }
+/* how many dates with this weekday the pay period (y, m) holds from date f on */
+function wkWeeks(dow, f, y, m) {
+  var p = D.pay || 26, d = new Date(y, m - 1, p), end = new Date(y, m, p), n = 0;
+  for (; d < end; d.setDate(d.getDate() + 1)) { if (d.getDay() === dow && wkIso(d) >= f) n++; }
+  return n;
+}
+
+/* write the weeks that are not written yet; returns true when something was added */
+function wkApply() {
+  var any = false, lim = wkLastDay(), first = wkFirstDay();
+  wkRules().forEach(function (r) {
+    var d = wkParse(r.f < first ? first : r.f), last = r.hw || '';
+    while (d.getDay() !== r.dow) d.setDate(d.getDate() + 1);
+    var done = last;
+    for (; ; d.setDate(d.getDate() + 7)) {
+      var iso = wkIso(d);
+      if (iso > lim) break;
+      done = iso > done ? iso : done;
+      if (iso <= last) continue;
+      var b = wkBlock(d), Y = D.yrs[b.y];
+      if (!Y) continue;
+      var q = [r.n, r.a, fxLocked(b.y, b.m) ? 1 : 0, r.c || 0, 'أسبوعي • ' + WK_DAYS[r.dow] + ' ' + wkFmt(iso).slice(0, 5), '', '', '', r.gr || 'car', d.getDate(), '', 0];
+      q[12] = r.id; q[13] = iso;
+      Y.m[b.m].x.push(q);
+      any = true;
+    }
+    if (done !== last) { r.hw = done; any = true; }
+  });
+  return any;
+}
+/* every entry of a rule, as [year, block, entry] */
+function wkEntries(r) {
+  var out = [];
+  Object.keys(D.yrs).forEach(function (ys) {
+    var y = +ys;
+    for (var b = 1; b <= 12; b++) D.yrs[y].m[b].x.forEach(function (q) { if (q[12] === r.id) out.push([y, b, q]); });
+  });
+  return out;
+}
+function wkTotals(r) {
+  var by = {};
+  wkEntries(r).forEach(function (e) {
+    var k = fxK(e[0], e[1]), t = by[k] || (by[k] = { k: k, n: 0, paid: 0, all: 0 });
+    t.n++; t.all += e[2][1]; if (e[2][2]) t.paid += e[2][1];
+  });
+  return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.k - b.k; });
+}
+function wkEach(r, fn) { wkEntries(r).forEach(function (e) { fn(e[0], e[1], e[2]); }); }
+
+/* ---------- the card on the Fixed page ---------- */
+function wkCardHtml() {
+  var rs = wkRules(), now = fxNow(), h = '<div class="card"><h3>المصروف الأسبوعي ⛽</h3><p class="mut">مبلغ يتكرر كل أسبوع، مثل البنزين. ينضاف لحاله في اليوم اللي تحددينه، وتشوفين تحت كم صرفتي في كل شهر.</p>';
+  if (!rs.length) h += '<div class="mut">ما فيه مصروف أسبوعي بعد.</div>';
+  rs.forEach(function (r) {
+    var t = wkTotals(r).filter(function (x) { return x.k <= now; }), sum = 0;
+    h += '<div class="evr"><button class="evb" data-wk-open="' + esc(r.id) + '"><i class="evi" style="--c:var(--ac)">⛽</i><span style="min-width:0"><b>' + esc(r.n) + '</b><span class="mut" style="display:block">كل ' + WK_DAYS[r.dow] + ' • من ' + wkFmt(r.f) + '</span></span></button><b>' + fm(r.a) + '</b></div>';
+    if (t.length) {
+      h += '<div style="margin:4px 0 12px">' + t.map(function (x) {
+        sum += x.paid;
+        return '<div class="ln"><span>' + fxLabel(x.k) + ' <span class="mut">• ' + x.n + (x.n === 1 ? ' أسبوع' : x.n === 2 ? ' أسبوعين' : x.n < 11 ? ' أسابيع' : ' أسبوع') + '</span></span><span><b>' + fm(x.paid) + '</b>' + (x.paid !== x.all ? ' <span class="mut">من ' + fm(x.all) + '</span>' : '') + '</span></div>';
+      }).join('') + '<div class="ln"><span>المجموع المدفوع</span><b>' + fm(sum) + '</b></div></div>';
+    }
+  });
+  return h + '<div class="rw"><button class="bt" data-wk-new="1">+ أضيفي مصروف أسبوعي</button></div></div>';
+}
+
+/* ---------- add / edit sheet ---------- */
+function wkSheet(id) {
+  var r = id ? wkFind(id) : null;
+  if (id && !r) return;
+  var td = new Date(), dow = r ? r.dow : td.getDay(), f = r ? r.f : wkIso(td), first = wkFirstDay();
+  var dayOpts = WK_DAYS.map(function (n, i) { return '<option value="' + i + '"' + (dow === i ? ' selected' : '') + '>' + n + '</option>'; }).join('');
+  var catOpts = CATS.map(function (c, i) { return '<option value="' + i + '"' + ((r ? r.c : 0) === i ? ' selected' : '') + '>' + c + '</option>'; }).join('');
+  var grOpts = GR.map(function (g) { return '<option value="' + g[0] + '"' + ((r ? r.gr : 'car') === g[0] ? ' selected' : '') + '>' + g[2] + ' ' + g[1] + '</option>'; }).join('');
+  var repOpts = '<option value="">لا</option>' + S.items.filter(function (i) { return i.rt == null; }).map(function (i) { return '<option value="' + esc(i.id) + '">' + esc(i.n) + '</option>'; }).join('');
+  $('shb').innerHTML = '<h3>' + (r ? 'تعديل المصروف الأسبوعي' : 'مصروف أسبوعي جديد') + '</h3>' +
+    '<label>الاسم</label><input id="w1" value="' + esc(r ? r.n : 'بنزين') + '">' +
+    '<label>المبلغ كل أسبوع (ريال)</label><input id="w2" type="number" inputmode="decimal" min="0" value="' + (r ? r.a : '') + '">' +
+    '<label>اليوم</label><select id="w3">' + dayOpts + '</select>' +
+    '<label>يبدأ من تاريخ</label><input id="w4" type="date" value="' + f + '" min="' + first + '"' + (r ? ' disabled' : '') + '>' +
+    '<label>النوع</label><select id="w5">' + catOpts + '</select>' +
+    '<label>المجموعة</label><select id="w6">' + grOpts + '</select>' +
+    (r ? '<p class="mut">لتغيير تاريخ البداية احذفي المصروف وأنشئيه من جديد. التعديل يغيّر الأسابيع اللي ما انقفلت بس.</p>' :
+      '<label>يحل محل بند شهري؟</label><select id="w7">' + repOpts + '</select><div class="mut">لو عندك بند شهري للبنزين (مثل «وقود السيارة») اختاريه عشان ما ينحسب مرتين. ينوقف من الشهر الحالي وما بعده.</div>') +
+    '<div class="pv" id="w9"></div>' +
+    '<div class="rw"><button class="bt" id="ws">حفظ</button>' + (r ? '<button class="bt d" id="wd">حذف</button>' : '') + '<button class="bt g" id="wc">إلغاء</button></div>';
+  openSh(); $('wc').onclick = closeSh;
+  var pv = function () {
+    var a = +$('w2').value || 0, d = +$('w3').value, st = $('w4').value || f, cb = curBlock(), n = wkWeeks(d, st, cb.y, cb.m), b = $('w9');
+    b.className = 'pv';
+    b.textContent = a ? 'هذي الفترة (' + covName(cb.m) + '): ' + n + (n === 1 ? ' أسبوع' : ' أسابيع') + ' × ' + fm(a) + ' = ' + fm(a * n) + ' ريال. عدد الأسابيع يتغير بين 4 و5 حسب الشهر.' : 'اكتبي المبلغ لتشوفين المجموع المتوقع للشهر.';
+  };
+  ['w2', 'w3', 'w4'].forEach(function (k) { $(k).oninput = pv; $(k).onchange = pv; });
+  pv();
+  $('ws').onclick = function () {
+    var a = Math.round((+$('w2').value || 0) * 100) / 100, nm = $('w1').value.trim() || 'مصروف أسبوعي';
+    if (a <= 0) { $('w2').focus(); return; }
+    var d = +$('w3').value, c = +$('w5').value, gr = $('w6').value;
+    if (r) {
+      var today = wkIso(new Date());
+      r.n = nm; r.a = a; r.c = c; r.gr = gr;
+      wkEach(r, function (y, b, q) {
+        if (fxLocked(y, b) || q[2]) return;
+        q[0] = nm; q[1] = a; q[3] = c; q[8] = gr;
+      });
+      if (d !== r.dow) {
+        Object.keys(D.yrs).forEach(function (ys) {
+          for (var b = 1; b <= 12; b++) {
+            if (fxLocked(+ys, b)) continue;
+            D.yrs[ys].m[b].x = D.yrs[ys].m[b].x.filter(function (q) { return !(q[12] === r.id && !q[2] && q[13] > today); });
+          }
+        });
+        r.dow = d; r.hw = r.f > today ? '' : today;
+        wkApply();
+      }
+    } else {
+      var st = $('w4').value || wkIso(new Date()), rep = $('w7').value;
+      if (st < wkFirstDay()) st = wkFirstDay();
+      wkRules().push({ id: fxId('w'), n: nm, a: a, dow: d, f: st, c: c, gr: gr, hw: '' });
+      if (rep) { if (fxTl()[rep]) fxStop(rep, fxNow()); else fxClearFrom(rep, fxNow()); }
+      wkApply();
+    }
+    save(); closeSh(); render();
+  };
+  if (r) $('wd').onclick = function () {
+    if (!this.dataset.s) { this.dataset.s = 1; this.textContent = 'تأكيد الحذف (المدفوع والمقفل يبقى)'; return; }
+    Object.keys(D.yrs).forEach(function (ys) {
+      for (var b = 1; b <= 12; b++) {
+        if (fxLocked(+ys, b)) continue;
+        D.yrs[ys].m[b].x = D.yrs[ys].m[b].x.filter(function (q) { return !(q[12] === r.id && !q[2]); });
+      }
+    });
+    D.wk = wkRules().filter(function (x) { return x !== r; });
+    save(); closeSh(); render();
+  };
+}
+
+/* ---------- clean the month ---------- */
+function clCollect() {
+  var d = S.m[M], out = { it: [], x: [] };
+  S.items.forEach(function (i) {
+    if (i.rt != null || i.fx || i.g === 'inst' || (D.fxt && D.fxt[i.id])) return;
+    var c = d.v[i.id];
+    if (!c || (!c[0] && !c[1])) return;
+    out.it.push(i);
+  });
+  d.x.forEach(function (q, ix) {
+    if (q[6] || q[12] || q[8] === 'inst') return;
+    out.x.push(ix);
+  });
+  return out;
+}
+function clCardHtml() {
+  if (typeof V === 'undefined' || V !== 'm' || fxK(fxSY(), M) !== fxNow()) return '';
+  var c = clCollect(), n = c.it.length + c.x.length;
+  return '<div class="card" id="clbox"><h3>تنظيف الشهر 🧹</h3><p class="mut">يحذف من ' + covName(M) + ' كل البنود العادية بضغطة. الثوابت والأقساط والمصروف الأسبوعي تبقى.</p>' +
+    '<div class="rw"><button class="bt g" data-cl-go="1"' + (n ? '' : ' disabled') + '>' + (n ? 'نظفي ' + covName(M) + ' (' + n + ' بند)' : 'ما فيه بنود عادية') + '</button></div></div>';
+}
+function clAsk() {
+  var box = $('clbox'), c = clCollect(), d = S.m[M], names = c.it.map(function (i) { return i.n; }).concat(c.x.map(function (ix) { return d.x[ix][0]; })), n = names.length;
+  if (!box || !n) return;
+  var paid = c.it.filter(function (i) { return d.v[i.id][1]; }).length + c.x.filter(function (ix) { return d.x[ix][2]; }).length;
+  box.innerHTML = '<h3>تأكيد تنظيف ' + covName(M) + '</h3><p>يتحذف <b>' + n + '</b> بند' + (paid ? ' (منها ' + paid + ' مدفوع)' : '') + ': <span class="mut">' + names.slice(0, 12).map(esc).join('، ') + (n > 12 ? ' وغيرها' : '') + '</span></p>' +
+    '<p class="mut">البنود تنحذف من ' + covName(M) + ' وما بعده، والشهور اللي فاتت تحتفظ بأرقامها. الثوابت والأقساط والمصروف الأسبوعي ما تنحذف. الحذف ما يرجع.</p>' +
+    '<div class="rw"><button class="bt d" data-cl-yes="1">احذفي ' + n + ' بند</button><button class="bt g" data-cl-no="1">إلغاء</button></div>';
+}
+function clDo() {
+  if (fxK(fxSY(), M) !== fxNow()) return;
+  var c = clCollect(), d = S.m[M], n = c.it.length + c.x.length, drop = {}, ids = c.it.map(function (i) { return i.id; });
+  c.x.forEach(function (ix) { drop[ix] = 1; });
+  d.x = d.x.filter(function (q, ix) { return !drop[ix]; });
+  ids.forEach(function (id) { fxDelItem(id); });
+  save(); render();
+  fxToast('تم حذف ' + n + ' بند من ' + covName(M));
+}
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  var d = b.dataset;
+  if (d.wkNew !== undefined) wkSheet();
+  else if (d.wkOpen) wkSheet(d.wkOpen);
+  else if (d.clGo !== undefined) clAsk();
+  else if (d.clYes !== undefined) clDo();
+  else if (d.clNo !== undefined) render();
+});
