@@ -2261,35 +2261,65 @@ function smsMineHtml(s) {
   var m = s.mine || [], rows = m.map(function (x, i) {
     return '<div class="ln" style="align-items:center;gap:10px"><span dir="auto" style="min-width:0;overflow-wrap:anywhere"><b>' + esc(x) + '</b></span><button class="bt g" data-smmd="' + i + '" style="flex:none;min-height:40px;padding:6px 18px">حذف</button></div>';
   }).join('');
-  return '<label for="smmi">حساباتي الثانية (تحويلاتي لنفسي)</label>' +
+  return '<label for="smmi" style="font-size:15px;font-weight:700;color:var(--ink);margin:12px 2px 4px">حساباتي الثانية (تحويلاتي لنفسي)</label>' +
     '<p class="mut">اسمك زي ما يطلع في رسالة التحويل (اسمين على الأقل)، أو آخر أرقام حسابك الثاني (4 أرقام أو أكثر). أي حوالة تطابق واحد منهم يتجاهلها التطبيق بنفسه، ويمكن التراجع عنها من «اللي أضفته بنفسي».</p>' +
     '<div class="rw"><input id="smmi" type="text" maxlength="40" autocomplete="off" placeholder="الاسم أو آخر أرقام الحساب" style="flex:1;min-width:0"><button class="bt g" id="smmia" style="flex:none;padding-inline:22px">إضافة</button></div>' +
     '<div class="mut" id="smmin" role="status"></div>' + (rows ? '<div id="smmil">' + rows + '</div>' : '');
 }
+/* 1.19.1: the page reads in the order it is used: (1) the panel: where things stand and the buttons to press, (2) how the reader works, (3) her own accounts,
+   (4) the manual way (share or paste), (5) what the app keeps. Every id of the earlier page is still here (the wiring below and the page tests look them up by id).
+   The owner's build that cannot read messages draws the two reading buttons switched off (own ids, disabled) with the reason, so she sees where they are and why they do nothing.
+   window.ONB exists only in the friends' edition, which never reads messages, so it does not draw them; the web page does not either. */
+function smsDot(c) {
+  return '<i aria-hidden="true" style="flex:none;width:10px;height:10px;border-radius:50%;margin-top:9px;background:' + c + '"></i>';
+}
+function smsSecHtml(icn, title, body) {
+  return '<div style="border-top:1px solid var(--ln);margin-top:18px;padding-top:2px"><h3 style="margin:12px 2px 2px">' + ic(icn) + ' ' + title + '</h3>' + body + '</div>';
+}
 function smsSettingsHtml() {
   var s = smsD(), st = NAT.sms(), n = s.pend.length, pick = s.mode === 'pick';
-  var noPerm = NAT.ok && st === 'unavailable';
-  var perm = noPerm ? 'هذي النسخة ما تقرا الرسائل لحالها: أندرويد (Play Protect) يمنع تثبيت أي تطبيق من ملف لو طلب صلاحية الرسائل. تقدرين تدخلين رسالة البنك بطريقتين بدون أي صلاحية.' : !NAT.ok ? 'قراءة الرسائل تلقائياً تشتغل داخل تطبيق الأندرويد فقط. هنا تقدرين تلصقين رسائل البنك بنفسك.'
-    : st === 'granted' ? (pick ? (s.senders.length ? 'مفعّلة ✓ تتابع: ' + s.senders.map(esc).join('، ') : 'الإذن شغّال. اختاري البنوك اللي تبينها.')
-      : 'مفعّلة ✓ تتابع كل البنوك والتطبيقات اللي ترسل عمليات مالية' + (s.skip.length ? '، ما عدا: ' + s.skip.map(esc).join('، ') : ''))
-      : 'ما فيه إذن لقراءة الرسائل.';
-  var btns = '';
-  if (NAT.ok && st !== 'granted' && !noPerm) btns = '<div class="rw"><button class="bt" id="smask">تفعيل قراءة الرسائل</button></div>';
-  if (NAT.ok && st === 'granted') btns = '<label>وش أتابع؟</label><select id="smmode"><option value="all"' + (pick ? '' : ' selected') + '>كل البنوك (أسهل: يتابع كل مرسل ترسل عمليات مالية)</option><option value="pick"' + (pick ? ' selected' : '') + '>بنوك أختارها بنفسي</option></select>' +
-    '<div class="rw">' + (pick ? '<button class="bt g" id="smpick">اختيار البنوك</button>' : '') + (!pick && s.skip.length ? '<button class="bt g" id="smunskip">إرجاع المستبعدين</button>' : '') + '<button class="bt g" id="smgo">فحص الحين</button></div>' +
-    '<label>الفحص يبدأ من (مدة أطول للأشهر السابقة)</label><select id="smrng">' + SMS_RNG.map(function (r) { return '<option value="' + r[0] + '"' + (s.rng === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>' +
-      '<label>العمليات الواضحة</label><select id="smauto"><option value="0"' + (s.auto ? '' : ' selected') + '>أنتظر موافقتك على كل وحدة</option><option value="1"' + (s.auto ? ' selected' : '') + '>أضيفها بنفسي (وتقدرين تتراجعين)</option></select>' +
-      '<p class="mut">الواضحة: شراء بالريال من متجر له اسم، ما يتعدّى ' + fm(SMS_AUTO_MAX) + ' ريال، في شهر مفتوح، وما يشبه شي مسجّل ولا قسط ولا بند. وأي رسالة ربطتيها برابط («ربط كل رسالة مثل هذي» في المراجعة) تنعامل حسب رابطها: راتب، سلفة، سداد، دخل أو بند، بشرط يكون المبلغ بالريال والشهر مفتوح. وأي تحويل بين حساباتك يتجاهله التطبيق. تنطبق على الرسائل اللي توصل بعد ما تفعّلينها فقط. غيرها، وكل اللي قبلها، ينتظر مراجعتك.</p>' +
-      ((s.links || []).length ? '<div class="rw"><button class="bt g" id="smlk">روابط الرسائل (' + s.links.length + ') ←</button></div>' : '') +
-      ((s.alog || []).length ? '<div class="rw"><button class="bt g" id="smal">اللي أضفته بنفسي (' + s.alog.length + ') ←</button></div>' : '') +
-      (smsCanRead() ? '<div class="rw"><button class="bt g" id="smrb">إرجاع مصاريف الفترة من الرسائل</button></div><p class="mut">بعد ما تحذفين بنود الشهر (مثل «تنظيف الشهر») يقرا هذا الزر رسائل الفترة ويرجّع العمليات اللي مو موجودة في الشهر.</p>' : '') +
-      smsMineHtml(s);   /* 1.17.1: only where the phone's messages are read: the list is for what the reader ignores by itself */
-  var help = noPerm ? '<ol class="mut" style="line-height:1.9;padding-inline-start:20px;margin:8px 0"><li>في تطبيق الرسائل: اضغطي على رسالة البنك مطوّلاً ← «مشاركة» ← «فيّاض». أو حدّدي نص الرسالة وافتحي ⋮ ← «فيّاض».</li><li>أو انسخي الرسالة والصقيها في الخانة تحت.</li></ol><p class="mut">تطلع لك العملية في المراجعة، وتقدرين تعدّلين تاريخها لو الرسالة ما فيها تاريخ.</p>' : NAT.ok && st !== 'granted' ? '<p class="mut">لو ما ظهرت نافذة الإذن أو كان الخيار رمادي: أندرويد يمنع التطبيقات اللي تنزل من خارج المتجر. افتحي «معلومات التطبيق» ← النقاط الثلاث ⋮ ← «السماح بالإعدادات المقيّدة»، وبعدها فعّلي الإذن من «الأذونات ← الرسائل».</p><div class="rw"><button class="bt g" id="smopen">فتح معلومات التطبيق</button></div>' : '';
-  return '<h3 style="margin-top:14px">' + ic('chat') + ' رسائل البنك</h3><p class="mut">' + (noPerm ? 'يوصل التطبيق رسائل البنك لما تشاركينها له أو تلصقينها، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ.' : 'يقرا التطبيق رسائل المرسلين اللي أسماءهم حروف (البنوك والتطبيقات) أو أرقامهم القصيرة (3 إلى 6 أرقام مثل 900 حق STC)، على جوالك، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ. رسائل أرقام الجوالات العادية ما تنقرا أبداً.') + ' ما يرسل شي لأي مكان، وكل عملية تنتظر موافقتك قبل ما تنضاف لشهرها' + (s.auto ? '، إلا الواضحة اللي اخترتي إضافتها بنفسي (الخيار تحت).' : '.') + '</p>' +
-    '<div class="mut" id="smst">' + perm + '</div>' + btns + help +
-    (n ? '<div class="rw"><button class="bt" id="smrev">' + n + ' ' + smsOpsWord(n) + ' تنتظر المراجعة ←</button></div>' : '') +
-    '<label>لصق رسالة بنك (تجربة أو إضافة يدوية). بين الرسائل سطر فاضي</label><textarea id="smpt" rows="4" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)"></textarea>' +
+  var noPerm = NAT.ok && st === 'unavailable', on = NAT.ok && st === 'granted', ask = NAT.ok && !on && !noPerm, off = noPerm && !window.ONB;
+  var perm = noPerm ? '<b>هذي النسخة ما تقرا الرسائل لحالها</b>: أندرويد (Play Protect) يمنع تثبيت أي تطبيق من ملف لو طلب صلاحية الرسائل. تقدرين تدخلين رسالة البنك بطريقتين بدون أي صلاحية.' : !NAT.ok ? '<b>قراءة الرسائل تلقائياً تشتغل داخل تطبيق الأندرويد فقط.</b> هنا تقدرين تلصقين رسائل البنك بنفسك.'
+    : st === 'granted' ? (pick ? (s.senders.length ? '<b>مفعّلة ✓</b> تتابع: ' + s.senders.map(esc).join('، ') : '<b>الإذن شغّال.</b> اختاري البنوك اللي تبينها.')
+      : '<b>مفعّلة ✓</b> تتابع كل البنوك والتطبيقات اللي ترسل عمليات مالية' + (s.skip.length ? '، ما عدا: ' + s.skip.map(esc).join('، ') : ''))
+      : '<b>ما فيه إذن لقراءة الرسائل.</b>';
+  var keeps = noPerm ? 'يوصل التطبيق رسائل البنك لما تشاركينها له أو تلصقينها، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ.' : 'يقرا التطبيق رسائل المرسلين اللي أسماءهم حروف (البنوك والتطبيقات) أو أرقامهم القصيرة (3 إلى 6 أرقام مثل 900 حق STC)، على جوالك، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ. رسائل أرقام الجوالات العادية ما تنقرا أبداً.';
+  var intro = '<p class="mut">' + keeps + ' ما يرسل شي لأي مكان، وكل عملية تنتظر موافقتك قبل ما تنضاف لشهرها' + (on && s.auto ? '، إلا الواضحة اللي اخترتي إضافتها بنفسي (الخيار في «ضبط القراءة»).' : '.') + '</p>';
+  var dot = on ? 'var(--ok)' : (ask || off) ? 'var(--ac2)' : 'var(--mut)';
+  var acts = '', lists = '', setH = '', mineH = '', manual, paste;
+  /* what waits for her comes first */
+  if (n) acts += '<div class="rw"><button class="bt" id="smrev">' + n + ' ' + smsOpsWord(n) + ' تنتظر المراجعة ←</button></div>';
+  if (on) {
+    acts += '<div class="rw"><button class="' + (n ? 'bt g' : 'bt') + '" id="smgo">فحص الحين</button></div>';
+    if (smsCanRead()) acts += '<div class="rw"><button class="bt g" id="smrb">إرجاع مصاريف الفترة من الرسائل</button></div><p class="mut">بعد ما تحذفين بنود الشهر (مثل «تنظيف الشهر») يقرا هذا الزر رسائل الفترة ويرجّع العمليات اللي مو موجودة في الشهر.</p>';
+    if ((s.links || []).length) lists += '<button class="bt g" id="smlk" style="flex:1 1 150px">روابط الرسائل (' + s.links.length + ') ←</button>';
+    if ((s.alog || []).length) lists += '<button class="bt g" id="smal" style="flex:1 1 150px">اللي أضفته بنفسي (' + s.alog.length + ') ←</button>';
+    if (lists) acts += '<div class="rw" style="flex-wrap:wrap">' + lists + '</div>';
+  } else if (ask) {
+    acts += intro + '<div class="rw"><button class="bt" id="smask">تفعيل قراءة الرسائل</button></div>' +
+      '<p class="mut">لو ما ظهرت نافذة الإذن أو كان الخيار رمادي: أندرويد يمنع التطبيقات اللي تنزل من خارج المتجر. افتحي «معلومات التطبيق» ← النقاط الثلاث ⋮ ← «السماح بالإعدادات المقيّدة»، وبعدها فعّلي الإذن من «الأذونات ← الرسائل».</p><div class="rw"><button class="bt g" id="smopen">فتح معلومات التطبيق</button></div>';
+  } else if (off) {
+    acts += '<div class="rw"><button class="bt g" id="smgo0" disabled aria-describedby="smoff" style="opacity:.5">فحص الحين</button></div>' +
+      '<div class="rw"><button class="bt g" id="smrb0" disabled aria-describedby="smoff" style="opacity:.5">إرجاع مصاريف الفترة من الرسائل</button></div>' +
+      '<p class="mut" id="smoff">هذي الأزرار تشتغل في نسخة القراءة (ملف <span dir="ltr" style="white-space:nowrap">Fayyad-SMS</span>). في هذي النسخة تدخل الرسائل بالمشاركة أو اللصق، تحت.</p>';
+  }
+  if (on) {
+    setH = smsSecHtml('gear', 'ضبط القراءة',
+      '<label for="smmode">وش أتابع؟</label><select id="smmode"><option value="all"' + (pick ? '' : ' selected') + '>كل البنوك (أسهل: يتابع كل مرسل ترسل عمليات مالية)</option><option value="pick"' + (pick ? ' selected' : '') + '>بنوك أختارها بنفسي</option></select>' +
+      (pick ? '<div class="rw"><button class="bt g" id="smpick">اختيار البنوك</button></div>' : s.skip.length ? '<div class="rw"><button class="bt g" id="smunskip">إرجاع المستبعدين</button></div>' : '') +
+      '<label for="smrng">الفحص يبدأ من (مدة أطول للأشهر السابقة)</label><select id="smrng">' + SMS_RNG.map(function (r) { return '<option value="' + r[0] + '"' + (s.rng === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>' +
+      '<label for="smauto">العمليات الواضحة</label><select id="smauto"><option value="0"' + (s.auto ? '' : ' selected') + '>أنتظر موافقتك على كل وحدة</option><option value="1"' + (s.auto ? ' selected' : '') + '>أضيفها بنفسي (وتقدرين تتراجعين)</option></select>' +
+      '<p class="mut">الواضحة: شراء بالريال من متجر له اسم، ما يتعدّى ' + fm(SMS_AUTO_MAX) + ' ريال، في شهر مفتوح، وما يشبه شي مسجّل ولا قسط ولا بند.</p>' +
+      '<details><summary style="cursor:pointer;padding:10px 2px;font-size:13px;font-weight:700;color:var(--ac)">باقي التفاصيل</summary><p class="mut">وأي رسالة ربطتيها برابط («ربط كل رسالة مثل هذي» في المراجعة) تنعامل حسب رابطها: راتب، سلفة، سداد، دخل أو بند، بشرط يكون المبلغ بالريال والشهر مفتوح. وأي تحويل بين حساباتك يتجاهله التطبيق. تنطبق على الرسائل اللي توصل بعد ما تفعّلينها فقط. غيرها، وكل اللي قبلها، ينتظر مراجعتك.</p></details>');
+    mineH = '<div style="border-top:1px solid var(--ln);margin-top:18px;padding-top:2px">' + smsMineHtml(s) + '</div>';   /* 1.17.1: only where the phone's messages are read: the list is for what the reader ignores by itself */
+  }
+  paste = '<label for="smpt">لصق رسالة بنك (تجربة أو إضافة يدوية). بين الرسائل سطر فاضي</label><textarea id="smpt" rows="4" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)"></textarea>' +
     '<div class="rw"><button class="bt g" id="smpa">تحليل</button></div><div id="smout"></div>';
+  manual = noPerm ? smsSecHtml('pen', 'إدخال رسالة البنك', '<ol class="mut" style="line-height:1.9;padding-inline-start:20px;margin:8px 0"><li>في تطبيق الرسائل: اضغطي على رسالة البنك مطوّلاً ← «مشاركة» ← «فيّاض». أو حدّدي نص الرسالة وافتحي ⋮ ← «فيّاض».</li><li>أو انسخي الرسالة والصقيها في الخانة تحت.</li></ol><p class="mut">تطلع لك العملية في المراجعة، وتقدرين تعدّلين تاريخها لو الرسالة ما فيها تاريخ.</p>' + paste)
+    : smsSecHtml('pen', NAT.ok ? 'لصق رسالة يدويًا' : 'إدخال رسالة البنك', paste);
+  return '<div style="background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:12px 12px 14px;margin:4px 0 0"><div style="display:flex;gap:9px;align-items:flex-start">' + smsDot(dot) +
+    '<div id="smst" role="status" style="min-width:0;font-size:14px;line-height:1.75;color:var(--ink)">' + perm + '</div></div>' + acts + '</div>' +
+    setH + mineH + manual + (ask ? '' : smsSecHtml('shield', 'الخصوصية', intro));
 }
 function smsWireSettings() {
   var q = function (id) { return $(id); };

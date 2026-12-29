@@ -226,7 +226,9 @@ function clCardHtml() {
   if (typeof V === 'undefined' || V !== 'm' || fxK(fxSY(), M) !== fxNow()) return '';
   var c = clCollect(), n = c.it.length + c.x.length;
   return '<div class="card" id="clbox"><h3>' + ic('broom') + ' تنظيف الشهر</h3><p class="mut">يحذف من ' + covName(M) + ' كل البنود العادية بضغطة. الثوابت والأقساط والمصروف الأسبوعي تبقى.<br>وتقدرين تحددين كذا بند وتحذفينهم: اضغطي مطوّلاً على أي بند في الصفحة.</p>' +
-    '<div class="rw"><button class="bt g" data-cl-go="1"' + (n ? '' : ' disabled') + '>' + (n ? 'تنظيف ' + covName(M) + ' (' + n + ' بند)' : 'ما فيه بنود عادية') + '</button></div></div>';
+    '<div class="rw"><button class="bt g" data-cl-go="1"' + (n ? '' : ' disabled') + '>' + (n ? 'تنظيف ' + covName(M) + ' (' + n + ' بند)' : 'ما فيه بنود عادية') + '</button></div>' +
+    /* 1.19.1: where the app reads the bank messages, the way back to the month's spending is one tap from here too (the same sheet as in Settings) */
+    (typeof smsRebuildAsk === 'function' && typeof smsCanRead === 'function' && smsCanRead() ? '<div class="rw" style="margin-top:8px"><button class="bt g" data-cl-sms="1">إرجاع مصاريف ' + covName(M) + ' من الرسائل</button></div>' : '') + '</div>';
 }
 /* 1.18.1: where the app reads the bank messages, the cleanup can bring the month's spending back from them (sms.js smsRebuild). Ticked when she lets the app add by itself. */
 function clRebuildTick() {
@@ -262,6 +264,7 @@ document.addEventListener('click', function (e) {
   else if (d.wkOpen) wkSheet(d.wkOpen);
   else if (d.wkx) { WKX[d.wkx] = !WKX[d.wkx]; render(); }
   else if (d.clGo !== undefined) clAsk();
+  else if (d.clSms !== undefined) { if (typeof smsRebuildAsk === 'function') smsRebuildAsk(); }
   else if (d.clYes !== undefined) clDo();
   else if (d.clNo !== undefined) render();
 });
