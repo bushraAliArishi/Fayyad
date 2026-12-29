@@ -3,7 +3,7 @@
 
     python3 -I tests/release-gates.test.py
 
-A gate that never says no is worth nothing, so every rule is tested twice: the real manifest of the 1.16.2 build passes, and each deliberate damage
+A gate that never says no is worth nothing, so every rule is tested twice: the real manifest of the 1.16.3 build passes, and each deliberate damage
 to it (the damage is a text edit of the real dump) is refused with the right message. The secret scan gets the same treatment with planted keys. Nothing here
 contains a whole key: they are put together while the test runs, so the scan of the source folder stays clean.
 """
@@ -40,8 +40,8 @@ def ok(cond, message, extra=None):
 
 # ------------------------------------------------------------------ apk_audit
 
-FIXTURE = open(os.path.join(HERE, 'fixtures', 'manifest-1.16.2.xmltree.txt'), encoding='utf-8').read()
-PKG, CODE, NAME = 'app.saveplan.budget', '24', '1.16.2'
+FIXTURE = open(os.path.join(HERE, 'fixtures', 'manifest-1.16.3.xmltree.txt'), encoding='utf-8').read()
+PKG, CODE, NAME = 'app.saveplan.budget', '25', '1.16.3'
 NS = 'http://schemas.android.com/apk/res/android'
 
 
@@ -99,7 +99,7 @@ def has(msgs, part):
 
 def apk_tests():
     # the real manifest of the release passes
-    ok(audit(FIXTURE) == [], 'the real manifest of the 1.16.2 build passes every rule', audit(FIXTURE))
+    ok(audit(FIXTURE) == [], 'the real manifest of the 1.16.3 build passes every rule', audit(FIXTURE))
     # the friends edition has another package but the same classes
     friends = FIXTURE.replace('package="app.saveplan.budget" (Raw: "app.saveplan.budget")', 'package="app.saveplan.budget.friends" (Raw: "app.saveplan.budget.friends")')
     ok(friends != FIXTURE and audit(friends, package='app.saveplan.budget.friends') == [], 'the friends edition (another package, same classes) passes')
@@ -119,7 +119,7 @@ def apk_tests():
     ok(has(audit(FIXTURE, package='app.other'), 'package is'), 'a different package is refused')
     ok(has(audit(FIXTURE, code='21'), 'versionCode is'), 'a different versionCode is refused')
     ok(has(audit(FIXTURE, name='1.15.1'), 'versionName is'), 'a different versionName is refused')
-    ok(has(audit(once(FIXTURE, 'versionCode(0x0101021b)=24', 'versionCode(0x0101021b)=25')), 'versionCode is'), 'a changed versionCode in the manifest is refused')
+    ok(has(audit(once(FIXTURE, 'versionCode(0x0101021b)=25', 'versionCode(0x0101021b)=26')), 'versionCode is'), 'a changed versionCode in the manifest is refused')
 
     # target sdk
     ok(has(audit(once(FIXTURE, 'targetSdkVersion(0x01010270)=33', 'targetSdkVersion(0x01010270)=30')), 'targetSdkVersion is 30'), 'targetSdk below 33 is refused')
