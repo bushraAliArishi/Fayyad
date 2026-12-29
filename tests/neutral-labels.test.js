@@ -24,9 +24,14 @@ const entries = (gsrc.slice(a, b).match(/'([^']+)'/g) || []).map(x => strip(x.sl
 const WITH = new Set(entries.filter(e => e.indexOf(SHADDA) >= 0));       // only taken with the shadda
 const PLAIN = new Set(entries.filter(e => e.indexOf(SHADDA) < 0));       // taken with or without it
 const PRE = ['', '\u0648', '\u0641', '\u0644', '\u0628', '\u0643'];       // none, و ف ل ب ك
+const END = ['', '\u0647\u0645', '\u0647\u0627', '\u0646\u064a', '\u0647'];   // the word whole, then without an object ending: هم ها ني ه ("جرّبيه" = try it)
 function isFem(tok) {
   const t = strip(tok);
-  return PRE.some(p => t.startsWith(p) && (WITH.has(t.slice(p.length)) || PLAIN.has(noShadda(t.slice(p.length)))));
+  return PRE.some(p => t.startsWith(p) && END.some(e => {
+    if (e && !t.endsWith(e)) return false;
+    const w = t.slice(p.length, e ? t.length - e.length : t.length);
+    return w.length > 2 && (WITH.has(w) || PLAIN.has(noShadda(w)));
+  }));
 }
 const WORDS = /[\u0621-\u064A\u0671][\u0621-\u064A\u0671\u064B-\u0652\u0670\u0640]*/g;
 function femWords(text) { return (text.match(WORDS) || []).filter(isFem); }
@@ -76,7 +81,10 @@ const cases = [
   ['<button>الحاسبة العلمي</button>', 0, 'علمي = scientific is an ordinary word, only علّمي with the shadda is a command'],
   ['<button>علّمي</button>', 1, 'the command with the shadda'],
   ['<button>وافتحي</button>', 1, 'a command with the prefix و'],
-  ['<button>فتح</button>', 0, 'the neutral noun']
+  ['<button>فتح</button>', 0, 'the neutral noun'],
+  ["btn('data-ax=\"open\"', 'جرّبيه')", 1, 'a command with an object ending (try it)'],
+  ['<button>جرّبيها</button>', 1, 'a command with the ending ها'],
+  ['<button>تجربة المساعد</button>', 0, 'a neutral noun phrase']
 ];
 cases.forEach(([src, n, what]) => { const h = hits(src).length; ok(h === n, 'scanner, ' + what + ': expected ' + n + ', found ' + h + ' in ' + src); });
 

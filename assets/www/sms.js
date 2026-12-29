@@ -772,7 +772,7 @@ function smsParentOf(d, items, b, id) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { smsParse: smsParse, smsWn: smsWn, smsWordIn: smsWordIn, smsBillWord: smsBillWord, smsSenderGroup: smsSenderGroup, smsLinkOk: smsLinkOk, smsLinkHit: smsLinkHit, smsLinkFor: smsLinkFor, smsLinkPlan: smsLinkPlan, smsOwnPlan: smsOwnPlan, smsLinkAutoWhy: smsLinkAutoWhy, smsLinkOpts: smsLinkOpts, smsDebtorFor: smsDebtorFor, smsWho: smsWho, smsSameWho: smsSameWho, smsPickSum: smsPickSum, smsMultiCheck: smsMultiCheck, smsInstWord: smsInstWord, smsRowWord: smsRowWord, smsCountOf: smsCountOf, smsMultiPick: smsMultiPick, smsPaidMatches: smsPaidMatches, smsKidsIn: smsKidsIn, smsItemSum: smsItemSum, smsKidsMode: smsKidsMode, smsPaidAmts: smsPaidAmts, SMS_KID_MAX: SMS_KID_MAX, smsSrcKey: smsSrcKey, SMS_LINK_MAX: SMS_LINK_MAX, smsSplit: smsSplit, smsKey: smsKey, smsDate: smsDate, smsNorm: smsNorm, smsGroupGuess: smsGroupGuess, smsHash: smsHash, smsAutoWhy: smsAutoWhy, smsAutoOk: smsAutoOk, smsOpsWord: smsOpsWord, SMS_AUTO_MAX: SMS_AUTO_MAX, SMS_AUTO_BATCH: SMS_AUTO_BATCH, SMS_AUTO_KEEP: SMS_AUTO_KEEP, smsNameItem: smsNameItem, smsNameFind: smsNameFind, smsSetlKey: smsSetlKey, smsSetlOk: smsSetlOk, smsPaidTarget: smsPaidTarget, smsPaidItems: smsPaidItems, smsFoldFind: smsFoldFind, SMS_FOLD_MAX: SMS_FOLD_MAX, smsParents: smsParents, smsParentOf: smsParentOf, SMS_PARENT_MAX: SMS_PARENT_MAX, smsLinkLabel: smsLinkLabel, smsMineParse: smsMineParse, smsMineClean: smsMineClean, smsMineSide: smsMineSide, smsMineHit: smsMineHit, smsMineDigits: smsMineDigits, smsMineWords: smsMineWords, smsMineOk: smsMineOk, smsMineTag: smsMineTag, smsMineUntag: smsMineUntag, SMS_MINE_MAX: SMS_MINE_MAX };
+  module.exports = { smsParse: smsParse, smsWn: smsWn, smsWordIn: smsWordIn, smsBillWord: smsBillWord, smsSenderGroup: smsSenderGroup, smsLinkOk: smsLinkOk, smsLinkHit: smsLinkHit, smsLinkFor: smsLinkFor, smsLinkPlan: smsLinkPlan, smsOwnPlan: smsOwnPlan, smsLinkAutoWhy: smsLinkAutoWhy, smsLinkOpts: smsLinkOpts, smsDebtorFor: smsDebtorFor, smsWho: smsWho, smsSameWho: smsSameWho, smsPickSum: smsPickSum, smsMultiCheck: smsMultiCheck, smsInstWord: smsInstWord, smsRowWord: smsRowWord, smsCountOf: smsCountOf, smsMultiPick: smsMultiPick, smsPaidMatches: smsPaidMatches, smsKidsIn: smsKidsIn, smsItemSum: smsItemSum, smsKidsMode: smsKidsMode, smsPaidAmts: smsPaidAmts, SMS_KID_MAX: SMS_KID_MAX, smsSrcKey: smsSrcKey, SMS_LINK_MAX: SMS_LINK_MAX, smsSplit: smsSplit, smsKey: smsKey, smsDate: smsDate, smsNorm: smsNorm, smsGroupGuess: smsGroupGuess, smsHash: smsHash, smsAutoWhy: smsAutoWhy, smsAutoOk: smsAutoOk, smsOpsWord: smsOpsWord, SMS_AUTO_MAX: SMS_AUTO_MAX, SMS_AUTO_BATCH: SMS_AUTO_BATCH, SMS_AUTO_KEEP: SMS_AUTO_KEEP, smsNameItem: smsNameItem, smsNameFind: smsNameFind, smsSetlKey: smsSetlKey, smsSetlOk: smsSetlOk, smsPaidTarget: smsPaidTarget, smsPaidItems: smsPaidItems, smsFoldFind: smsFoldFind, SMS_FOLD_MAX: SMS_FOLD_MAX, smsParents: smsParents, smsParentOf: smsParentOf, SMS_PARENT_MAX: SMS_PARENT_MAX, smsLinkLabel: smsLinkLabel, smsMineParse: smsMineParse, smsMineClean: smsMineClean, smsMineSide: smsMineSide, smsMineHit: smsMineHit, smsMineDigits: smsMineDigits, smsMineWords: smsMineWords, smsMineOk: smsMineOk, smsMineTag: smsMineTag, smsMineUntag: smsMineUntag, SMS_MINE_MAX: SMS_MINE_MAX, smsRebuildTake: smsRebuildTake, smsRebuildCut: smsRebuildCut, smsRebuildText: smsRebuildText, smsAlogStale: smsAlogStale };
 }
 
 /* ============================== data and scanning ============================== */
@@ -862,12 +862,14 @@ function smsPrune(s) {
   ks.sort(function (a, b) { return s.seen[a] - s.seen[b]; });
   ks.slice(0, ks.length - 2400).forEach(function (k) { delete s.seen[k]; });
 }
+/* the hash that tells the app it has seen a message: the sender, the time and the text (pasted text has neither sender nor time) */
+function smsMsgHash(m, paste) { return smsHash((paste ? 'paste' : m.a + '|' + m.d) + '|' + smsNorm(m.b)); }
 /* messages [{a, b, d}] -> new suggestions {n, noyr}. paste=true: no sender and no received time.
    A message dated in a year the app does not have is dropped (counted in noyr); pasted ones stay so the review can explain. */
 function smsIngest(list, paste) {
   var s = smsD(), r = { n: 0, noyr: 0 };
   list.forEach(function (m) {
-    var h = smsHash((paste ? 'paste' : m.a + '|' + m.d) + '|' + smsNorm(m.b));
+    var h = smsMsgHash(m, paste);
     if (s.seen[h] || s.pend.some(function (q) { return q.h === h; })) return;
     var p = smsParse(m.b, paste ? 0 : m.d, Date.now());
     if (!p) return;
@@ -888,16 +890,23 @@ function smsIngest(list, paste) {
   return r;
 }
 var SMSLAST = { n: 0, noyr: 0, trunc: false, auto: 0, ign: 0 };
+/* the phone's messages since a moment (the newest max of them), oldest first, without the senders she told the app to ignore: { list, newest, trunc }.
+   newest and trunc describe what the phone gave, before the ignored senders are taken out. */
+function smsInbox(since, max) {
+  var s = smsD(), list = NAT.readSms(since, s.mode === 'pick' ? s.senders : null, max), newest, trunc;
+  list.sort(function (a, b) { return a.d - b.d; });
+  newest = list.length ? list[list.length - 1].d : 0;
+  trunc = list.length >= max;
+  if (s.mode !== 'pick' && s.skip.length) list = list.filter(function (m) { return s.skip.indexOf(String(m.a).toLowerCase()) < 0; });
+  return { list: list, newest: newest, trunc: trunc };
+}
 function smsScan() {
   var s = smsD(), r = SMSLAST = { n: 0, noyr: 0, trunc: false, auto: 0, ign: 0 };
   if (!NAT.ok || NAT.sms() !== 'granted') return 0;
   if (s.mode === 'pick' && !s.senders.length) return 0;
   var max = (s.rng === 'yr' || s.rng === 'all') ? 3000 : 800;
-  var list = NAT.readSms(s.since || smsRangeStart(s.rng), s.mode === 'pick' ? s.senders : null, max);
-  list.sort(function (a, b) { return a.d - b.d; });
-  var newest = list.length ? list[list.length - 1].d : 0;
-  r.trunc = list.length >= max;
-  if (s.mode !== 'pick' && s.skip.length) list = list.filter(function (m) { return s.skip.indexOf(String(m.a).toLowerCase()) < 0; });
+  var inb = smsInbox(s.since || smsRangeStart(s.rng), max), list = inb.list, newest = inb.newest;
+  r.trunc = inb.trunc;
   var g = smsIngest(list, false), mi = smsMineSweep(), ar = smsAutoRun();   /* 1.17.1: mi = what her list of other accounts ignored */
   r.auto = ar.add; r.ign = ar.ign + mi;
   r.n = Math.max(0, g.n - ar.add - ar.ign - mi); r.noyr = g.noyr;
@@ -1065,6 +1074,113 @@ function smsAutoRun() {
 }
 /* an entry that only ignored a message (nothing was written into her months) */
 function smsIgnored(e) { return e.t === 'skip' || (e.t === 'sal' && !e.r); }
+/* can the app read the phone's messages right now: the permission is given, and (when she follows chosen banks only) at least one bank is chosen. Same test as the scan makes. */
+function smsCanRead() {
+  var s = smsD();
+  return !!(NAT.ok && NAT.sms() === 'granted' && !(s.mode === 'pick' && !s.senders.length));
+}
+/* ============================== 1.18.1: bring the period's spending back from the inbox ============================== */
+/* «تنظيف الشهر» takes every ordinary line out of the month, but the app has already seen the messages (D.sms.seen), so no scan adds them again.
+   smsRebuild reads the messages of the current period once more and handles them by the rules of the switch: a plain riyal purchase under SMS_AUTO_MAX is added, a message covered by
+   a link is handled as the link says, everything else waits in review. It does not ask the switch: pressing the button, or ticking the box in the cleanup, is the ask.
+   Only what the cleanup could have taken out comes back, which is money going out. Left alone: money in, her own accounts, a link that repays a loan (the loan keeps its payment) or
+   ignores the message, a message already waiting in review, and anything the month already holds with the same amount (so a second press does nothing). */
+function smsRebuildTake(p, L) {
+  if (!p || p.kind !== 'out') return false;
+  return !(L && (L.a === 'pay' || L.a === 'skip'));
+}
+/* the first `cap` messages that may be added stay; the later ones wait ('batch'), so every addition fits the undo list. whys = what each one waits for ('' = may be added) */
+function smsRebuildCut(whys, cap) {
+  var n = 0;
+  return whys.map(function (w) { if (w) return w; if (n >= cap) return 'batch'; n++; return ''; });
+}
+/* what she is told: {add, wait, dup, trunc} -> one sentence */
+function smsRebuildText(r) {
+  var a = [], c = function (v) { return smsNum(v) && v > 0 ? v : 0; }, add, wait, dup, t;
+  r = r || {};
+  add = c(r.add); wait = c(r.wait); dup = c(r.dup);
+  if (add) a.push('أضفت ' + add + ' ' + smsOpsWord(add) + ' من رسائل البنك');
+  if (wait) a.push(wait + ' ' + smsOpsWord(wait) + ' تنتظر مراجعتك');
+  if (dup) a.push(dup + ' ' + smsOpsWord(dup) + ' موجودة أصلاً في الشهر');
+  t = a.length ? a.join('، و') : 'ما لقيت في رسائل البنك عمليات ترجع للشهر';
+  if (r.trunc) t += '. فيه رسائل أقدم ما قريتها';
+  return t + (add ? ' ✓' : '');
+}
+/* an entry of the undo list that added a plain line of the current period, when that line is gone (the cleanup took it out): undo can never work for it, and the purchase is about
+   to be listed again. e = the entry, cb = {y, m} of the current period, xs = the lines of that month. */
+function smsAlogStale(e, cb, xs) {
+  if (!e || (e.t && e.t !== 'new') || !cb || e.y !== cb.y || e.m !== cb.m) return false;
+  return !(Array.isArray(xs) ? xs : []).some(function (q) { return Array.isArray(q) && q[0] === e.n && q[4] === e.k; });
+}
+/* the messages of the current period that are left to bring back (nothing is changed): { list: [{ m: the message as the phone gave it, h: its hash }], dup: how many were left
+   out because the month already holds a payment of the same amount (the rule behind «مسجّلة أصلاً») } */
+function smsRebuildPick(list) {
+  var s = smsD(), out = [], dup = 0;
+  list.forEach(function (m) {
+    var h = smsMsgHash(m, false), p = smsParse(m.b, m.d, Date.now()), b, Y;
+    if (!p) return;
+    p.h = h; p.src = m.a; p.raw = smsNorm(m.b).slice(0, 240);
+    b = smsBlock(p.ts); Y = D.yrs[b.y];
+    if (!Y || s.pend.some(function (q) { return q.h === h; }) || smsMineHit(s.mine, p)) return;
+    if (!smsRebuildTake(p, smsLinkFor(s.links, p))) return;
+    if (smsDupOf(p, b, Y)) { dup++; return; }
+    out.push({ m: m, h: h });
+  });
+  return { list: out, dup: dup };
+}
+/* the rebuild. Returns { n, add, wait, dup, trunc } (n = how many messages were taken up), or null when the inbox cannot be read (no permission, or no banks picked). */
+function smsRebuild() {
+  var s = smsD(), cb = curBlock(), Y, inb, pk, hs = {}, ents, pre, whys, added = [], res;
+  if (!smsCanRead()) return null;
+  inb = smsInbox(smsRangeStart('blk'), 3000);
+  pk = smsRebuildPick(inb.list);
+  res = { n: pk.list.length, add: 0, wait: 0, dup: pk.dup, trunc: inb.trunc };
+  Y = D.yrs[cb.y];
+  s.alog = (s.alog || []).filter(function (e) { return !smsAlogStale(e, cb, Y && Y.m[cb.m] ? Y.m[cb.m].x : []); });
+  pk.list.forEach(function (c) { hs[c.h] = 1; delete s.seen[c.h]; });
+  smsIngest(pk.list.map(function (c) { return c.m; }), false);
+  ents = s.pend.filter(function (q) { return hs[q.h]; });
+  /* every message is judged on her months as they are now: two purchases of the same amount are two purchases, not one and its duplicate */
+  pre = ents.map(function (p) { var ctx = smsAutoCtx(p); ctx.on = true; ctx.from = 1; return { p: p, ctx: ctx, lk: smsLinkOf(p), b: smsBlock(p.ts) }; });
+  whys = smsRebuildCut(pre.map(function (e) { return e.lk ? smsLinkAutoWhy(e.p, e.lk.plan, e.ctx) : smsAutoWhy(e.p, e.ctx); }), SMS_AUTO_KEEP);
+  pre.forEach(function (e, i) {
+    var p = e.p, o, r;
+    p.chk = 1;
+    if (whys[i]) return;
+    o = e.lk ? (e.lk.L ? smsLinkOpts(e.lk.L, p, e.lk.plan) : { v: 'skip' })
+      : { v: 'new', amt: p.amt, name: e.ctx.sug.name || p.mer, c: e.ctx.sug.c == null ? 1 : e.ctx.sug.c, g: e.ctx.sug.g || 'other' };
+    o.auto = true; o.learn = false;
+    r = smsApply(p, o);
+    if (!r.ok) return;
+    s.pend.splice(s.pend.indexOf(p), 1);
+    added.push(smsLogEntry(p, e.b, o, r));
+  });
+  added.forEach(function (e) { if (!smsIgnored(e)) res.add++; });
+  if (added.length) s.alog = (s.alog || []).concat(added).slice(-SMS_AUTO_KEEP);
+  res.wait = ents.filter(function (q) { return s.pend.indexOf(q) >= 0; }).length;
+  save();
+  return res;
+}
+/* the sheet that asks first: what it will do, how many messages come back, and the button */
+function smsRebuildAsk() {
+  var inb, n, st;
+  if (!smsCanRead()) return;
+  inb = smsInbox(smsRangeStart('blk'), 3000);
+  n = smsRebuildPick(inb.list).list.length;
+  st = smsFmtDate(smsRangeStart('blk')).slice(0, 10);
+  $('shb').innerHTML = '<h3>' + ic('chat') + ' إرجاع مصاريف الفترة</h3>' +
+    '<p>أقرا رسائل البنك من <b>' + st + '</b> لين اليوم، وأرجع منها العمليات اللي مو موجودة في الشهر. الشراء الواضح بالريال (أقل من ' + fm(SMS_AUTO_MAX) + ' ريال) ينضاف بنفسه، والباقي ينتظر مراجعتك.</p>' +
+    '<p class="mut">اللي ينضاف تقدرين تتراجعين عنه من «اللي أضفته بنفسي». ما أرجّع الدخل ولا التحويل بين حساباتك ولا سداد السلف، وأي عملية موجودة أصلاً في الشهر أو تنتظر مراجعتك أتركها.</p>' +
+    (n ? '<p><b>' + n + '</b> ' + smsOpsWord(n) + ' ترجع.</p>' : '<p>ما فيه رسائل ترجع: كل رسائل الفترة موجودة في الشهر أو تنتظر مراجعتك.</p>') +
+    '<div class="rw">' + (n ? '<button class="bt" id="smrby">إرجاع ' + n + ' ' + smsOpsWord(n) + '</button>' : '') + '<button class="bt g" id="smrbn">' + (n ? 'إلغاء' : 'تمام') + '</button></div>';
+  openSh();
+  $('smrbn').onclick = closeSh;
+  if ($('smrby')) $('smrby').onclick = function () {
+    var r = smsRebuild();
+    closeSh(); render();
+    if (typeof fxToast === 'function') fxToast(r ? smsRebuildText(r) : 'ما قدرت أقرا الرسائل');
+  };
+}
 /* the entry an addition made (the same name, amount and note, still paid); -1 when she changed or deleted it */
 function smsAutoFind(e) {
   var Y = D.yrs[e.y], x = Y && Y.m[e.m] ? Y.m[e.m].x : [];
@@ -1175,7 +1291,7 @@ function smsAutoUnseen() { return (smsD().alog || []).filter(function (e) { retu
 var SMS_ALOG_LABEL = { 'new': 'مصروف جديد', item: 'علّمتها مدفوع', inc: 'دخل', loan: 'سلفة', pay: 'سداد سلفة', sal: 'راتب', skip: 'تجاهلتها', fold: 'ضممتها في البند' };
 function smsAutoSheet() {
   var s = smsD(), al = s.alog || [], rows = '';
-  for (var i = al.length - 1; i >= 0 && i >= al.length - 30; i--) {
+  for (var i = al.length - 1; i >= 0; i--) {
     var e = al[i], tt = e.t || 'new';
     rows += '<div class="ln"><span><b>' + esc(e.n) + '</b><br><span class="mut">' + (tt === 'new' ? '' : esc(SMS_ALOG_LABEL[tt] || '') + ' • ') + smsFmtDate(e.p.ts) + ' • ' + smsCover({ y: e.y, m: e.m }) + '</span></span><b>' + (smsIgnored(e) ? '' : fm(e.a)) + '</b></div>' +
       '<div class="rw" style="margin:0 0 10px"><button class="bt g" data-sms-undo="' + i + '">تراجع</button></div>';
@@ -1767,7 +1883,7 @@ function smsReview(i) {
     (noYear ? '<div class="mut" style="margin-top:6px">ما أقدر أضيفها لأن السنة هذي مو في التطبيق. تقدرين تتجاهلينها.</div>' : '') +
     (dupName ? '<div class="mut" style="margin-top:6px">' + ic('warn', 's') + ' عندك «' + esc(dupName) + '» مدفوع بنفس المبلغ في هذا الشهر. لو هي نفس العملية اختاري «مسجّلة أصلاً» تحت، وإلا خلّيها مصروف جديد.</div>' : '') +
     (p.dp ? '<div class="mut" style="margin-top:6px">' + ic('warn', 's') + ' نفس المبلغ ونفس الوقت تقريباً وصلت من «' + esc(p.dp) + '». ممكن هي نفس العملية.</div>' : '') +
-    (p.src ? '' : '<label>تاريخ العملية (غيّريه لو الرسالة قديمة)</label><input id="sm6" type="date" value="' + smsIso(p.ts) + '" max="' + smsIso(Date.now()) + '">') +
+    (p.src ? '' : '<label>تاريخ العملية (تعديله لو الرسالة قديمة)</label><input id="sm6" type="date" value="' + smsIso(p.ts) + '" max="' + smsIso(Date.now()) + '">') +
     '<details style="margin-top:8px"><summary class="mut">نص الرسالة</summary><div class="mut" style="white-space:pre-wrap;unicode-bidi:plaintext;margin-top:4px">' + esc(p.raw || '') + '</div></details>';
   var foreign = p.cur !== 'SAR' ? '<div class="mut" style="margin-top:4px">' + ic('warn', 's') + ' العملة ' + esc(p.cur) + ' (' + p.amt + '). اكتبي المبلغ بالريال حسب خصم البنك.</div>' : '';
   var amtVal = p.cur !== 'SAR' ? (p.sa || '') : p.amt;
@@ -2166,6 +2282,7 @@ function smsSettingsHtml() {
       '<p class="mut">الواضحة: شراء بالريال من متجر له اسم، ما يتعدّى ' + fm(SMS_AUTO_MAX) + ' ريال، في شهر مفتوح، وما يشبه شي مسجّل ولا قسط ولا بند. وأي رسالة ربطتيها برابط («ربط كل رسالة مثل هذي» في المراجعة) تنعامل حسب رابطها: راتب، سلفة، سداد، دخل أو بند، بشرط يكون المبلغ بالريال والشهر مفتوح. وأي تحويل بين حساباتك يتجاهله التطبيق. تنطبق على الرسائل اللي توصل بعد ما تفعّلينها فقط. غيرها، وكل اللي قبلها، ينتظر مراجعتك.</p>' +
       ((s.links || []).length ? '<div class="rw"><button class="bt g" id="smlk">روابط الرسائل (' + s.links.length + ') ←</button></div>' : '') +
       ((s.alog || []).length ? '<div class="rw"><button class="bt g" id="smal">اللي أضفته بنفسي (' + s.alog.length + ') ←</button></div>' : '') +
+      (smsCanRead() ? '<div class="rw"><button class="bt g" id="smrb">إرجاع مصاريف الفترة من الرسائل</button></div><p class="mut">بعد ما تحذفين بنود الشهر (مثل «تنظيف الشهر») يقرا هذا الزر رسائل الفترة ويرجّع العمليات اللي مو موجودة في الشهر.</p>' : '') +
       smsMineHtml(s);   /* 1.17.1: only where the phone's messages are read: the list is for what the reader ignores by itself */
   var help = noPerm ? '<ol class="mut" style="line-height:1.9;padding-inline-start:20px;margin:8px 0"><li>في تطبيق الرسائل: اضغطي على رسالة البنك مطوّلاً ← «مشاركة» ← «فيّاض». أو حدّدي نص الرسالة وافتحي ⋮ ← «فيّاض».</li><li>أو انسخي الرسالة والصقيها في الخانة تحت.</li></ol><p class="mut">تطلع لك العملية في المراجعة، وتقدرين تعدّلين تاريخها لو الرسالة ما فيها تاريخ.</p>' : NAT.ok && st !== 'granted' ? '<p class="mut">لو ما ظهرت نافذة الإذن أو كان الخيار رمادي: أندرويد يمنع التطبيقات اللي تنزل من خارج المتجر. افتحي «معلومات التطبيق» ← النقاط الثلاث ⋮ ← «السماح بالإعدادات المقيّدة»، وبعدها فعّلي الإذن من «الأذونات ← الرسائل».</p><div class="rw"><button class="bt g" id="smopen">فتح معلومات التطبيق</button></div>' : '';
   return '<h3 style="margin-top:14px">' + ic('chat') + ' رسائل البنك</h3><p class="mut">' + (noPerm ? 'يوصل التطبيق رسائل البنك لما تشاركينها له أو تلصقينها، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ.' : 'يقرا التطبيق رسائل المرسلين اللي أسماءهم حروف (البنوك والتطبيقات) أو أرقامهم القصيرة (3 إلى 6 أرقام مثل 900 حق STC)، على جوالك، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ. رسائل أرقام الجوالات العادية ما تنقرا أبداً.') + ' ما يرسل شي لأي مكان، وكل عملية تنتظر موافقتك قبل ما تنضاف لشهرها' + (s.auto ? '، إلا الواضحة اللي اخترتي إضافتها بنفسي (الخيار تحت).' : '.') + '</p>' +
@@ -2195,6 +2312,7 @@ function smsWireSettings() {
     fxToast(on ? 'تمام، من الحين أضيف العمليات الواضحة بنفسي ✓' : 'رجعت أنتظر موافقتك على كل وحدة');
   };
   if (q('smal')) q('smal').onclick = smsAutoSheet;
+  if (q('smrb')) q('smrb').onclick = smsRebuildAsk;
   if (q('smmia')) {
     q('smmia').onclick = function () {
       var r = smsMineAdd(q('smmi').value), msg = q('smmin'), k;

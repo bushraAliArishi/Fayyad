@@ -228,22 +228,30 @@ function clCardHtml() {
   return '<div class="card" id="clbox"><h3>' + ic('broom') + ' تنظيف الشهر</h3><p class="mut">يحذف من ' + covName(M) + ' كل البنود العادية بضغطة. الثوابت والأقساط والمصروف الأسبوعي تبقى.<br>وتقدرين تحددين كذا بند وتحذفينهم: اضغطي مطوّلاً على أي بند في الصفحة.</p>' +
     '<div class="rw"><button class="bt g" data-cl-go="1"' + (n ? '' : ' disabled') + '>' + (n ? 'تنظيف ' + covName(M) + ' (' + n + ' بند)' : 'ما فيه بنود عادية') + '</button></div></div>';
 }
+/* 1.18.1: where the app reads the bank messages, the cleanup can bring the month's spending back from them (sms.js smsRebuild). Ticked when she lets the app add by itself. */
+function clRebuildTick() {
+  if (typeof smsRebuild !== 'function' || typeof smsCanRead !== 'function' || !smsCanRead()) return '';
+  return '<label style="display:flex;gap:8px;align-items:center;margin:8px 0;color:var(--ink);font-size:14px"><input type="checkbox" id="clre"' + (smsD().auto ? ' checked' : '') +
+    ' style="width:22px;height:22px;min-height:22px;padding:0;margin:0;flex:none;accent-color:var(--ac)"> <span>إرجاع مصاريف الشهر من رسائل البنك بعد الحذف</span></label>';
+}
 function clAsk() {
   var box = $('clbox'), c = clCollect(), d = S.m[M], names = c.it.map(function (i) { return i.n; }).concat(c.x.map(function (ix) { return d.x[ix][0]; })), n = names.length;
   if (!box || !n) return;
   var paid = c.it.filter(function (i) { return d.v[i.id][1]; }).length + c.x.filter(function (ix) { return d.x[ix][2]; }).length;
   box.innerHTML = '<h3>تأكيد تنظيف ' + covName(M) + '</h3><p>يتحذف <b>' + n + '</b> بند' + (paid ? ' (منها ' + paid + ' مدفوع)' : '') + ': <span class="mut">' + names.slice(0, 12).map(esc).join('، ') + (n > 12 ? ' وغيرها' : '') + '</span></p>' +
     '<p class="mut">البنود تنحذف من ' + covName(M) + ' وما بعده، والشهور اللي فاتت تحتفظ بأرقامها. الثوابت والأقساط والمصروف الأسبوعي ما تنحذف. الحذف ما يرجع.</p>' +
+    clRebuildTick() +
     '<div class="rw">' + holdBtn('data-cl-yes="1"', 'حذف ' + n + ' بند') + '<button class="bt g" data-cl-no="1">إلغاء</button></div>';
 }
 function clDo() {
   if (fxK(fxSY(), M) !== fxNow()) return;
-  var c = clCollect(), d = S.m[M], n = c.it.length + c.x.length, drop = {}, ids = c.it.map(function (i) { return i.id; });
+  var c = clCollect(), d = S.m[M], n = c.it.length + c.x.length, drop = {}, ids = c.it.map(function (i) { return i.id; }), back = !!($('clre') && $('clre').checked), r = null;   /* the tick is read before the page is drawn again */
   c.x.forEach(function (ix) { drop[ix] = 1; });
   d.x = d.x.filter(function (q, ix) { return !drop[ix]; });
   ids.forEach(function (id) { fxDelItem(id); });
+  if (back && typeof smsRebuild === 'function') r = smsRebuild();
   save(); render();
-  fxToast('تم حذف ' + n + ' بند من ' + covName(M));
+  fxToast('تم حذف ' + n + ' بند من ' + covName(M) + (r ? '. ' + smsRebuildText(r) : ''));
 }
 
 document.addEventListener('click', function (e) {

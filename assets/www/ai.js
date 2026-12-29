@@ -330,7 +330,7 @@
       '<span class="ai-pill' + (on ? ' on' : '') + '">' + (on ? 'شغّال' : 'غير مفعّل') + '</span></div>' +
       '<p class="ai-rm">' + E(p.co) + ' · <b dir="ltr">••••' + E(info.hint) + '</b>' + (STORE_TXT[info.store] ? ' · ' + E(STORE_TXT[info.store]) : '') + (on ? '' : '<br>محفوظ بس ما فعّلتيه بعد.') + '</p>' +
       '<div class="rw ai-ra">' + (multi ? moveBtn('up', id, k === 0) + moveBtn('down', id, k === rows.length - 1) : '') +
-      (on ? btn('data-ax="test" data-axi="' + id + '"', 'جرّبيه', 'g') : btn('data-ax="enable" data-axi="' + id + '"', 'تفعيله', 'g')) +
+      (on ? btn('data-ax="test" data-axi="' + id + '"', 'تجربته', 'g') : btn('data-ax="enable" data-axi="' + id + '"', 'تفعيله', 'g')) +
       btn('data-ax="change" data-axi="' + id + '"', 'تغيير المفتاح', 'g') + holdDel('data-ax="delkey" data-axi="' + id + '"', 'حذف المفتاح') + '</div></div>';
   }
   /* the key box: which service, where to get a key, what it costs, and the box itself (the consent and the save button come lower, after the choices they refer to) */
@@ -409,7 +409,7 @@
       return '<div class="card"><div class="ai-cd"><div class="ai-bd ai-tw">' + icon('sparkle') + '</div><div><h3>سؤال فيّاض</h3><p>' +
         (rd ? 'اسألي عن صرفك، تعلّمي، أو اعرفي أخبار اليوم.' : 'مساعد ذكي يشرح لك صرفك ويعلّمك ويلخّص الأخبار. يشتغل بمفتاحك أنتِ من Claude أو ChatGPT أو Gemini.') + '</p></div></div>' +
         (rd ? '<div class="ai-ch">' + startersHtml(3) + '</div><div class="rw">' + btn('data-ax="open"', icon('chat') + ' فتح المحادثة', 'g') + '</div>'
-            : '<div class="rw">' + btn('data-ax="open"', 'جرّبيه') + '</div>') + '</div>';
+            : '<div class="rw">' + btn('data-ax="open"', 'تجربة المساعد') + '</div>') + '</div>';
     } catch (e) { return ''; }
   }
   function settingsHtml() {
