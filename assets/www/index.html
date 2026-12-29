@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-nbjuyRAapvIHvq767vCRG/3v+TgFyezD0AwSbszAjgY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-w3ZPrsty3rMdH21NrKO5JfWlrq/x0bnOwUCZ+NXxTzk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4B2F86"><link rel="stylesheet" href="fonts.css"><title>فيّاض</title>
 <style>
@@ -224,7 +224,7 @@ html nav button{min-width:0}html nav button span{display:block;max-width:100%;ov
  .fab{width:48px;height:48px;font-size:26px}
  .big{font-size:30px}
 }
-</style><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="skin.css"><link rel="stylesheet" href="skin-glass.css"><link rel="stylesheet" href="skin-console.css"><link rel="stylesheet" href="skin-arcade.css"><link rel="stylesheet" href="splash.css"><link rel="stylesheet" href="games.css"><link rel="stylesheet" href="games-plain.css"><script src="splash-gate.js"></script></head><body><div id="spl" role="presentation"></div>
+</style><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="skin.css"><link rel="stylesheet" href="skin-glass.css"><link rel="stylesheet" href="skin-console.css"><link rel="stylesheet" href="skin-arcade.css"><link rel="stylesheet" href="splash.css"><link rel="stylesheet" href="games.css"><link rel="stylesheet" href="games-plain.css"><link rel="stylesheet" href="life.css"><script src="splash-gate.js"></script></head><body><div id="spl" role="presentation"></div>
 <div class="hd"><div class="kzs" aria-hidden="true"><b class="lat"></b><b class="nj"></b><i class="kz" style="--x:5%;--h:38px;--o:0.5;--d:-1.0s;--t:6.8s"></i><i class="kz" style="--x:14%;--h:52px;--o:0.92;--d:-3.1s;--t:5.6s"></i><i class="kz" style="--x:24%;--h:42px;--o:0.55;--d:-0.4s;--t:7.2s"></i><i class="kz" style="--x:35%;--h:56px;--o:0.95;--d:-4.0s;--t:6.2s"></i><i class="kz" style="--x:47%;--h:40px;--o:0.5;--d:-2.2s;--t:7.6s"></i><i class="kz" style="--x:58%;--h:54px;--o:0.92;--d:-1.6s;--t:5.9s"></i><i class="kz" style="--x:69%;--h:44px;--o:0.55;--d:-3.6s;--t:6.9s"></i><i class="kz" style="--x:80%;--h:56px;--o:0.95;--d:-0.8s;--t:6.0s"></i><i class="kz" style="--x:90%;--h:46px;--o:0.6;--d:-2.7s;--t:7.1s"></i><i class="kz" style="--x:96%;--h:36px;--o:0.45;--d:-4.4s;--t:7.7s"></i></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1>فيّاض 2026</h1><div style="display:flex;gap:8px;align-items:center;flex:none"><button id="mk" aria-label="الذهب والفضة" style="border:0;border-radius:99px;min-height:36px;min-width:36px;background:rgba(255,255,255,.22);font-size:16px;color:#fff"></button><button id="eye" aria-label="إخفاء أو إظهار الأرقام" style="border:0;border-radius:99px;min-height:36px;min-width:36px;background:rgba(255,255,255,.22);font-size:16px;color:#fff"></button><select id="ys" aria-label="السنة"></select></div></div><small id="sub"></small><div class="chips" id="chips"></div></div>
 <main class="wrap" id="app"></main>
 <button class="fab" id="fab" aria-label="إضافة بند">+</button>
@@ -284,6 +284,8 @@ html nav button{min-width:0}html nav button span{display:block;max-width:100%;ov
 <script src="games-bounce.js"></script>
 <script src="games-channel.js"></script>
 <script src="games-soccer.js"></script>
+<script src="life-core.js"></script>
+<script src="life.js"></script>
 <script src="motion.js"></script>
 <script src="look.js"></script>
 <script>
@@ -339,7 +341,7 @@ function cnt(el,to){const f=parseFloat(el.dataset.f||0);el.dataset.v=to;if(windo
  (function s(t){const k=Math.min(1,(t-t0)/700),e=1-Math.pow(1-k,3);el.textContent=fm(f+(to-f)*e);if(k<1)requestAnimationFrame(s)})(t0)}
 function grow(){requestAnimationFrame(()=>requestAnimationFrame(()=>{document.querySelectorAll('[data-w]').forEach(e=>e.style.transform='scaleX('+e.dataset.w/100+')');document.querySelectorAll('[data-g]').forEach(e=>e.style.transform='scaleY(1)');document.querySelectorAll('[data-o]').forEach(e=>e.style.strokeDashoffset=e.dataset.o);document.querySelectorAll('[data-sg]').forEach(e=>e.style.strokeDasharray=e.dataset.sg+' '+(100-e.dataset.sg));document.querySelectorAll('[data-lv]').forEach(e=>e.style.transform='translateY('+e.dataset.lv+'px)');document.querySelectorAll('[data-sp]').forEach(e=>{e.style.strokeDashoffset=0;e.parentNode.querySelector('.sa').style.opacity=1});document.querySelectorAll('[data-c]').forEach(e=>cnt(e,+e.dataset.c))}))}
 function chips(){const cb=curBlock();$('chips').innerHTML=Array.from({length:12},(_,i)=>{const b=i+1,cur=D.cur==cb.y&&b==cb.m;return `<button class="chip ${b==M?'on':''} ${cur?'cur':''}" data-m="${b}"><b>${covName(b)}</b><small>راتب ${payName(b)}${fxLocked(D.cur,b)?' '+ic('lock','s'):''}</small></button>`}).join('');const on=$('chips').querySelector('.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'})}
-const TT={s:'التحليل',p:'الأقساط والديون',o:'الأهداف',e:'المناسبات',f:'الثوابت',k:'الذهب والفضة',g:'الإعدادات'},SB={s:'ملخص سنتك وتطور السنوات',p:'أقساطك وديونك',o:'أشياء تبين تشترينها',e:'تنبيه قبل المناسبات المهمة',f:'الراتب والالتزامات اللي تتكرر كل شهر',k:'أسعار مباشرة بالريال والأخبار',g:'المظهر والتنبيهات والنسخ الاحتياطي'};
+const TT={s:'التحليل',p:'الأقساط والديون',o:'الأهداف',e:'المناسبات',f:'الثوابت',k:'الذهب والفضة',l:'لوحتي',g:'الإعدادات'},SB={s:'ملخص سنتك وتطور السنوات',p:'أقساطك وديونك',o:'أشياء تبين تشترينها',e:'تنبيه قبل المناسبات المهمة',f:'الراتب والالتزامات اللي تتكرر كل شهر',k:'أسعار مباشرة بالريال والأخبار',l:'عاداتك ومزاجك وأهداف سنتك',g:'المظهر والتنبيهات والنسخ الاحتياطي'};
 function render(){
  if(window.IDN)IDN.apply();if(window.SKIN)SKIN.apply();
  const nk=NK(),same=MEM.k===nk;MEM.p=same?MEM.c:{};MEM.c={};MEM.k=nk;
@@ -351,7 +353,7 @@ function render(){
  $('chips').style.display=V=='m'?'flex':'none';$('fab').style.display=V=='m'||V=='o'||V=='p'||V=='e'||V=='f'?'block':'none';$('fab').setAttribute('aria-label',V=='f'?'إضافة ثابت':V=='e'?'إضافة مناسبة':V=='o'?'إضافة هدف':V=='p'?'إضافة قسط':'إضافة بند');
  $('sub').textContent=V=='m'?`راتب ${payD()} ${payName(M)} يغطي ${covName(M)}${covYear(D.cur,M)!=D.cur?' '+covYear(D.cur,M):''}`:SB[V];
  document.body.classList.toggle('nomo',D.mo===0);
- $('app').classList.remove('noan','lkm');({m:month,s:analysis,p:instPg,o:goalsPg,e:evPage,f:fxPage,k:window.mkPage||month,g:sets})[V]();if(window.MORE){const sg=MORE.seg(V);if(sg)$('app').insertAdjacentHTML('afterbegin',sg);if(V!='m')MORE.leave()}if(V=='g'&&!same)scrollTo(0,0);memC();slide(same);grow();moveInd();if(window.AI)AI.rendered();else if(SMP&&$('aib'))$('aib').hidden=false;else initAI()}
+ $('app').classList.remove('noan','lkm');({m:month,s:analysis,p:instPg,o:goalsPg,e:evPage,f:fxPage,k:window.mkPage||month,l:window.lfPage||month,g:sets})[V]();if(window.MORE){const sg=MORE.seg(V);if(sg)$('app').insertAdjacentHTML('afterbegin',sg);if(V!='m')MORE.leave()}if(V=='g'&&!same)scrollTo(0,0);memC();slide(same);grow();moveInd();if(window.AI)AI.rendered();else if(SMP&&$('aib'))$('aib').hidden=false;else initAI()}
 const gOf=(o,all)=>{const p=o.pa&&all.find(q=>!q.x&&q.k==o.pa);return p?p.g:o.g};
 const isKid=(o,all)=>!!(o.pa&&all.some(q=>!q.x&&q.k==o.pa));
 const arrange=(rs,all)=>rs.filter(o=>!isKid(o,all)).flatMap(o=>[o,...rs.filter(c=>isKid(c,all)&&c.pa==o.k&&!o.x).sort((a,b)=>a.ro-b.ro)]);
@@ -466,7 +468,7 @@ const WP='M-100 0q12.5 -7 25 0t25 0t25 0t25 0t25 0t25 0t25 0t25 0t25 0t25 0t25 0
 function water(id,cx,cy,r,y0,y1,a1,a2){return `<clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath><g clip-path="url(#${id})"><g class="lv" data-lv="${y1}" style="transform:translateY(${y0}px)"><path class="wv2" d="${WP}" fill="var(--ac)" opacity="${a2}"/><path class="wv" d="${WP}" fill="var(--ac)" opacity="${a1}"/></g></g>`}
 function liquid(p){p=Math.max(0,Math.min(100,p));const pv=MEM.p.l;MEM.c.l=p;return `<svg viewBox="0 0 100 100" width="130" height="130" role="img" aria-label="${Math.round(p)}% من الهدف"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--ln)" stroke-width="4"/>${water('lc',50,50,45,96-(pv==null?0:pv)*.92,96-p*.92,.9,.5)}<text x="50" y="57" text-anchor="middle" font-size="20" font-weight="800" fill="#fff" stroke="#1E1536" stroke-width="3" paint-order="stroke">${Math.round(p)}%</text></svg>`}
 function burst(x,y,n=14){if(document.body.classList.contains('nomo'))return;const C=['#7A55C9','#D8B66A','#EBD49A','#2E9B67','#B9A2F0'];for(let i=0;i<n;i++){const e=document.createElement('i'),a=Math.random()*6.28,d=50+Math.random()*100;e.className='cf';e.style.cssText=`left:${x}px;top:${y}px;background:${C[i%5]};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d-40}px;--r:${Math.random()*720-360}deg`;document.body.appendChild(e);setTimeout(()=>e.remove(),1100)}}
-let PK=0;const ORD={m:0,f:1,p:2,o:3,e:4,s:5,y:5,g:6,k:7};
+let PK=0;const ORD={m:0,f:1,p:2,o:3,e:4,l:4.5,s:5,y:5,g:6,k:7};
 function slide(same){const k=ORD[V]*20+(V=='m'?M:V=='g'&&SG?1:0),a=$('app');a.classList.toggle('ns',!!same);if(same){PK=k;return}a.style.setProperty('--sx',(k>PK?-28:28)+'px');PK=k;a.classList.remove('sw');void a.offsetWidth;a.classList.add('sw')}
 function moveInd(){const b=document.querySelector('nav button.on'),i=document.querySelector('nav .ind');if(i)i.style.opacity=b?1:0;if(b&&i){i.style.width=b.offsetWidth+'px';if(window.CSS&&CSS.supports&&CSS.supports('translate','1px')){i.style.translate=b.offsetLeft+'px';i.style.transform=''}else i.style.transform='translateX('+b.offsetLeft+'px)'}}
 addEventListener('resize',moveInd);addEventListener('load',moveInd);if(document.fonts)document.fonts.ready.then(moveInd);
@@ -598,7 +600,7 @@ let LF=null;function openSh(){LF=document.activeElement;$('sh').classList.add('o
 function closeSh(){$('sh').classList.remove('on');LF&&LF.focus&&LF.focus()}
 document.addEventListener('keydown',e=>{if(e.key=='Escape')closeSh()});
 function go(v,m){const h=v=='m'?'m-'+m:v;if(location.hash=='#'+h)ph();else location.hash=h}
-function ph(){const h=location.hash.slice(1),x=/^m-(\d+)$/.exec(h);SG='';if(x&&x[1]>=1&&x[1]<=12){V='m';M=+x[1]}else if(h.length==1&&'psgoefk'.includes(h))V=h;else if(window.MORE&&/^g-[a-z]+$/.test(h)){V='g';SG=MORE.valid(h.slice(2))?h.slice(2):''}else if(h=='y')V='s';else V='m';chips();render()}
+function ph(){const h=location.hash.slice(1),x=/^m-(\d+)$/.exec(h);SG='';if(x&&x[1]>=1&&x[1]<=12){V='m';M=+x[1]}else if(h.length==1&&'psgoefkl'.includes(h))V=h;else if(window.MORE&&/^g-[a-z]+$/.test(h)){V='g';SG=MORE.valid(h.slice(2))?h.slice(2):''}else if(h=='y')V='s';else V='m';chips();render()}
 addEventListener('hashchange',ph);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(fxGuard(b))return;

@@ -35,7 +35,9 @@ const SAFE = new Set(('أبقيه أبني أبنيه أسئلتي أساسي أ
   /* 1.22.0, games.js: "record" (قياسي, an adjective of the noun رقم, «رقم قياسي جديد» on the end card of a game); it is not a command to "you" */
   'قياسي ' +
   /* 1.23.0, games-pairs.js: "hexagonal" (سداسي, the name of one of the twelve card pictures, an adjective for a six-sided shape like مربع and مثلث); the app names the picture, it does not speak to her */
-  'سداسي').split(/\s+/));
+  'سداسي ' +
+  /* 1.24.0, life.js and the page title: «لوحتي» (the name of the screen, "my board") and «عاداتي» (the heading of the habits card, "my habits"): a noun with "my", not a "you" */
+  'لوحتي عاداتي').split(/\s+/));
 const PRE = '(?:وب|ول|فب|فل|[وفلبك])?';
 const LOOKS = [
   new RegExp('^' + PRE + '(?!ال)[\\u0621-\\u064A]{3,}ي$'),

@@ -1,7 +1,7 @@
 /* more.js (1.18.0): how the screens are arranged.
    The bottom bar has five places: الشهر، الالتزامات، الخطة، التحليل، الإعدادات.
-   - الالتزامات holds two screens (الثوابت, الأقساط والديون) and الخطة holds two (الأهداف, المناسبات). A two-way switch at the top of the screen
-     moves between them. Every screen keeps its own address (#f #p #o #e), so the back button, links and saved state work as before.
+   - الالتزامات holds two screens (الثوابت, الأقساط والديون) and الخطة holds three (الأهداف, المناسبات, لوحتي: 1.24.0). A switch at the top of the screen
+     moves between them. Every screen keeps its own address (#f #p #o #e #l), so the back button, links and saved state work as before.
    - الإعدادات is the settings home: a short list of rows (icon, name, what is set now) that each open a page of their own (#g-look ...),
      the destructive row last. The pages themselves are the sections drawn by sets() in the page.
    Nothing is written here; D is only read for the one-line summaries. Every entry point is wrapped, so a failure falls back to a plain row. */
@@ -9,20 +9,21 @@
   'use strict';
 
   /* which bar button is lit for each screen */
-  var NAVG = { m: 'm', f: 'f', p: 'f', o: 'o', e: 'o', s: 's', y: 's', g: 'g', k: 'g' };
-  var PAIR = { f: [['f', 'الثوابت'], ['p', 'الأقساط والديون']], o: [['o', 'الأهداف'], ['e', 'المناسبات']] };
-  PAIR.p = PAIR.f; PAIR.e = PAIR.o;
-  var PNAME = { f: 'الالتزامات', p: 'الالتزامات', o: 'الخطة', e: 'الخطة' };
+  var NAVG = { m: 'm', f: 'f', p: 'f', o: 'o', e: 'o', l: 'o', s: 's', y: 's', g: 'g', k: 'g' };
+  var PAIR = { f: [['f', 'الثوابت'], ['p', 'الأقساط والديون']], o: [['o', 'الأهداف'], ['e', 'المناسبات'], ['l', 'لوحتي']] };
+  PAIR.p = PAIR.f; PAIR.e = PAIR.o; PAIR.l = PAIR.o;
+  var PNAME = { f: 'الالتزامات', p: 'الالتزامات', o: 'الخطة', e: 'الخطة', l: 'الخطة' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function icon(n, c) { try { return typeof W.ic === 'function' ? W.ic(n, c) : ''; } catch (e) { return ''; } }
 
-  /* ---- the two-way switch ---- */
+  /* ---- the switch ---- */
   function seg(v) {
     try {
       var p = PAIR[v]; if (!p) return '';
-      /* the iPhone edition offers no occasions screen (a reminder cannot fire there), so the plan screen stands on its own without a switch */
-      if ((v === 'o' || v === 'e') && W.WEB) return '';
+      /* the iPhone edition offers no occasions screen (a reminder cannot fire there): its switch holds the goals and «لوحتي» only */
+      if (W.WEB) p = p.filter(function (x) { return x[0] !== 'e'; });
+      if (p.length < 2) return '';
       return '<div class="seg" role="tablist" aria-label="' + PNAME[v] + '">' + p.map(function (x) {
         var on = x[0] === v;
         return '<button type="button" role="tab" aria-selected="' + on + '" data-go="' + x[0] + '">' + x[1] + '</button>';
