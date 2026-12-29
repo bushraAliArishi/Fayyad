@@ -112,7 +112,7 @@ rep("ph();initCloud();showLock();", "if(window.IDN)IDN.apply();ph();initCloud();
 rep("function render(){\n const nk=NK()", "function render(){\n if(window.IDN)IDN.apply();\n const nk=NK()")
 
 # ---- the camel (pet-art.js + pet-core.js + pet.js): a card on the Month page and a section in settings ----
-rep('<script src="markets.js"></script>\n<script src="motion.js"></script>', '<script src="markets.js"></script>\n<script src="identity.js"></script>\n<script src="pet-art.js"></script>\n<script src="pet-ch.js"></script>\n<script src="pet-px.js"></script>\n<script src="pet-core.js"></script>\n<script src="pet.js"></script>\n<script src="motion.js"></script>')
+rep('<script src="markets.js"></script>\n<script src="motion.js"></script>', '<script src="markets.js"></script>\n<script src="identity.js"></script>\n<script src="pet-art.js"></script>\n<script src="pet-ch.js"></script>\n<script src="pet-px.js"></script>\n<script src="pet-dual.js"></script>\n<script src="pet-looks.js"></script>\n<script src="pet-core.js"></script>\n<script src="pet-voice.js"></script>\n<script src="pet.js"></script>\n<script src="motion.js"></script>')
 rep("h+=tilesHtml(t)+sgHtml(t,rem)+liveCards(t,rem)+splitMini(t);", "h+=petCard(t,rem)+tilesHtml(t)+sgHtml(t,rem)+liveCards(t,rem)+splitMini(t);")
 rep("${evSettingsHtml()}${smsSettingsHtml()}", "${window.IDN?IDN.settingsHtml():''}${petSettingsHtml()}${evSettingsHtml()}${smsSettingsHtml()}")
 rep("evWireSettings();smsWireSettings();if(window.mkWireSettings)mkWireSettings();", "evWireSettings();smsWireSettings();if(window.IDN)IDN.wire();petWireSettings();if(window.mkWireSettings)mkWireSettings();")

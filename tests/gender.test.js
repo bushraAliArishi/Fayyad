@@ -2,7 +2,7 @@
    1) what each feminine form becomes (commands, "you" verbs, past verbs, endings, prefixes), 2) what must stay as it is (ordinary words
    that look alike), 3) the dictionary is consistent (an answer is never converted again), 4) every source file: any word that looks like a
    feminine "you" is either converted or is in the reviewed look-alike list below, so a new sentence cannot slip through,
-   5) the companion's masculine names and lines are left alone. */
+   5) the companion's masculine names and lines are left alone (the ten new animals' too, since 1.11.0). */
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const G = require(path.join(ROOT, 'assets', 'www', 'gender.js'));
@@ -115,6 +115,14 @@ for (let n = 1; n <= PET.COUNT; n++) {
   for (let k = 0; k < 4; k++) { const l = PET.line(n, k, 'm'); eq(G.text(l), l, 'masculine line ' + k + ' of state ' + n + ' is left alone'); }
 }
 [1, 2, 3].forEach(i => { const t = PET.THREE[i]; const nm = PET.name(t, true, 'm'); eq(G.text(nm), nm, 'masculine name in the 3-state mode (' + t + ') is left alone'); });
+
+/* 1.11.0: the ten new animals speak in the user's gender; the masculine name, character and every masculine line come through the converter untouched */
+const V = require(path.join(ROOT, 'assets', 'www', 'pet-voice.js'));
+Object.keys(V.voice).forEach(id => {
+  eq(G.text(V.vname(id, 'm')), V.vname(id, 'm'), id + ': the masculine name is left alone');
+  eq(G.text(V.vtrait(id, 'm')), V.vtrait(id, 'm'), id + ': the masculine character is left alone');
+  for (let n = 1; n <= 12; n++) for (let k = 0; k < 3; k++) { const l = V.vline(id, n, k, 'm'); eq(G.text(l), l, id + ': masculine line ' + k + ' of state ' + n + ' is left alone'); }
+});
 
 /* ---------- 6) the app's name (v1.10.0): فيّاض is a masculine noun, it must come through the converter untouched ---------- */
 eq(G.text('فيّاض'), 'فيّاض', 'the name alone is left alone');

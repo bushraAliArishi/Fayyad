@@ -49,6 +49,16 @@
   MAT.cherry = ['#FF8F8F', '#D8343C', '#8E1B26'];
   MAT.glossy = ['#7FCB8F', '#2F8A55', '#175B38'];
   MAT.spot = ['#7A5B49', '#4A3428', '#2A1C15'];
+  /* the ten animals of 1.11.0 (pet-dual.js) */
+  MAT.wolf = ['#E6DFD3', '#B5AB9B', '#786F60'];
+  MAT.wolfd = ['#B9AE9C', '#8A7F70', '#574E43'];
+  MAT.olive = ['#E9E6B0', '#BDBA72', '#898743'];
+  MAT.hoop = ['#FBDDBD', '#EBAE7E', '#C07F4E'];
+  MAT.chest = ['#D98B55', '#B5632F', '#7C3F18'];
+  MAT.coal = ['#6A6280', '#3A3252', '#1B1530'];
+  MAT.horn = ['#EADFC4', '#C4B28A', '#8C7852'];
+  MAT.feather = ['#FFF1DE', '#EBD2B0', '#C9A57C'];
+  MAT.ostn = ['#F4D3CC', '#DDA79E', '#AA6F68'];
   var MATK = Object.keys(MAT);
 
   /* only the gradients a drawing really uses are written into it (the page may hold a dozen drawings at once) */
@@ -168,7 +178,7 @@
     o += '<g transform="translate(' + f(-ex + t * 3.4) + ' 0) scale(' + f(tl) + ' 1)">' + eye(g, m.eyes, -1, a.lash) + '</g>';
     o += '<g transform="translate(' + f(ex + t * 3.4) + ' 0) scale(' + f(tr) + ' 1)">' + eye(g, m.eyes, 1, a.lash) + '</g>';
     o += '<g transform="translate(' + f(t * 3.4) + ' 0)">' + brows(g, m.brows) + '</g>';
-    o += '<g transform="translate(' + f(t * 4.4) + ' ' + my + ')">' + mouth(g, m.mouth) + '</g>';
+    if (!a.nm) o += '<g transform="translate(' + f(t * 4.4) + ' ' + my + ')">' + mouth(g, m.mouth) + '</g>';
     return o + '</g>';
   }
 
@@ -253,7 +263,7 @@
     var d = 'M0 -22 C13 -22 18 -9 15 3 C12 14 5 19 0 21 C-5 19 -12 14 -15 3 C-18 -9 -13 -22 0 -22Z';
     return '<g class="pt-drift"><g transform="translate(' + x + ' ' + y + ')">' +
       '<path d="M0 25 C-5 33 5 39 0 47 C-4 53 2 57 0 63" fill="none" stroke="#7A6AA8" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>' +
-      g.part('bl', d, 'red', { hx: -5, hy: -10, hrx: 5, hry: 8, hrot: -20, ha: .85 }) + g.p('M-3.6 22 L3.6 22 L0 27.5Z', 'red') + '</g></g>';
+      g.part('bal', d, 'red', { hx: -5, hy: -10, hrx: 5, hry: 8, hrot: -20, ha: .85 }) + g.p('M-3.6 22 L3.6 22 L0 27.5Z', 'red') + '</g></g>';
   }
   /* the last coin of the careful mood: one coin standing on the floor, bobbing a little */
   function loneCoin(g, x, y) {

@@ -117,7 +117,7 @@
       if (m.blush > .25) { var bx = side < 0 ? x0 - 2 : x0 + e.w + 1; put(f, bx, y0 + e.h + 1, BLUSH); if (m.blush > .6) put(f, bx + (side < 0 ? 1 : -1) * 0 + (side < 0 ? -1 : 1), y0 + e.h + 1, BLUSH); }
     }
     rows = (A.sm && MOUTHS[m.mouth]) || MOUTH[m.mouth];
-    bmp(f, rows, Math.round(fx - rows[0].length / 2), Math.round(fy + (A.my == null ? 4 : A.my)));
+    if (!A.nm) bmp(f, rows, Math.round(fx - rows[0].length / 2), Math.round(fy + (A.my == null ? 4 : A.my)));   // A.nm: no mouth (a bird: its beak is drawn by the character)
     return { f: f, o: fo, c: ec, t: tr, s: sp };
   }
   PET.pxFace = face;

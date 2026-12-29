@@ -1,7 +1,7 @@
 /* pet.js: the little companion on the Month page, her picker and her settings.
    Mood = what she may spend per day (after the commitments) as a percent of her daily pay, in twelve states; the drawing is pet-art.js + pet-ch.js (soft 3D) or
    pet-px.js (pixels), the rule is pet-core.js. She speaks in the gender chosen in settings (D.gen, 'f' or 'm'). It reads the page's own globals at call time
-   (D, M, S, save, fm, esc, inPeriod, pend, sod, DAY, msal, isW, render, swPlay) and never writes anything except D.pet = { on, name, three, ch, st }.
+   (D, M, S, save, fm, esc, inPeriod, pend, sod, DAY, msal, isW, render, swPlay) and never writes anything except D.pet = { on, name, three, ch, st } (st = the look: p pixels, d soft, g gems, s sticker).
    Every entry point is wrapped so a mistake here can never break the Month page. */
 var petTaps = 0, petCat = 'all', petPv = 0;
 
@@ -9,16 +9,15 @@ var PET_CARD_CSS =
   '.pet{display:flex;gap:12px;align-items:center;padding:12px;border-radius:22px}' +
   '.pet-art{flex:none;width:112px;height:112px;padding:0;border:0;background:none;border-radius:28px;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
   '.pet-art .pt{width:100%;height:100%;display:block}' +
-  '.pet.px .pet-art{width:96px;height:96px;border-radius:12px}' +
+  '.pet.px .pet-art,.pet.gm .pet-art{width:96px;height:96px;border-radius:12px}' +
   '.pet-art:focus-visible{outline:3px solid var(--ac);outline-offset:3px}' +
   '.pet-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}' +
   '.pet-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
   ".pet-nm{font-family:'Readex Pro','IBM Plex Sans Arabic',Tahoma,sans-serif;font-size:17px;font-weight:700}" +
-  '.pet-chip{padding:3px 10px;border-radius:999px;background:rgba(91,60,168,.14);color:var(--ac);font-size:13px;font-weight:700}' +
   '.pet-say{margin:0;padding:8px 12px;border-radius:16px;background:rgba(91,60,168,.09);color:var(--ink);font-size:14px;line-height:1.55}' +
   '.pet-bars{display:flex;gap:4px}.pet-bars i{flex:1;height:7px;border-radius:4px;background:var(--ln)}.pet-bars i.on{background:var(--ac)}' +
   '.pet-al{color:var(--mut);font-size:13px}' +
-  '.pet-hico{display:inline-block;width:26px;height:26px;vertical-align:-7px;margin-inline-end:6px}.pet-hico.px{width:32px;height:32px;vertical-align:-10px}.pet-hico .pt{width:100%;height:100%;display:block}' +
+  '.pet-hico{display:inline-block;width:26px;height:26px;vertical-align:-7px;margin-inline-end:6px}.pet-hico.px,.pet-hico.gm{width:32px;height:32px;vertical-align:-10px}.pet-hico .pt{width:100%;height:100%;display:block}' +
   '.pet-bands{margin:6px 0 2px}.pet-bands summary{cursor:pointer;font-weight:700;font-size:13px;padding:6px 0}' +
   /* the picker */
   '.pet-pick{margin:12px 0 6px;border:1px solid var(--ln);border-radius:16px;padding:0 12px;background:var(--card)}' +
@@ -31,15 +30,16 @@ var PET_CARD_CSS =
   '.pet-prev{display:flex;gap:12px;align-items:center;margin:2px 0 12px}' +
   '.pet-prev>button{flex:none;width:112px;height:112px;padding:0;border:0;background:none;border-radius:28px;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
   '.pet-prev>button:focus-visible,.pet-tile:focus-visible,.pet-chips button:focus-visible,.pet-seg button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}' +
-  '.pet-prev.px>button{width:96px;height:96px;border-radius:12px}.pet-prev .pt{width:100%;height:100%;display:block}' +
-  '.pet-prev p{margin:0;color:var(--mut);font-size:13px;line-height:1.6}.pet-prev b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}' +
+  '.pet-prev.px>button,.pet-prev.gm>button{width:96px;height:96px;border-radius:12px}.pet-prev .pt{width:100%;height:100%;display:block}' +
+  '.pet-prev p{margin:0;min-width:0;color:var(--mut);font-size:13px;line-height:1.6}.pet-prev b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}' +
+  '.pet-tr{display:block;margin-bottom:6px}.pet-prev q{display:block;quotes:none;padding:8px 12px;border-radius:14px;background:rgba(91,60,168,.09);color:var(--ink);font-size:14px;line-height:1.55}' +
   '.pet-chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}' +
-  '.pet-chips button,.pet-seg button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--ln);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}' +
+  '.pet-chips button,.pet-seg button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--ln);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}' +
   '.pet-chips button[aria-pressed=true],.pet-seg button[aria-checked=true]{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}' +
   '.pet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}' +
   '.pet-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 10px;border-radius:18px;border:2px solid var(--ln);background:var(--bg);color:var(--ink);font:inherit;min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
   '.pet-tile[aria-pressed=true]{border-color:var(--ac);background:var(--okb)}' +
-  '.pet-tile .pa{width:76px;height:76px}.pet-tile .pa.px{width:64px;height:64px;margin:6px 0}.pet-tile .pa .pt{width:100%;height:100%;display:block}.pet-tile .pt *{animation:none!important}' +
+  '.pet-tile .pa{width:76px;height:76px}.pet-tile .pa.px,.pet-tile .pa.gm{width:64px;height:64px;margin:6px 0}.pet-tile .pa .pt{width:100%;height:100%;display:block}.pet-tile .pt *{animation:none!important}' +
   '.pet-tile b{font-size:14px}.pet-tile i{font-style:normal;font-size:12px;color:var(--mut);min-height:16px}' +
   '.pet-seg{display:flex;width:max-content;max-width:100%;border:1px solid var(--ln);border-radius:999px;overflow:hidden}' +
   '.pet-seg button{border:0;border-radius:0}' +
@@ -47,18 +47,24 @@ var PET_CARD_CSS =
   '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pet-chips button[aria-pressed=true],:root:not([data-theme="light"]) .pet-seg button[aria-checked=true]{color:#1E1536}}' +
   ':root[data-theme="dark"] .pet-chips button[aria-pressed=true],:root[data-theme="dark"] .pet-seg button[aria-checked=true]{color:#1E1536}';
 
-/* The companion's default name is the app's own name in the gender she chose: فيّاضة (she, the default) or فيّاض (he), so the name
-   agrees with the mood words next to it. The names the app itself has used (these two, and «وفرة», the default before 1.10.0) are not
-   names she typed, so they always show as the default of the current gender; any other name she typed stays exactly as typed. */
-var PET_OWN = ['فيّاض', 'فيّاضة', 'وفرة'];
-function petDef() { return petT('فيّاضة', 'فيّاض'); }
+/* The companion's default name is the character's own: the app's name in the gender she chose for the camel and the older ones (فيّاضة, the default, or فيّاض, so the name
+   agrees with the mood words next to it), and the name of the persona for each of the ten new animals (pet-voice.js). The names the app itself has used (these and «وفرة»,
+   the default before 1.10.0) are not names she typed, so they always show as the default of the character and gender she has now; any other name she typed stays exactly as typed. */
+var PET_OWN = ['فيّاض', 'فيّاضة', 'وفرة'].concat(PET.vnames ? PET.vnames() : []);
+function petDef(ch) { return PET.vhas && PET.vhas(ch) ? PET.vname(ch, petG()) : petT('فيّاضة', 'فيّاض'); }
+/* the four looks: p pixels, d soft, g gems, s sticker (p and g are drawn from the pixel sprite, so they need one for the character) */
+var PET_LK = ['p', 'd', 'g', 's'], PET_CLS = { p: ' px', g: ' gm', s: ' sk' };
+function petCls(st) { return PET_CLS[st] || ''; }
+function petPx(ch) { return !!(PET.pix && PET.pxHas && PET.pxHas(ch)); }
 /* her choices, always complete and valid (damaged or missing values fall back to the defaults) */
 function petNorm(p) {
   p = (p && typeof p === 'object') ? p : {};
-  var name = (typeof p.name === 'string' ? p.name : '').replace(/\s+/g, ' ').trim().slice(0, 14);
-  if (!name || PET_OWN.indexOf(name) >= 0) name = petDef();
   var ch = (typeof p.ch === 'string' && PET.has(p.ch)) ? p.ch : 'camel';
-  var st = (p.st !== 'd' && PET.pix && PET.pxHas && PET.pxHas(ch)) ? 'p' : 'd';   // pixels unless she chose the soft look
+  var name = (typeof p.name === 'string' ? p.name : '').replace(/\s+/g, ' ').trim().slice(0, 14);
+  if (!name || PET_OWN.indexOf(name) >= 0) name = petDef(ch);
+  var st = PET_LK.indexOf(p.st) >= 0 ? p.st : 'p';   // pixels unless she chose another look
+  if ((st === 'p' || st === 'g') && !petPx(ch)) st = 'd';
+  if ((st === 'g' && !PET.gem) || (st === 's' && !PET.stk)) st = 'd';
   return { on: p.on !== 0, name: name, three: p.three === 1, ch: ch, st: st };
 }
 function petCfg() { return petNorm(typeof D === 'object' && D ? D.pet : null); }
@@ -76,9 +82,11 @@ function petSave(patch) {
 function petPat() { try { return window.IDN && IDN.pat ? IDN.pat() : 'm'; } catch (e) { return 'm'; } }
 function petArt(n, c, o) {
   o = o || {};
-  if (c.st === 'p' && PET.pix && PET.pxHas(c.ch)) return PET.pix(n, { ch: c.ch, uid: o.uid, stage: o.stage, pat: petPat() });
-  return PET.svg(n, { ch: c.ch, uid: o.uid, stage: o.stage, pat: petPat() });
+  var opt = { ch: c.ch, uid: o.uid, stage: o.stage, lite: o.lite, pat: petPat() };
+  return PET.paint ? PET.paint(c.st, n, opt) : (c.st === 'p' && petPx(c.ch) ? PET.pix(n, opt) : PET.svg(n, opt));
 }
+/* what she says: the character's own voice when it has one (pet-voice.js), the shared lines otherwise */
+function petLine(ch, n, k, g) { return PET.vline ? PET.vline(ch, n, k, g) : PET.line(n, k, g); }
 /* the pay of the live pay period and its length in days (the base salary and 30 days when the page is showing another period) */
 function petInc() {
   try {
@@ -104,10 +112,10 @@ function petCard(t, rem) {
     for (var i = 1; i <= cnt; i++) bars += '<i' + (i === idx ? ' class="on"' : '') + '></i>';
     var al = x.free < 0 ? 'ينقصك ' + fm(-x.free) + ' ريال للالتزامات' : 'المسموح اليوم ' + fm(x.free / x.left) + ' ريال';
     var nm = esc(c.name);
-    return '<div class="card pet' + (c.st === 'p' ? ' px' : '') + '" data-n="' + n + '">' +
+    return '<div class="card pet' + petCls(c.st) + '" data-n="' + n + '" data-ch="' + c.ch + '">' +
       '<button type="button" class="pet-art" data-pet="1" aria-label="' + petT('اضغطي', 'اضغط') + ' على ' + nm + ' ليسولف">' + petArt(n, c, { uid: 'c' }) + '</button>' +
-      '<div class="pet-body"><div class="pet-hd"><b class="pet-nm">' + nm + '</b><span class="pet-chip">' + PET.name(n, c.three, g) + '</span></div>' +
-      '<p class="pet-say" aria-live="polite">' + esc(PET.line(n, petK(), g)) + '</p>' +
+      '<div class="pet-body"><div class="pet-hd"><b class="pet-nm">' + nm + '</b></div>' +
+      '<p class="pet-say" aria-live="polite">' + esc(petLine(c.ch, n, petK(), g)) + '</p>' +
       '<div class="pet-bars" aria-hidden="true">' + bars + '</div><div class="pet-al">' + al + '</div></div></div>';
   } catch (e) { return ''; }
 }
@@ -118,7 +126,7 @@ function petPoke(b) {
     var card = b.closest ? b.closest('.pet') : null; if (!card) return;
     petTaps++;
     var n = +card.getAttribute('data-n') || 3, say = card.querySelector('.pet-say');
-    if (say) say.textContent = PET.line(n, petK(), petG());
+    if (say) say.textContent = petLine(card.getAttribute('data-ch') || 'camel', n, petK(), petG());
     var sv = b.querySelector('svg');
     if (sv) { sv.classList.remove('pt-poke'); void sv.getBoundingClientRect(); sv.classList.add('pt-poke'); }
     try { NAT.haptic(0); } catch (e) { }
@@ -159,17 +167,16 @@ function petChars() {
 function petCurName(c) { var l = PET.chars(); for (var i = 0; i < l.length; i++) if (l[i].id === c.ch) return l[i].name; return ''; }
 function petPickHtml() {
   var c = petCfg(), n = petPv || 3, chars = petChars(), h = '';
-  var g = petG();
-  h += '<div class="pet-prev' + (c.st === 'p' ? ' px' : '') + '"><button type="button" id="ptpv" aria-label="' + petT('شوفي مزاجها: اضغطي لتتغير', 'شوف مزاجه: اضغط لتتغير') + '">' + petArt(n, c, { uid: 'v' }) + '</button>' +
-    '<p><b id="ptpvn">' + PET.name(n, false, g) + '</b>' + petT('اضغطي عليها وشوفي كيف تتغير حالتها', 'اضغط عليه وشوف كيف تتغير حالته') + ' من ' + PET.name(1, false, g) + ' إلى ' + PET.name(PET.COUNT, false, g) + '.</p></div>';
+  var g = petG(), vh = PET.vhas && PET.vhas(c.ch);
+  h += '<div class="pet-prev' + petCls(c.st) + '"><button type="button" id="ptpv" title="' + petT('اضغطي لتتغير حالتها', 'اضغط لتتغير حالته') + '" aria-label="' + petT('شوفي مزاجها: اضغطي لتتغير', 'شوف مزاجه: اضغط لتتغير') + '">' + petArt(n, c, { uid: 'v' }) + '</button>' +
+    '<p><b id="ptpvn">' + esc(c.name) + '</b>' + (vh ? '<span class="pet-tr" id="ptpvt">' + esc(PET.vtrait(c.ch, g)) + '</span>' : '') + '<q id="ptpvq" aria-live="polite">' + esc(petLine(c.ch, n, petK(), g)) + '</q></p></div>';
   h += '<div class="pet-chips" role="group" aria-label="التصنيف">' + PET_CATS.map(function (k) { return '<button type="button" data-cat="' + k[0] + '" aria-pressed="' + (petCat === k[0]) + '">' + k[1] + '</button>'; }).join('') + '</div>';
   h += '<div class="pet-grid" id="ptgrid">' + chars.filter(function (x) { return petCat === 'all' || x.cat === petCat; }).map(function (x) {
-    var sel = x.id === c.ch;
-    return '<button type="button" class="pet-tile" data-ch="' + x.id + '" aria-pressed="' + sel + '" aria-label="' + x.name + (PET_REG[x.reg] ? ' من ' + PET_REG[x.reg] : '') + '"><span class="pa' + (c.st === 'p' ? ' px' : '') + '">' + petArt(3, { ch: x.id, st: c.st }, { uid: 't' + x.id }) + '</span><b>' + x.name + '</b><i>' + (PET_REG[x.reg] || '') + '</i></button>';
+    var sel = x.id === c.ch, vh = PET.vhas && PET.vhas(x.id), pn = vh ? PET.vname(x.id, g) : '';
+    return '<button type="button" class="pet-tile" data-ch="' + x.id + '" aria-pressed="' + sel + '" aria-label="' + (vh ? pn + '، ' + x.name : x.name) + (PET_REG[x.reg] ? ' من ' + PET_REG[x.reg] : '') + '"><span class="pa' + petCls(c.st) + '">' + petArt(3, { ch: x.id, st: c.st }, { uid: 't' + x.id, lite: true }) + '</span><b>' + (vh ? pn : x.name) + '</b><i>' + (vh ? x.name : (PET_REG[x.reg] || '')) + '</i></button>';
   }).join('') + '</div>';
-  var px = PET.pix && PET.pxHas && PET.pxHas(c.ch);
-  h += '<span class="pet-lb" id="ptstl">الشكل</span><div class="pet-seg" role="radiogroup" aria-labelledby="ptstl">' +
-    (px ? '<button type="button" role="radio" data-st="p" aria-checked="' + (c.st === 'p') + '">بكسل</button>' : '') + '<button type="button" role="radio" data-st="d" aria-checked="' + (c.st === 'd') + '">ناعم</button></div>';
+  var lk = (PET.LOOKS || [['p', 'بكسل'], ['d', 'ناعم']]).filter(function (k) { return PET.canLook ? PET.canLook(k[0], c.ch) : (k[0] !== 'p' || petPx(c.ch)); });
+  h += '<span class="pet-lb" id="ptstl">الشكل</span><div class="pet-seg" role="radiogroup" aria-labelledby="ptstl">' + lk.map(function (k) { return '<button type="button" role="radio" data-st="' + k[0] + '" aria-checked="' + (c.st === k[0]) + '">' + k[1] + '</button>'; }).join('') + '</div>';
   return h;
 }
 function petPickFill(focus) {
@@ -177,7 +184,7 @@ function petPickFill(focus) {
     var box = $('ptpk'); if (!box) return;
     box.innerHTML = petPickHtml();
     var cur = $('ptcur'); if (cur) cur.textContent = petCurName(petCfg());
-    var ico = document.querySelector('.pet-hico'); if (ico) { var cc = petCfg(); ico.className = 'pet-hico' + (cc.st === 'p' ? ' px' : ''); ico.innerHTML = petArt(4, cc, { stage: false, uid: 'h' }); }
+    var ico = document.querySelector('.pet-hico'); if (ico) { var cc = petCfg(); ico.className = 'pet-hico' + petCls(cc.st); ico.innerHTML = petArt(4, cc, { stage: false, uid: 'h' }); }
     if (focus) { var e = box.querySelector(focus); if (e) e.focus(); }
   } catch (e) { }
 }
@@ -188,8 +195,8 @@ function petPickWire() {
     try {
       var b = e.target && e.target.closest ? e.target.closest('button') : null; if (!b || !det.contains(b)) return;
       if (b.id === 'ptpv') {
-        petPv = (petPv || 3) % PET.COUNT + 1; var c = petCfg(), nb = $('ptpvn');
-        b.innerHTML = petArt(petPv, c, { uid: 'v' }); if (nb) nb.textContent = PET.name(petPv, false, petG());
+        petPv = (petPv || 3) % PET.COUNT + 1; petTaps++; var c = petCfg(), qb = $('ptpvq');
+        b.innerHTML = petArt(petPv, c, { uid: 'v' }); if (qb) qb.textContent = petLine(c.ch, petPv, petK(), petG());
         try { NAT.haptic(0); } catch (x) { }
       } else if (b.dataset.cat) { petCat = b.dataset.cat; petPickFill('[data-cat="' + petCat + '"]'); }
       else if (b.dataset.ch) { petSave({ ch: b.dataset.ch }); petPickFill('[data-ch="' + b.dataset.ch + '"]'); }
@@ -203,7 +210,7 @@ function petRefresh() { try { var det = $('ptpick'); if (det && det.open) petPic
 function petSettingsHtml() {
   try {
     var c = petCfg(), g = petG(), n3 = [PET.name(3, true, g), PET.name(9, true, g), PET.name(11, true, g)].join('، ');
-    return '<h3 style="margin-top:14px"><span class="pet-hico' + (c.st === 'p' ? ' px' : '') + '" aria-hidden="true">' + petArt(4, c, { stage: false, uid: 'h' }) + '</span>' + petT('الرفيقة الصغيرة', 'الرفيق الصغير') + '</h3>' +
+    return '<h3 style="margin-top:14px"><span class="pet-hico' + petCls(c.st) + '" aria-hidden="true">' + petArt(4, c, { stage: false, uid: 'h' }) + '</span>' + petT('الرفيقة الصغيرة', 'الرفيق الصغير') + '</h3>' +
       '<div class="swr"><span><b id="ptl">' + petT('أظهري الرفيقة', 'أظهر الرفيق') + '</b><small class="mut">كارد صغير في صفحة الشهر يتغيّر ' + petT('مزاجها', 'مزاجه') + ' حسب المتبقي</small></span>' +
       '<button class="ink" id="pton" type="button" role="switch" aria-checked="' + c.on + '" aria-labelledby="ptl"><span class="ink-fill"></span><span class="ink-knob"></span></button></div>' +
       '<label for="ptn">' + petT('اسمها', 'اسمه') + '</label><input id="ptn" maxlength="14" value="' + esc(c.name) + '">' +
@@ -226,7 +233,7 @@ function petWireSettings() {
 
 function petInit() {
   if (document.getElementById('pet-css')) return;
-  var s = document.createElement('style'); s.id = 'pet-css'; s.textContent = PET.css + (PET.pxcss || '') + PET_CARD_CSS;
+  var s = document.createElement('style'); s.id = 'pet-css'; s.textContent = PET.css + (PET.pxcss || '') + (PET.lkcss || '') + PET_CARD_CSS;
   document.head.appendChild(s);
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('[data-pet]') : null; if (b) petPoke(b); });
 }
