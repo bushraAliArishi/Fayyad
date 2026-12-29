@@ -146,7 +146,8 @@ eq(S.smsLinkHit(good({ src: '900', w: '', sub: 'bill', k: 'out', a: 'new', nm: '
 const DB1 = [{ who: 'عبدالعزيز عريشي', left: 150 }, { who: 'بابا', left: 200 }];
 const out = (o) => msg(Object.assign({ kind: 'out', sub: 'transfer', mer: 'عبدالعزيز عريشي', raw: 'Outgoing Transfer SAR 120.00 To: عبدالعزيز عريشي' }, o));
 eq((S.smsDebtorFor(out(), DB1, []) || {}).who, 'عبدالعزيز عريشي', 'repayment: the loan has the same name as the one in the message');
-eq((S.smsDebtorFor(out({ mer: 'عبد العزيز عريشي' }), DB1, []) || {}).who, undefined, 'repayment: two names that only look alike are not the same person');
+eq((S.smsDebtorFor(out({ mer: 'عبد العزيز عريشي' }), DB1, []) || {}).who, 'عبدالعزيز عريشي', 'repayment: a name that only differs by a space is the same person (1.16.1: the bank prints «عبدالاله», her loan says «عبد الاله»)');
+eq((S.smsDebtorFor(out({ mer: 'عبدالعزيز الحربي' }), DB1, []) || {}).who, undefined, 'repayment: the same first name with another family name is not the loan of «عبدالعزيز عريشي»');
 eq((S.smsDebtorFor(out({ mer: 'علي محمد عريشي', raw: 'To: علي محمد عريشي' }), DB1, []) || {}).who, undefined, 'repayment: the loan «بابا» is not guessed from his full name alone');
 const dadLink = good({ id: 'dad', w: 'علي محمد عريشي', a: 'loan', who: 'بابا' });
 eq((S.smsDebtorFor(out({ mer: 'علي محمد عريشي', raw: 'To: علي محمد عريشي' }), DB1, [dadLink]) || {}).who, 'بابا', 'repayment: «بابا» is found through the loan link of his full name');

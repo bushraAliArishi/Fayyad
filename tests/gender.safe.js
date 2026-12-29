@@ -15,7 +15,9 @@ const SAFE = new Set(('أبقيه أبني أبنيه أسئلتي أساسي أ
   /* 1.15.1, sms.js: "on my own" (the app speaks about itself) and "automatic" */
   'لحالي تلقائي ' +
   /* 1.16.0, sms.js: "my accounts" (what the bank prints), "(the loan) is enough", "and the one that", "I do it", "and N remain" */
-  'حساباتي تكفي واللي أسويها وبقي').split(/\s+/));
+  'حساباتي تكفي واللي أسويها وبقي ' +
+  /* 1.16.1, sms.js: "the message amount equals the sum of two instalments" (يساوي, he / it equals) */
+  'يساوي').split(/\s+/));
 const PRE = '(?:وب|ول|فب|فل|[وفلبك])?';
 const LOOKS = [
   new RegExp('^' + PRE + '(?!ال)[\\u0621-\\u064A]{3,}ي$'),
