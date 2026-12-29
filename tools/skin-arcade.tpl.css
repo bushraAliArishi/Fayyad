@@ -1,0 +1,63 @@
+/* skin-arcade.tpl.css (1.21.0): «أركيد». An original design in the spirit of old coin-operated cabinets: every card is a dark screen with a thin neon frame and a soft glow,
+   the numbers are lit dots, the header is the marquee, and a faint scan pattern runs over the screens. Opening the look plays one short «power on» (skin.js puts the class skn-go on the page for two seconds).
+   The cards are dark in both modes (a screen in a bright room); only the page behind them, the sheets' veil and the page text change between day and night.
+   The structure is in skin-pixel.tpl.css, which comes before this file in skin-arcade.css. */
+
+~~{
+ --bg:#E6E1F5;--card:#150F33;--ink:#1B1240;--mut:#4A3F82;--ac:#6A28B8;--ac2:#34E5F2;--ok:#0A6A48;--okb:#12383A;--bad:#B3141F;--pend:#3A2A12;--ln:rgba(244,239,255,.22);
+ --hair:rgba(244,239,255,.16);--hair2:rgba(244,239,255,.36);--sf2:#1E1547;--sh1:none;--sh2:none;--sh3:none;--glass:#0B0720;--veil:rgba(8,4,24,.72);
+ --cink:#F4EFFF;--cmut:#BBB1EE;--cac:#FF7BB5;--cok:#5BF0A5;--cbad:#FF8470;--cs:dark;
+ --pat:linear-gradient(rgba(90,50,170,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(90,50,170,.09) 1px,transparent 1px);--patsz:24px 24px;
+ --disp:'Handjet','Readex Pro','IBM Plex Sans Arabic',Tahoma,sans-serif;--num:'Handjet','IBM Plex Sans Arabic',Tahoma,sans-serif;--dvs:"ELGR" 1,"ELSH" 2;--nvs:"ELGR" 2,"ELSH" 16;
+ --n1:#FF4FA3;--n2:#34E5F2;--n3:#FFB938;--n4:#59F29D;--gl:rgba(255,79,163,.6);--gli:rgba(255,79,163,.16);--gla:rgba(255,185,56,.85);--glb:rgba(255,185,56,.45);
+ --bd:var(--n1);--bw:2px;--bw2:2px;--sh:transparent;--so:0px;--so2:0px;
+ --r1:18px;--r2:16px;--r3:12px;--r4:10px;--r5:8px;--rmi:10px;--rbt:10px;--rfld:10px;--rbar:6px;--rsw:6px;--rck:8px;--rtag:6px;--rfab:16px;--rnav:18px;--rnavb:12px;--rb:10px;
+ --glbox:0 0 14px var(--gl),inset 0 0 18px var(--gli);--glbox2:0 0 9px var(--gl);--glmid:inset 0 0 18px var(--gli);--glon:0 0 12px var(--gl);--glnav:0 0 14px var(--gl);
+ --glow:0 0 10px var(--gla),0 0 22px var(--glb);--glow2:0 0 7px var(--glb);--pgsh:none;
+ --pop:var(--n2);--popink:#0B0720;--pop2:var(--n3);--bdon:var(--n2);--focus:var(--n3);
+ --wvc:#34E5F2;
+ --tilebd:var(--hair2);
+ --glowf:drop-shadow(0 0 5px var(--gla)) drop-shadow(0 0 16px var(--glb)); --fth:7px;--ftbg:linear-gradient(180deg,var(--n1) 0 2px,transparent 2px 5px,var(--n2) 5px 7px);--ftsh:0 0 10px var(--gl);
+ --hdbg:#0F0A2B;--ttl:#FFE3F1;--ttlsh:0 0 8px var(--n1),0 0 24px var(--n1);--subink:#D9CFFF;--bandh:142px;
+ --hdart:linear-gradient(180deg,transparent 0 calc(100% - 14px),var(--n1) 0 calc(100% - 12px),transparent 0 calc(100% - 8px),var(--n2) 0 calc(100% - 6px),transparent 0 100%),repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px 22px);
+ --hdbd:var(--n2);--hdbtn:#1A1140;--hdbtnink:#F4EFFF;--hdbsh:0 0 9px var(--gl);
+ --blob:#2A1E5C;--dzbg:#4A1C34;--act:rgba(52,229,242,.14);
+ --panel:#1D1245;--bdhero:var(--n2);--pnk:#F4EFFF;--pnm:#C9BFF5;--pnln:rgba(244,239,255,.28);--pnbig:#FFB938;--pnbad:#FF9A8A;--trimh:3px;
+ --trim:linear-gradient(90deg,var(--n1),var(--n2));
+ --tld:#2A1E5C;--tldink:#F4EFFF;
+ --trk:#0B0720;--fill:linear-gradient(90deg,var(--n2),var(--n4));--fill100:var(--n4);
+ --pendink:#FFE9B8;--pendmut:#E0C98F;--selw:rgba(52,229,242,.2);
+ --fld:#0F0A2B;--paid:#59F29D;--paidink:#06241A;--chip:#2D2166;--chipink:#E9E3FF;--chip1:#5A2046;--dbg:#4A1C34;--dink:#FFB4A6;--ph:#8F85C7;
+ --navbg:#0F0A2B;--navbd:var(--n1);--navink:#D9CFFF;
+ --scan:repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px);
+ --lkart:radial-gradient(rgba(255,79,163,.1) 1.3px,transparent 1.6px) 0 0/22px 22px;
+ color-scheme:light}
+/* the three regions change which neon frames the screens and which one lights the open tab */
+~~[data-id="n"]{--wvc:#FF7BB5;--n1:#FFB938;--n2:#FF4FA3;--gl:rgba(255,185,56,.55);--gli:rgba(255,185,56,.15);--gla:rgba(255,79,163,.85);--glb:rgba(255,79,163,.45);--cac:#FFC76B;--pnbig:#FF9ACB;--act:rgba(255,79,163,.14);--selw:rgba(255,79,163,.22)}
+~~[data-id="j"]{--wvc:#59F29D;--n1:#34E5F2;--n2:#59F29D;--gl:rgba(52,229,242,.55);--gli:rgba(52,229,242,.14);--gla:rgba(89,242,157,.85);--glb:rgba(89,242,157,.45);--cac:#7DEBF4;--pnbig:#8CF7BD;--act:rgba(89,242,157,.14);--selw:rgba(89,242,157,.22)}
+/*DARK*/
+~N{--bg:#0B0720;--ink:#F4EFFF;--mut:#BBB1EE;--ac:#FF7BB5;--ok:#5BF0A5;--bad:#FF8470;--sf2:#1E1547;--veil:rgba(2,1,12,.8);
+ --pat:linear-gradient(rgba(255,79,163,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,79,163,.07) 1px,transparent 1px);--pgsh:0 0 12px var(--gl);--card:#120C2E}
+/*END*/
+
+/* ---------- decoration ---------- */
+/* a faint scan pattern over every screen */
+~~ .card,~~ .tl,~~ .sg,~~ #app .gh,~~ #app .it,~~ #app .ge,~~ .wkc2,~~ .ml,~~ .sh>div,~~ .chip,~~ .seg,~~ .fxm{background-image:var(--scan)}
+~~ .card.hero{background-image:var(--scan),radial-gradient(ellipse at 70% 0,rgba(255,79,163,.22),transparent 62%)}
+~~ .tl.d{background-image:var(--scan),linear-gradient(135deg,rgba(52,229,242,.28),rgba(255,79,163,.2))}
+~~ .chip.on,~~ .seg button[aria-selected="true"],~~ .bt:not(.g):not(.d),~~ nav button.on,~~ .fab{background-image:none}
+/* the marquee: a row of bulbs above the neon lines (the two colours swap every half second, like the lamps around a cabinet's title) and a faint scan pattern */
+~~ .hd::after{display:block;content:"";position:absolute;inset:0 0 auto 0;height:var(--bandh);
+ background:radial-gradient(circle at 9px 4px,var(--n3) 0 2.4px,transparent 3px) 0 calc(var(--bandh) - 38px)/36px 8px repeat-x,radial-gradient(circle at 27px 4px,var(--n1) 0 2.4px,transparent 3px) 0 calc(var(--bandh) - 38px)/36px 8px repeat-x,repeating-linear-gradient(180deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px);
+ pointer-events:none;z-index:1}
+~~ .hd::before{box-shadow:0 6px 22px -8px var(--gl)}
+@media (prefers-reduced-motion:no-preference){
+ /* the bulbs */
+ ~~ .hd::after{animation:arcBulbs 1.2s steps(1,end) infinite}
+ /* power on: the screen opens as a bright line and widens, once, when the look is chosen */
+ html.skn-go[data-skin="arcade"] #app{animation:arcOn .6s cubic-bezier(.2,.8,.2,1) both}
+ html.skn-go[data-skin="arcade"] .hd h1 .gd{animation:arcFlick .9s steps(1,end) both}
+}
+@keyframes arcBulbs{0%{background-position:0 calc(var(--bandh) - 38px),0 calc(var(--bandh) - 38px),0 0}50%{background-position:18px calc(var(--bandh) - 38px),18px calc(var(--bandh) - 38px),0 0}}
+@keyframes arcOn{0%{clip-path:inset(49.5% 0 49.5% 0);filter:brightness(2.2)}40%{clip-path:inset(49.5% 0 49.5% 0);filter:brightness(1.6)}100%{clip-path:inset(0);filter:none}}
+@keyframes arcFlick{0%{opacity:.2}12%{opacity:1}22%{opacity:.35}34%{opacity:1}46%{opacity:.6}58%,100%{opacity:1}}

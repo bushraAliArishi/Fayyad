@@ -1,0 +1,58 @@
+/* skin-console.tpl.css (1.21.0): «كونسول». An original design in the spirit of the first home video game consoles: flat colour, 4 px outlines, hard shadows, solid pixel letters,
+   four colour stripes under the header and a small pixel camel standing on them (it walks in when the look is chosen). Tokens first (day, night, the three regions), then the decoration.
+   The structure is in skin-pixel.tpl.css, which comes before this file in skin-console.css. Both modes are here; at night the page and the cards go indigo and the outline turns periwinkle. */
+
+~~{
+ --bg:#E4E7F1;--card:#FFFFFF;--ink:#16182E;--mut:#454B73;--ac:#B5390A;--ac2:#FF8A1F;--ok:#0B6E37;--okb:#D6F5E2;--bad:#B3141F;--pend:#FFF0C4;--ln:rgba(22,24,46,.28);
+ --hair:rgba(22,24,46,.2);--hair2:rgba(22,24,46,.42);--sf2:#EEF0F8;--sh1:none;--sh2:none;--sh3:none;--glass:#16182E;--veil:rgba(22,24,46,.62);
+ --cink:#16182E;--cmut:#454B73;--cac:#B5390A;--cok:#0B6E37;--cbad:#B3141F;--cs:light;
+ --pat:radial-gradient(rgba(22,24,46,.14) 1.3px,transparent 1.6px);--patsz:18px 18px;
+ --disp:'Handjet','Readex Pro','IBM Plex Sans Arabic',Tahoma,sans-serif;--num:'Handjet','IBM Plex Sans Arabic',Tahoma,sans-serif;--dvs:"ELGR" 1,"ELSH" 2;--nvs:"ELGR" 1,"ELSH" 2;
+ --bd:#16182E;--bw:4px;--bw2:3px;--sh:#16182E;--so:5px;--so2:3px;
+ --r1:0;--r2:0;--r3:0;--r4:0;--r5:0;--rmi:0;--rbt:0;--rfld:0;--rbar:0;--rsw:0;--rck:0;--rtag:0;--rfab:0;--rnav:0;--rnavb:0;--rb:0;
+ --glbox:0 0 0 0 transparent;--glbox2:0 0 0 0 transparent;--glmid:0 0 0 0 transparent;--glon:0 0 0 0 transparent;--glnav:0 0 0 0 transparent;--glow:none;--glow2:none;--pgsh:none;
+ --pop:#FF8A1F;--popink:#16182E;--pop2:#FFC62E;--bdon:#16182E;--focus:#E23D4B;
+ --s1:#FF8A1F;--s2:#E23D4B;--s3:#8A2F9C;--s4:#2A2F7A;
+ --wvc:#8F9BFF;
+ --tilebd:var(--bd);
+ --glowf:none; --fth:16px;--ftbg:linear-gradient(180deg,var(--s1) 0 25%,var(--s2) 25% 50%,var(--s3) 50% 75%,var(--s4) 75% 100%);--ftsh:none;
+ --hdbg:#16182E;--ttl:#FFFFFF;--ttlsh:3px 3px 0 var(--s1);--subink:#D8DBF5;--bandh:142px;
+ --hdart:linear-gradient(180deg,transparent 0 calc(100% - 28px),var(--s1) 0 calc(100% - 21px),var(--s2) 0 calc(100% - 14px),var(--s3) 0 calc(100% - 7px),var(--s4) 0 100%);
+ --hdbd:#F4F4FF;--hdbtn:#2B2F5C;--hdbtnink:#FFFFFF;--hdbsh:3px 3px 0 rgba(0,0,0,.45);
+ --blob:#FFE2B8;--dzbg:#FFD9DC;--act:rgba(255,138,31,.2);
+ --panel:#2A2F7A;--bdhero:#16182E;--pnk:#FFFFFF;--pnm:#D3D7FF;--pnln:rgba(255,255,255,.35);--pnbig:#FFFFFF;--pnbad:#FFB4B4;--trimh:12px;
+ --trim:linear-gradient(180deg,var(--s1) 0 33.4%,var(--s2) 0 66.7%,var(--s3) 0 100%);
+ --tld:#FF8A1F;--tldink:#16182E;
+ --trk:#D6D9EA;--fill:var(--pop);--fill100:#34C772;
+ --pendink:#16182E;--pendmut:#4A4F75;--selw:rgba(255,138,31,.28);
+ --fld:#F3F4FA;--paid:#34C772;--paidink:#0A2415;--chip:#FFD9A8;--chipink:#16182E;--chip1:#FFC2CB;--dbg:#FFE0E3;--dink:#A4141F;--ph:#5F6489;
+ --navbg:#16182E;--navbd:#16182E;--navink:#E4E6FF;
+ --lkart:radial-gradient(rgba(255,255,255,.07) 1.3px,transparent 1.6px) 0 0/18px 18px;
+ color-scheme:light}
+/* the three regions change the stripes, the lit colour and the summary panel */
+~~[data-id="n"]{--wvc:#FF9C6E;--s1:#F6B01E;--s2:#E0592A;--s3:#A3283B;--s4:#4F2447;--panel:#4F2447;--pop:#F6B01E;--cac:#A33A12;--selw:rgba(246,176,30,.3);--tld:#F6B01E;--blob:#FDE7B0;--act:rgba(246,176,30,.22)}
+~~[data-id="j"]{--wvc:#5FE3D3;--s1:#2DD4BF;--s2:#1FA3C9;--s3:#2F6FD0;--s4:#1B3A8C;--panel:#1B3A8C;--pop:#2DD4BF;--cac:#0B6E83;--selw:rgba(45,212,191,.3);--tld:#2DD4BF;--blob:#C9F5EE;--act:rgba(45,212,191,.22)}
+/*DARK*/
+~N{--bg:#0E1024;--card:#1A1D44;--ink:#F2F3FF;--mut:#B9BEEA;--ac:#FFA24D;--ok:#6EE7A0;--okb:#173B34;--bad:#FF8A8A;--pend:#3B3320;--ln:rgba(242,243,255,.2);
+ --hair:rgba(242,243,255,.16);--hair2:rgba(242,243,255,.34);--sf2:#232759;--veil:rgba(2,3,12,.74);--glass:#04050E;
+ --cink:#F2F3FF;--cmut:#B9BEEA;--cac:#FFA24D;--cok:#6EE7A0;--cbad:#FF8A8A;--cs:dark;
+ --pat:radial-gradient(rgba(255,255,255,.07) 1.3px,transparent 1.6px);
+ --bd:#7F87F0;--sh:#04050E;--bdon:#7F87F0;--bdhero:#7F87F0;--hdbg:#0A0C22;--blob:#2E3270;--dzbg:#4A2230;--act:rgba(255,138,31,.18);
+ --trk:#0E1030;--fld:#0F1233;--pendink:#FFE9B8;--pendmut:#D8C58F;--chip:#35396E;--chipink:#E8EAFF;--chip1:#6B2A3E;--dbg:#4A2230;--dink:#FFB4B4;--ph:#8A90C4;
+ --navbg:#0A0C22;--navbd:#7F87F0;--navink:#E4E6FF;--hdbd:#7F87F0;--focus:#FFC62E;--selw:rgba(255,198,46,.26)}
+/*END*/
+
+/* ---------- decoration ---------- */
+/* the camel stands on the stripes at the left edge; a header that is re-drawn keeps it still, only a freshly chosen look walks it in (skin.js puts the class skn-go on the page for two seconds) */
+~~ .hd::after{display:block;content:"";position:absolute;left:14px;top:calc(var(--bandh) - 28px - 34px);width:48px;height:36px;background:@@CAMEL_SHEET@@ 0 0/96px 36px no-repeat;pointer-events:none;z-index:1}
+/* the number of a group sits in a small framed plate, the way a score does */
+~~ #app .gn b{padding:0 4px}
+@media (prefers-reduced-motion:no-preference){
+ html.skn-go[data-skin="console"] .hd::before{animation:cnsStripes .7s steps(7,end) both}
+ html.skn-go[data-skin="console"] .hd::after{animation:cnsWalk 2.4s steps(48,end) both,cnsStep .4s steps(1,end) infinite}
+ html.skn-go[data-skin="console"] .card.hero{animation:cnsPop .5s steps(5,end) both}
+}
+@keyframes cnsStripes{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
+@keyframes cnsWalk{from{transform:translateX(calc(100vw - 60px))}to{transform:translateX(0)}}
+@keyframes cnsStep{0%{background-position:0 0}50%{background-position:-48px 0}}
+@keyframes cnsPop{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}

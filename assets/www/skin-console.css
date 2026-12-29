@@ -1,0 +1,284 @@
+/* skin-pixel.tpl.css (1.21.0): the structure the two arcade-era looks share, «كونسول» (skin-console.css) and «أركيد» (skin-arcade.css). GENERATED into those files by
+   tools/skin_art.py: this template comes first, the look's own template (tokens and decoration) after it, so every rule below reads its colours, widths, fonts and shadows
+   from variables that the look sets. Both looks load after look.css and do nothing unless <html data-skin="console"> or "arcade" is set (Settings, «المظهر»).
+   Letters: Handjet (a pixel / dot-matrix face with Arabic and Latin, SIL OFL) for titles and numbers; the text of rows and notes stays in IBM Plex Sans Arabic so money is easy to read.
+   Nothing here changes what the page says or does. */
+
+/* ---------- the page and the surfaces that carry text ---------- */
+html[data-skin="console"] body{background-color:var(--bg);background-image:var(--pat);background-size:var(--patsz);font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif}
+html[data-skin="console"] h1,html[data-skin="console"] h2,html[data-skin="console"] h3,html[data-skin="console"] .big{font-family:var(--disp);font-variation-settings:var(--dvs);letter-spacing:0}
+/* everything that sits on a card reads with the card's own colours (the page colours stay for the text that sits on the page) */
+html[data-skin="console"] .card,html[data-skin="console"] .tl,html[data-skin="console"] .sg,html[data-skin="console"] #app .gh,html[data-skin="console"] #app .it,html[data-skin="console"] #app .ge,html[data-skin="console"] .wkc2,html[data-skin="console"] .evr,html[data-skin="console"] .swr,html[data-skin="console"] .pv,html[data-skin="console"] .ai-i,html[data-skin="console"] .ml,html[data-skin="console"] .sh>div{--ink:var(--cink);--mut:var(--cmut);--bg:var(--card);--ac:var(--cac);--ac2:var(--pop);--ok:var(--cok);--bad:var(--cbad);color:var(--cink);color-scheme:var(--cs)}
+
+/* ---------- the header: a solid panel, the title in pixel letters, square buttons ---------- */
+html[data-skin="console"] .hd{background:none;animation:none;border-radius:0;color:var(--ttl);padding-top:calc(14px + env(safe-area-inset-top,0px));padding-bottom:6px;overflow:clip}
+html[data-skin="console"] .hd::before{content:"";position:absolute;top:0;bottom:auto;inset-inline:0;width:auto;height:var(--bandh);border-radius:0;filter:none;animation:none;opacity:1;z-index:0;background:var(--hdart),var(--hdbg)}
+/* the page paints two soft blurred blobs on .hd::before and ::after (blur, round, floating); the band above replaces the first one, and the second one is reset here so a look can reuse it for its own small decoration */
+html[data-skin="console"] .hd::after{display:none;content:"";position:absolute;top:0;left:auto;right:auto;bottom:auto;inset-inline-end:auto;width:auto;height:auto;border-radius:0;filter:none;animation:none;opacity:1;background:none;transform:none;pointer-events:none;z-index:1}
+/* the views that hide the month chips (the page sets display:none on them) have a short header: it grows to the height of the band, so the stripes (or the neon lines) close the header in every view. A browser without :has() ignores the rule and keeps the plain short header. */
+html[data-skin="console"] .hd:has(.chips[style*="none"]){--bandh:124px;min-height:var(--bandh)}
+html[data-skin="console"] .kzs{display:none}
+html[data-skin="console"] .hd h1{font-size:0;line-height:0;color:var(--ttl);letter-spacing:0;padding:2px 3px 4px 0;overflow:visible}
+html[data-skin="console"] .hd h1 .gd{font:700 38px/1.1 var(--disp);font-variation-settings:var(--dvs);color:var(--ttl);text-shadow:var(--ttlsh)}
+html[data-skin="console"] .hd #mk,html[data-skin="console"] .hd #gear,html[data-skin="console"] .hd #eye{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;border:var(--bw2) solid var(--hdbd)!important;border-radius:var(--rb)!important;
+ background:var(--hdbtn)!important;color:var(--hdbtnink)!important;box-shadow:var(--hdbsh);display:grid;place-items:center;padding:0!important}
+html[data-skin="console"] .hd #mk .ic,html[data-skin="console"] .hd #gear .ic,html[data-skin="console"] .hd #eye .ic{width:22px;height:22px}
+html[data-skin="console"] .hd #ys{border:var(--bw2) solid var(--hdbd)!important;border-radius:var(--rb)!important;background:var(--hdbtn)!important;color:var(--hdbtnink)!important;font:700 22px/1 var(--num);font-variation-settings:var(--nvs);
+ min-height:42px!important;height:42px;width:auto!important;padding:0 10px!important;box-shadow:var(--hdbsh);text-align:center}
+html[data-skin="console"] .hd #sub{color:var(--subink);font:600 13px/1.5 'IBM Plex Sans Arabic',sans-serif;opacity:1;display:block;margin-top:2px}
+
+/* ---------- the months: square tabs on the page below the band ---------- */
+html[data-skin="console"] .chips{padding:12px 8px 14px;margin-inline:-8px;margin-top:calc(var(--bandh) - 86px);gap:10px}
+html[data-skin="console"] .chip{border:var(--bw2) solid var(--bd);background:var(--card);color:var(--cink);border-radius:var(--r4);min-height:52px;padding:5px 15px;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;font-family:var(--disp);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2)}
+html[data-skin="console"] .chip b{font:700 20px/1.15 var(--disp);font-variation-settings:var(--dvs)}
+html[data-skin="console"] .chip small{font:600 11px/1.2 'IBM Plex Sans Arabic',sans-serif;opacity:1;color:var(--cmut)}
+html[data-skin="console"] .chip.on{background:var(--pop);color:var(--popink);border-color:var(--bdon);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glon)}
+html[data-skin="console"] .chip.on small{color:var(--popink)}
+html[data-skin="console"] .chip.cur b::after{color:var(--cac)}
+html[data-skin="console"] .chip.on.cur b::after{color:var(--popink)}
+html[data-skin="console"] .wrap{margin-top:6px}
+
+/* ---------- cards ---------- */
+html[data-skin="console"] .card{background:var(--card);border:var(--bw) solid var(--bd);border-radius:var(--r2);box-shadow:var(--so) var(--so) 0 var(--sh),var(--glbox);padding:16px;margin-bottom:18px}
+html[data-skin="console"] .card.gl{box-shadow:var(--so) var(--so) 0 var(--pop),var(--glbox)}
+html[data-skin="console"] .card h3{font:700 23px/1.2 var(--disp);font-variation-settings:var(--dvs);margin:2px 2px 10px}
+/* the two-way switch, the settings list and the back button */
+html[data-skin="console"] .seg{padding:3px;margin:0 0 18px;background:var(--card);border:var(--bw) solid var(--bd);border-radius:var(--r4);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2)}
+html[data-skin="console"] .seg button{min-height:38px;color:var(--cink);font:700 19px/1.2 var(--disp);font-variation-settings:var(--dvs);border-radius:var(--r5)}
+html[data-skin="console"] .seg button[aria-selected="true"]{background:var(--pop);color:var(--popink);box-shadow:none}
+html[data-skin="console"] .seg button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+html[data-skin="console"] .sgb{margin:0 0 18px}
+html[data-skin="console"] .sgbk{min-height:42px;border:var(--bw2) solid var(--bd);border-radius:var(--r4);background:var(--card);color:var(--cink);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2);font:700 19px/1.2 var(--disp);font-variation-settings:var(--dvs)}
+html[data-skin="console"] .sgbk:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+html[data-skin="console"] .mgh{margin:22px 6px 8px;font:700 22px/1.3 var(--disp);font-variation-settings:var(--dvs);color:var(--ink);text-shadow:var(--pgsh)}
+html[data-skin="console"] .ml{border:var(--bw) solid var(--bd);border-radius:var(--r2);box-shadow:var(--so) var(--so) 0 var(--sh),var(--glbox);animation:none}
+html[data-skin="console"] .mr+.mr{border-top:2px dashed var(--ln)}
+html[data-skin="console"] .mi{width:46px;height:46px;border:var(--bw2) solid var(--bd);border-radius:var(--rmi);background:var(--blob)}
+html[data-skin="console"] .mi svg{width:24px;height:24px}
+html[data-skin="console"] .mt b{font:700 20px/1.25 var(--disp);font-variation-settings:var(--dvs)}
+html[data-skin="console"] .mt small{font:500 12.5px 'IBM Plex Sans Arabic',sans-serif}
+html[data-skin="console"] .mc{border-color:var(--cink);opacity:1;width:10px;height:10px;border-width:3px}
+html[data-skin="console"] .mr.dz .mi{background:var(--dzbg);border-color:var(--cbad)}
+html[data-skin="console"] .mr:active{background:var(--act)}
+html[data-skin="console"] .mver{color:var(--mut)}
+html[data-skin="console"] .sgdz{border-color:var(--cbad)}
+
+/* ---------- the summary panel ---------- */
+html[data-skin="console"] .card.hero{background:var(--panel);border-color:var(--bdhero);border-radius:var(--r1);color:var(--pnk);--ink:var(--pnk);--mut:var(--pnm);position:relative;overflow:hidden;padding:36px 18px 16px;
+ --card:var(--panel);--ln:var(--pnln);--ac:var(--pop);--bg:var(--panel)}
+html[data-skin="console"] .card.hero::before{content:"";position:absolute;top:0;inset-inline:0;height:var(--trimh);background:var(--trim);pointer-events:none}
+html[data-skin="console"] .hero svg circle[stroke^="url"]{stroke:var(--pop)}
+/* the water inside the ring takes its own colour (the page paints it with the accent at 20-34%, which turns brown on the dark panel) */
+html[data-skin="console"] .hero svg .wv{fill:var(--wvc);opacity:.26}
+html[data-skin="console"] .hero svg .wv2{fill:var(--wvc);opacity:.15}
+html[data-skin="console"] .hero svg .wp{fill:var(--pop2)}
+html[data-skin="console"] .hero svg text{fill:var(--pnk);font-family:var(--num);font-variation-settings:var(--nvs)}
+html[data-skin="console"] .hero svg text+text{fill:#fff;font-family:var(--disp);font-variation-settings:var(--dvs)}
+html[data-skin="console"] .hero .mut{color:var(--pnm);font:600 13px/1.4 'IBM Plex Sans Arabic',sans-serif}
+/* the digits of a counter are clipped to their own box (the roll animation needs that), so a text-shadow would end in a hard edge; the big number is lit with a filter on the whole counter instead */
+html[data-skin="console"] .hero .big{font:700 66px/1 var(--num);font-variation-settings:var(--nvs);letter-spacing:0;color:var(--pnbig);text-shadow:none;filter:var(--glowf)}
+html[data-skin="console"] .hero .big small{font:700 20px var(--disp);font-variation-settings:var(--dvs);color:var(--pnm);text-shadow:none}
+html[data-skin="console"] .hero .row2{border-top:2px dashed var(--pnln);padding-top:14px}
+html[data-skin="console"] .hero .row2 b{font:700 28px var(--num);font-variation-settings:var(--nvs);color:var(--pnk);text-shadow:var(--glow2)}
+html[data-skin="console"] .hero .neg{color:var(--pnbad)}
+
+/* the three small figures under it */
+html[data-skin="console"] .tiles{gap:10px;margin-bottom:18px}
+html[data-skin="console"] .tl{background:var(--card);border:var(--bw2) solid var(--bd);border-radius:var(--r3);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2);padding:10px 6px}
+html[data-skin="console"] .tl.d{background:var(--tld);color:var(--tldink);border-color:var(--bd)}
+html[data-skin="console"] .tl small{font:600 12.5px/1.3 'IBM Plex Sans Arabic',sans-serif;color:var(--cmut)}
+html[data-skin="console"] .tl b{font:700 28px/1.1 var(--num);font-variation-settings:var(--nvs);color:var(--cink);text-shadow:var(--glow2)}
+html[data-skin="console"] .tl.d small{color:var(--tldink)}
+html[data-skin="console"] .tl.d b{color:var(--tldink);text-shadow:none}
+html[data-skin="console"] .sg i{color:var(--cink)}
+html[data-skin="console"] .sg{background:var(--okb);border:var(--bw2) solid var(--bd);border-radius:var(--r3);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2);font:600 14px/1.5 'IBM Plex Sans Arabic',sans-serif;padding:10px 14px;color:var(--cink)}
+
+/* ---------- the groups of the month: header, rows and cap drawn as ONE card ---------- */
+html[data-skin="console"] #app .gh{margin:22px 0 0;padding:14px 16px 12px;background:var(--card);border:var(--bw) solid var(--bd);border-bottom:0;border-radius:var(--r2) var(--r2) 0 0;box-shadow:var(--so) var(--so) 0 var(--sh),var(--glbox);font:700 22px/1.2 var(--disp);font-variation-settings:var(--dvs);text-align:start}
+html[data-skin="console"] #app .gh .ico{width:46px;height:46px;margin-inline-end:12px;border:var(--bw2) solid var(--bd);background:var(--blob);border-radius:var(--rmi);flex:none}
+html[data-skin="console"] #app .gh .ico .ic{width:24px;height:24px}
+html[data-skin="console"] #app .gn{font:700 17px var(--num);font-variation-settings:var(--nvs)}
+html[data-skin="console"] #app .gn b{font:700 26px var(--num);font-variation-settings:var(--nvs);color:var(--cink);text-shadow:var(--glow2)}
+html[data-skin="console"] #app .gn .mut{font:600 13px 'IBM Plex Sans Arabic',sans-serif}
+html[data-skin="console"] #app .gh .gcv{border-color:var(--cink);border-width:3px;width:9px;height:9px}
+html[data-skin="console"] #app .gh .gc{color:var(--cink)}
+html[data-skin="console"] .gta{font:700 18px/1.2 var(--disp);font-variation-settings:var(--dvs);color:var(--ink)}
+@media (max-width:380px){html[data-skin="console"] #app .gh{font-size:19px}html[data-skin="console"] #app .gh .ico{width:40px;height:40px;margin-inline-end:9px}html[data-skin="console"] #app .gh .ico .ic{width:21px;height:21px}}
+html[data-skin="console"] #app .gh.fold{border-bottom:var(--bw) solid var(--bd);margin-bottom:6px}
+/* the progress track of a group and of a goal: blocks, not a smooth bar, and it fills in steps */
+html[data-skin="console"] #app .gp{height:16px;margin-top:12px;border:var(--bw2) solid var(--bd);border-radius:var(--rbar);background:var(--trk);overflow:hidden;position:relative}
+html[data-skin="console"] #app .gp i{border-radius:0;background:var(--fill);transition-timing-function:steps(12,end)}
+html[data-skin="console"] #app .gp i[data-w="100"]{background:var(--fill100)}
+html[data-skin="console"] #app .gp::after,html[data-skin="console"] .bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,var(--trk) 8px 10px);pointer-events:none}
+html[data-skin="console"] #app .it{margin:0;padding:12px 16px;gap:13px;border:0;border-top:2px dashed var(--ln);border-inline:var(--bw) solid var(--bd);border-radius:0;background:var(--card);box-shadow:var(--so) 0 0 var(--sh),var(--glmid)}
+html[data-skin="console"] #app .it.p{background:var(--card)}
+html[data-skin="console"] #app .it.w{background:var(--pend);--ink:var(--pendink);--mut:var(--pendmut);color:var(--pendink)}
+html[data-skin="console"] #app .it.kid{padding-inline-start:30px;border-inline-start:var(--bw) solid var(--bd);box-shadow:var(--so) 0 0 var(--sh),inset 6px 0 0 var(--pop),var(--glmid)}
+html[data-skin="console"] #app .it.sel{background-image:linear-gradient(var(--selw),var(--selw))}
+html[data-skin="console"] #app .ge{height:16px;margin:0 0 8px;background:var(--card);border:var(--bw) solid var(--bd);border-top:0;border-radius:0 0 var(--r2) var(--r2);box-shadow:var(--so) var(--so) 0 var(--sh),var(--glbox)}
+html[data-skin="console"] .wkc2{background:var(--card);border:0;border-top:2px dashed var(--ln);border-inline:var(--bw) solid var(--bd);box-shadow:var(--so) 0 0 var(--sh),var(--glmid);padding:14px 16px 12px}
+html[data-skin="console"] .wki{background:var(--blob);border:var(--bw2) solid var(--bd);border-radius:var(--rmi);box-shadow:none}
+html[data-skin="console"] .wkx{border:var(--bw2) solid var(--bd);background:var(--card);color:var(--cink)}
+html[data-skin="console"] .wk{border:var(--bw2) solid var(--bd);background:var(--fld);color:var(--cink);border-radius:var(--r5)}
+html[data-skin="console"] .wk small,html[data-skin="console"] .wkh{color:var(--cmut)}
+html[data-skin="console"] .wk.td{border-color:var(--bd);box-shadow:3px 3px 0 var(--pop)}
+html[data-skin="console"] .wk.p{background:var(--paid);border-color:var(--bd);color:var(--paidink)!important}
+html[data-skin="console"] .wk.p small{color:var(--paidink)!important}
+html[data-skin="console"] .wk.lp{border-style:dashed;border-color:var(--hair2);background:transparent}
+html[data-skin="console"] #app .it .ck{width:30px;height:30px;border:var(--bw2) solid var(--bd);border-radius:var(--rck);background:var(--fld);color:var(--paidink)}
+html[data-skin="console"] #app .it.p .ck{background:var(--paid);border-color:var(--bd);color:var(--paidink)}
+html[data-skin="console"] #app .it.w .ck{box-shadow:0 0 0 4px var(--selw)}
+html[data-skin="console"] #app .nm b{font:600 17px/1.3 'IBM Plex Sans Arabic',sans-serif}
+html[data-skin="console"] #app .it.p .nm>b{color:var(--cink)}
+html[data-skin="console"] #app .nm .mut{font:400 12.5px/1.6 'IBM Plex Sans Arabic',sans-serif}
+html[data-skin="console"] #app .am{font:700 25px/1.1 var(--num);font-variation-settings:var(--nvs);letter-spacing:0;color:var(--cink);text-shadow:var(--glow2)}
+html[data-skin="console"] #app .it.p .am{color:var(--cok)}
+html[data-skin="console"] #app .am.wd{color:var(--cbad)}
+html[data-skin="console"] .tag{font:600 11.5px/1.3 'IBM Plex Sans Arabic',sans-serif;border:2px solid var(--bd);border-radius:var(--rtag);padding:2px 9px;background:var(--chip);color:var(--chipink)}
+html[data-skin="console"] .tag.t0{background:var(--chip);color:var(--chipink)}
+html[data-skin="console"] .tag.t1{background:var(--chip1);color:var(--chipink)}
+html[data-skin="console"] .neg{color:var(--cbad)}
+
+/* ---------- buttons and fields ---------- */
+html[data-skin="console"] .bt{font:700 20px/1.1 var(--disp);font-variation-settings:var(--dvs);color:var(--popink);background:var(--pop);border:var(--bw2) solid var(--bd);border-radius:var(--rbt);min-height:46px;padding:10px 18px;box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2);text-shadow:none}
+html[data-skin="console"] .bt:not(.g):not(.d){background:var(--pop)!important;color:var(--popink)!important}
+html[data-skin="console"] .bt.g{background:var(--card);color:var(--cink);border:var(--bw2) solid var(--bd)}
+html[data-skin="console"] .bt.d{background:var(--dbg);color:var(--dink);border:var(--bw2) solid var(--dink)}
+html[data-skin="console"] .bt:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--sh)}
+html[data-skin="console"] input,html[data-skin="console"] select,html[data-skin="console"] textarea{border:var(--bw2) solid var(--bd);border-radius:var(--rfld);background:var(--fld);color:var(--cink);min-height:48px}
+html[data-skin="console"] input:focus,html[data-skin="console"] select:focus,html[data-skin="console"] textarea:focus{border-color:var(--bd);box-shadow:3px 3px 0 var(--pop)}
+html[data-skin="console"] input::placeholder{color:var(--ph)}
+
+/* ---------- sheets ---------- */
+html[data-skin="console"] .sh{background:var(--veil);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-skin="console"] .sh>div{background:var(--card);border:var(--bw) solid var(--bd);border-bottom:0;border-radius:var(--r1) var(--r1) 0 0;box-shadow:0 calc(var(--so) * -1) 0 var(--sh),var(--glbox);padding-top:32px}
+html[data-skin="console"] .sh>div::before{background:var(--cink);opacity:.4;width:48px;height:6px;border-radius:0}
+html[data-skin="console"] .sh>div h3{font:700 25px/1.2 var(--disp);font-variation-settings:var(--dvs)}
+
+/* ---------- the + button ---------- */
+/* the page has its own night rule for this button (a gold ring and a soft shadow) that is more specific than a look rule, hence !important */
+html[data-skin="console"] .fab{background:var(--pop)!important;color:var(--popink)!important;border:var(--bw) solid var(--bd);border-radius:var(--rfab);box-shadow:var(--so) var(--so) 0 var(--sh),var(--glbox2)!important;width:60px;height:60px;font:700 40px/1 var(--num);font-variation-settings:var(--nvs)}
+
+/* ---------- the bottom bar: a dark deck, icons only, the open tab is a lit block with its name ---------- */
+@media (max-width:839px) and (min-height:521px),(max-width:559px){
+ html[data-skin="console"] nav{inset-inline:0;margin-inline:auto;width:min(var(--cw,680px),calc(100% - 28px));bottom:calc(14px + env(safe-area-inset-bottom,0px));height:68px;padding:0 8px;display:flex;align-items:center;justify-content:space-between;gap:3px;
+  border:var(--bw) solid var(--navbd);border-radius:var(--rnav);background:var(--navbg);box-shadow:var(--so) var(--so) 0 var(--sh),var(--glnav);-webkit-backdrop-filter:none;backdrop-filter:none}
+ html[data-skin="console"] nav button{flex:1 1 0;min-width:40px;height:56px;min-height:56px;border-radius:var(--rnavb);padding:0 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--navink);background:none;transition:background-color .25s,color .25s}
+ html[data-skin="console"] nav button .ic,html[data-skin="console"] nav button svg{width:24px;height:24px;flex:none}
+ html[data-skin="console"] nav button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ html[data-skin="console"] nav button.on{flex:0 0 auto;padding:0 15px 0 17px;background:var(--pop)!important;color:var(--popink)!important;box-shadow:var(--glon)}
+ html[data-skin="console"] nav button.on span{position:static;width:auto;height:auto;clip:auto;overflow:visible;font:700 19px/1 var(--disp);font-variation-settings:var(--dvs)}
+ html[data-skin="console"] nav .ind{display:none}
+ html[data-skin="console"] .fab{bottom:calc(98px + env(safe-area-inset-bottom,0px))}
+}
+
+/* ---------- bars, switches, the calendar, toasts ---------- */
+html[data-skin="console"] .bar{height:16px;border:var(--bw2) solid var(--bd);border-radius:var(--rbar);background:var(--trk);position:relative;overflow:hidden}
+html[data-skin="console"] .bar i{border-radius:0;background:var(--fill);transition-timing-function:steps(12,end)}
+html[data-skin="console"] .ink{width:58px;height:34px;border:var(--bw2) solid var(--bd);border-radius:var(--rsw);background:var(--trk);box-sizing:border-box}
+html[data-skin="console"] .ink-fill{background:var(--paid)}
+html[data-skin="console"] .ink-knob{top:2px;left:2px;width:24px;height:24px;box-sizing:border-box;border:var(--bw2) solid var(--bd);border-radius:var(--rsw);background:var(--card);box-shadow:none}
+html[data-skin="console"] .ink-knob::after{background:var(--pop);inset:4px;border-radius:0}
+html[data-skin="console"] .ink[aria-checked=true] .ink-knob{translate:24px 0}
+html[data-skin="console"] .bloom::after{background:var(--card);box-shadow:0 0 0 2.5px var(--bd)}
+html[data-skin="console"] .bloom[aria-checked=true]::after{background:var(--pop)}
+html[data-skin="console"] .evn{background:var(--blob);border:var(--bw2) solid var(--bd);color:var(--cink);border-radius:var(--r4);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2)}
+html[data-skin="console"] .card.empty .eic{border-radius:var(--r3);background:var(--blob);border:var(--bw2) solid var(--bd);box-shadow:var(--glmid);color:var(--cac)}
+/* the heritage band at the foot of every tab is replaced by the stripes of the header (console) or the neon lines of the marquee (arcade) */
+html[data-skin="console"] #app::after{content:"";display:block;height:var(--fth);margin:22px 0 6px;-webkit-mask:none;mask:none;opacity:1;background:var(--ftbg);box-shadow:var(--ftsh)}
+html[data-skin="console"] .evh b{font:700 22px var(--disp);font-variation-settings:var(--dvs)}
+html[data-skin="console"] .evd{border:2px solid var(--hair2);border-radius:var(--r5);background:var(--fld);color:var(--cink)}
+html[data-skin="console"] .evd b{font:700 19px var(--num);font-variation-settings:var(--nvs)}
+html[data-skin="console"] .evd i{color:var(--cmut)}
+html[data-skin="console"] .evd.td{border-color:var(--bd);box-shadow:2px 2px 0 var(--pop)}
+html[data-skin="console"] .evd.sl{background:var(--pop)!important;color:var(--popink)}
+html[data-skin="console"] .evd.sl i{color:var(--popink)}
+html[data-skin="console"] .evr{border:var(--bw2) solid var(--bd);border-radius:var(--r3);background:var(--card)}
+html[data-skin="console"] .evi{background:var(--blob);border-radius:var(--r5);border:2px solid var(--bd);border-inline-start:5px solid var(--c,var(--bd))}
+html[data-skin="console"] .evk{border:var(--bw2) solid var(--bd);color:var(--cink);border-radius:var(--r5)}
+html[data-skin="console"] .evk.on{background:var(--pop);color:var(--popink);border-color:var(--bd)}
+html[data-skin="console"] .fxm{background:var(--navbg);color:var(--navink);border:var(--bw2) solid var(--navbd);border-radius:var(--r3);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glnav);font:600 14.5px/1.6 'IBM Plex Sans Arabic',sans-serif}
+html[data-skin="console"] .pv{background:var(--fld);border:2px dashed var(--hair2);border-radius:var(--r3)}
+html[data-skin="console"] .ai-i{background:var(--fld);border-inline-start:4px solid var(--pop);border-radius:var(--r5)}
+
+/* ---------- the character picker (Settings, «المظهر»): the same frames as the rest, no pills ---------- */
+/* the page gives the picker its own round, thin-lined parts (pet.js); the selected chip names its own text colour twice (light and night), hence !important on the colour */
+html[data-skin="console"] .pet-pick{border:var(--bw2) solid var(--bd);border-radius:var(--r4);background:var(--card);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2)}
+html[data-skin="console"] .pet-pick>summary{color:var(--cink)}
+html[data-skin="console"] .pet-pick>summary::after{border-color:var(--cink)}
+html[data-skin="console"] .pet-chips button{border:var(--bw2) solid var(--tilebd);border-radius:var(--r5);background:var(--card);color:var(--cink);font-weight:600}
+html[data-skin="console"] .pet-chips button[aria-pressed="true"]{background:var(--pop);border-color:var(--bdon);color:var(--popink)!important;box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glon)}
+html[data-skin="console"] .pet-tile,html[data-skin="console"] .pet-lk{border:var(--bw2) solid var(--tilebd);border-radius:var(--r4);background:var(--card);color:var(--cink)}
+html[data-skin="console"] .pet-tile[aria-pressed="true"],html[data-skin="console"] .pet-lk[aria-checked="true"]{border-color:var(--bdon);background:var(--okb);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glon)}
+html[data-skin="console"] .pet-say,html[data-skin="console"] .pet-prev q{border:var(--bw2) solid var(--tilebd);border-radius:var(--r5);background:var(--fld);color:var(--cink)}
+html[data-skin="console"] .pet-bars i{border-radius:var(--rbar)}
+html[data-skin="console"] .pet-chips button:focus-visible,html[data-skin="console"] .pet-tile:focus-visible,html[data-skin="console"] .pet-lk:focus-visible,html[data-skin="console"] .pet-art:focus-visible,html[data-skin="console"] .pet-prev>button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* ---------- lock screen ---------- */
+html[data-skin="console"] .lk{background:var(--lkart),var(--hdbg)!important}
+/* skin-console.tpl.css (1.21.0): «كونسول». An original design in the spirit of the first home video game consoles: flat colour, 4 px outlines, hard shadows, solid pixel letters,
+   four colour stripes under the header and a small pixel camel standing on them (it walks in when the look is chosen). Tokens first (day, night, the three regions), then the decoration.
+   The structure is in skin-pixel.tpl.css, which comes before this file in skin-console.css. Both modes are here; at night the page and the cards go indigo and the outline turns periwinkle. */
+
+html[data-skin="console"]{
+ --bg:#E4E7F1;--card:#FFFFFF;--ink:#16182E;--mut:#454B73;--ac:#B5390A;--ac2:#FF8A1F;--ok:#0B6E37;--okb:#D6F5E2;--bad:#B3141F;--pend:#FFF0C4;--ln:rgba(22,24,46,.28);
+ --hair:rgba(22,24,46,.2);--hair2:rgba(22,24,46,.42);--sf2:#EEF0F8;--sh1:none;--sh2:none;--sh3:none;--glass:#16182E;--veil:rgba(22,24,46,.62);
+ --cink:#16182E;--cmut:#454B73;--cac:#B5390A;--cok:#0B6E37;--cbad:#B3141F;--cs:light;
+ --pat:radial-gradient(rgba(22,24,46,.14) 1.3px,transparent 1.6px);--patsz:18px 18px;
+ --disp:'Handjet','Readex Pro','IBM Plex Sans Arabic',Tahoma,sans-serif;--num:'Handjet','IBM Plex Sans Arabic',Tahoma,sans-serif;--dvs:"ELGR" 1,"ELSH" 2;--nvs:"ELGR" 1,"ELSH" 2;
+ --bd:#16182E;--bw:4px;--bw2:3px;--sh:#16182E;--so:5px;--so2:3px;
+ --r1:0;--r2:0;--r3:0;--r4:0;--r5:0;--rmi:0;--rbt:0;--rfld:0;--rbar:0;--rsw:0;--rck:0;--rtag:0;--rfab:0;--rnav:0;--rnavb:0;--rb:0;
+ --glbox:0 0 0 0 transparent;--glbox2:0 0 0 0 transparent;--glmid:0 0 0 0 transparent;--glon:0 0 0 0 transparent;--glnav:0 0 0 0 transparent;--glow:none;--glow2:none;--pgsh:none;
+ --pop:#FF8A1F;--popink:#16182E;--pop2:#FFC62E;--bdon:#16182E;--focus:#E23D4B;
+ --s1:#FF8A1F;--s2:#E23D4B;--s3:#8A2F9C;--s4:#2A2F7A;
+ --wvc:#8F9BFF;
+ --tilebd:var(--bd);
+ --glowf:none; --fth:16px;--ftbg:linear-gradient(180deg,var(--s1) 0 25%,var(--s2) 25% 50%,var(--s3) 50% 75%,var(--s4) 75% 100%);--ftsh:none;
+ --hdbg:#16182E;--ttl:#FFFFFF;--ttlsh:3px 3px 0 var(--s1);--subink:#D8DBF5;--bandh:142px;
+ --hdart:linear-gradient(180deg,transparent 0 calc(100% - 28px),var(--s1) 0 calc(100% - 21px),var(--s2) 0 calc(100% - 14px),var(--s3) 0 calc(100% - 7px),var(--s4) 0 100%);
+ --hdbd:#F4F4FF;--hdbtn:#2B2F5C;--hdbtnink:#FFFFFF;--hdbsh:3px 3px 0 rgba(0,0,0,.45);
+ --blob:#FFE2B8;--dzbg:#FFD9DC;--act:rgba(255,138,31,.2);
+ --panel:#2A2F7A;--bdhero:#16182E;--pnk:#FFFFFF;--pnm:#D3D7FF;--pnln:rgba(255,255,255,.35);--pnbig:#FFFFFF;--pnbad:#FFB4B4;--trimh:12px;
+ --trim:linear-gradient(180deg,var(--s1) 0 33.4%,var(--s2) 0 66.7%,var(--s3) 0 100%);
+ --tld:#FF8A1F;--tldink:#16182E;
+ --trk:#D6D9EA;--fill:var(--pop);--fill100:#34C772;
+ --pendink:#16182E;--pendmut:#4A4F75;--selw:rgba(255,138,31,.28);
+ --fld:#F3F4FA;--paid:#34C772;--paidink:#0A2415;--chip:#FFD9A8;--chipink:#16182E;--chip1:#FFC2CB;--dbg:#FFE0E3;--dink:#A4141F;--ph:#5F6489;
+ --navbg:#16182E;--navbd:#16182E;--navink:#E4E6FF;
+ --lkart:radial-gradient(rgba(255,255,255,.07) 1.3px,transparent 1.6px) 0 0/18px 18px;
+ color-scheme:light}
+/* the three regions change the stripes, the lit colour and the summary panel */
+html[data-skin="console"][data-id="n"]{--wvc:#FF9C6E;--s1:#F6B01E;--s2:#E0592A;--s3:#A3283B;--s4:#4F2447;--panel:#4F2447;--pop:#F6B01E;--cac:#A33A12;--selw:rgba(246,176,30,.3);--tld:#F6B01E;--blob:#FDE7B0;--act:rgba(246,176,30,.22)}
+html[data-skin="console"][data-id="j"]{--wvc:#5FE3D3;--s1:#2DD4BF;--s2:#1FA3C9;--s3:#2F6FD0;--s4:#1B3A8C;--panel:#1B3A8C;--pop:#2DD4BF;--cac:#0B6E83;--selw:rgba(45,212,191,.3);--tld:#2DD4BF;--blob:#C9F5EE;--act:rgba(45,212,191,.22)}
+
+html[data-skin="console"][data-theme="dark"]{--bg:#0E1024;--card:#1A1D44;--ink:#F2F3FF;--mut:#B9BEEA;--ac:#FFA24D;--ok:#6EE7A0;--okb:#173B34;--bad:#FF8A8A;--pend:#3B3320;--ln:rgba(242,243,255,.2);
+ --hair:rgba(242,243,255,.16);--hair2:rgba(242,243,255,.34);--sf2:#232759;--veil:rgba(2,3,12,.74);--glass:#04050E;
+ --cink:#F2F3FF;--cmut:#B9BEEA;--cac:#FFA24D;--cok:#6EE7A0;--cbad:#FF8A8A;--cs:dark;
+ --pat:radial-gradient(rgba(255,255,255,.07) 1.3px,transparent 1.6px);
+ --bd:#7F87F0;--sh:#04050E;--bdon:#7F87F0;--bdhero:#7F87F0;--hdbg:#0A0C22;--blob:#2E3270;--dzbg:#4A2230;--act:rgba(255,138,31,.18);
+ --trk:#0E1030;--fld:#0F1233;--pendink:#FFE9B8;--pendmut:#D8C58F;--chip:#35396E;--chipink:#E8EAFF;--chip1:#6B2A3E;--dbg:#4A2230;--dink:#FFB4B4;--ph:#8A90C4;
+ --navbg:#0A0C22;--navbd:#7F87F0;--navink:#E4E6FF;--hdbd:#7F87F0;--focus:#FFC62E;--selw:rgba(255,198,46,.26)}
+@media (prefers-color-scheme:dark){
+html[data-skin="console"]:not([data-theme="light"]){--bg:#0E1024;--card:#1A1D44;--ink:#F2F3FF;--mut:#B9BEEA;--ac:#FFA24D;--ok:#6EE7A0;--okb:#173B34;--bad:#FF8A8A;--pend:#3B3320;--ln:rgba(242,243,255,.2);
+ --hair:rgba(242,243,255,.16);--hair2:rgba(242,243,255,.34);--sf2:#232759;--veil:rgba(2,3,12,.74);--glass:#04050E;
+ --cink:#F2F3FF;--cmut:#B9BEEA;--cac:#FFA24D;--cok:#6EE7A0;--cbad:#FF8A8A;--cs:dark;
+ --pat:radial-gradient(rgba(255,255,255,.07) 1.3px,transparent 1.6px);
+ --bd:#7F87F0;--sh:#04050E;--bdon:#7F87F0;--bdhero:#7F87F0;--hdbg:#0A0C22;--blob:#2E3270;--dzbg:#4A2230;--act:rgba(255,138,31,.18);
+ --trk:#0E1030;--fld:#0F1233;--pendink:#FFE9B8;--pendmut:#D8C58F;--chip:#35396E;--chipink:#E8EAFF;--chip1:#6B2A3E;--dbg:#4A2230;--dink:#FFB4B4;--ph:#8A90C4;
+ --navbg:#0A0C22;--navbd:#7F87F0;--navink:#E4E6FF;--hdbd:#7F87F0;--focus:#FFC62E;--selw:rgba(255,198,46,.26)}
+}
+
+/* ---------- decoration ---------- */
+/* the camel stands on the stripes at the left edge; a header that is re-drawn keeps it still, only a freshly chosen look walks it in (skin.js puts the class skn-go on the page for two seconds) */
+html[data-skin="console"] .hd::after{display:block;content:"";position:absolute;left:14px;top:calc(var(--bandh) - 28px - 34px);width:48px;height:36px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 18' width='48' height='18' shape-rendering='crispEdges'%3E%3Cpath fill='%23E8B25C' d='M2 3h4v1h-4zM26 3h4v1h-4zM1 4h2v1h-2zM4 4h2v1h-2zM25 4h2v1h-2zM28 4h2v1h-2zM1 5h6v1h-6zM13 5h3v1h-3zM25 5h6v1h-6zM37 5h3v1h-3zM4 6h4v1h-4zM12 6h5v1h-5zM28 6h4v1h-4zM36 6h5v1h-5zM5 7h4v1h-4zM29 7h4v1h-4zM6 8h14v1h-14zM30 8h14v1h-14zM8 9h13v1h-13zM32 9h13v1h-13zM8 10h12v1h-12zM21 10h1v1h-1zM32 10h12v1h-12zM45 10h1v1h-1zM9 12h1v1h-1zM16 12h1v1h-1zM36 12h1v1h-1zM43 12h1v1h-1zM9 13h1v1h-1zM16 13h1v1h-1zM36 13h1v1h-1zM43 13h1v1h-1zM9 14h1v1h-1zM16 14h1v1h-1zM36 14h1v1h-1zM43 14h1v1h-1zM9 15h1v1h-1zM16 15h1v1h-1zM35 15h1v1h-1zM42 15h1v1h-1z'/%3E%3Cpath fill='%231E1432' d='M3 4h1v1h-1zM27 4h1v1h-1z'/%3E%3Cpath fill='%232A1B3D' d='M2 2h4v1h-4zM26 2h4v1h-4zM1 3h1v1h-1zM6 3h1v1h-1zM25 3h1v1h-1zM30 3h1v1h-1zM0 4h1v1h-1zM6 4h1v1h-1zM13 4h3v1h-3zM24 4h1v1h-1zM30 4h1v1h-1zM37 4h3v1h-3zM0 5h1v1h-1zM7 5h1v1h-1zM12 5h1v1h-1zM16 5h1v1h-1zM24 5h1v1h-1zM31 5h1v1h-1zM36 5h1v1h-1zM40 5h1v1h-1zM1 6h3v1h-3zM8 6h1v1h-1zM11 6h1v1h-1zM17 6h1v1h-1zM25 6h3v1h-3zM32 6h1v1h-1zM35 6h1v1h-1zM41 6h1v1h-1zM4 7h1v1h-1zM9 7h3v1h-3zM17 7h3v1h-3zM28 7h1v1h-1zM33 7h3v1h-3zM41 7h3v1h-3zM5 8h1v1h-1zM20 8h1v1h-1zM29 8h1v1h-1zM44 8h1v1h-1zM6 9h2v1h-2zM21 9h1v1h-1zM30 9h2v1h-2zM45 9h1v1h-1zM7 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM31 10h1v1h-1zM44 10h1v1h-1zM46 10h1v1h-1zM7 11h1v1h-1zM20 11h2v1h-2zM31 11h1v1h-1zM44 11h2v1h-2zM8 12h1v1h-1zM10 12h2v1h-2zM13 12h3v1h-3zM17 12h2v1h-2zM20 12h1v1h-1zM32 12h1v1h-1zM34 12h2v1h-2zM37 12h3v1h-3zM41 12h2v1h-2zM44 12h1v1h-1zM8 13h1v1h-1zM10 13h2v1h-2zM13 13h1v1h-1zM15 13h1v1h-1zM17 13h2v1h-2zM20 13h1v1h-1zM32 13h1v1h-1zM34 13h2v1h-2zM37 13h1v1h-1zM39 13h1v1h-1zM41 13h2v1h-2zM44 13h1v1h-1zM8 14h1v1h-1zM10 14h2v1h-2zM13 14h1v1h-1zM15 14h1v1h-1zM17 14h2v1h-2zM20 14h1v1h-1zM32 14h1v1h-1zM34 14h2v1h-2zM37 14h1v1h-1zM39 14h1v1h-1zM41 14h2v1h-2zM44 14h1v1h-1zM8 15h1v1h-1zM10 15h2v1h-2zM13 15h1v1h-1zM15 15h1v1h-1zM17 15h2v1h-2zM20 15h1v1h-1zM33 15h1v1h-1zM36 15h1v1h-1zM40 15h1v1h-1zM43 15h1v1h-1zM9 16h1v1h-1zM12 16h1v1h-1zM16 16h1v1h-1zM19 16h1v1h-1zM34 16h2v1h-2zM41 16h2v1h-2z'/%3E%3Cpath fill='%23C4843A' d='M12 7h5v1h-5zM36 7h5v1h-5zM8 11h12v1h-12zM32 11h12v1h-12zM12 12h1v1h-1zM19 12h1v1h-1zM33 12h1v1h-1zM40 12h1v1h-1zM12 13h1v1h-1zM19 13h1v1h-1zM33 13h1v1h-1zM40 13h1v1h-1zM12 14h1v1h-1zM19 14h1v1h-1zM33 14h1v1h-1zM40 14h1v1h-1zM12 15h1v1h-1zM19 15h1v1h-1zM34 15h1v1h-1zM41 15h1v1h-1z'/%3E%3C/svg%3E") 0 0/96px 36px no-repeat;pointer-events:none;z-index:1}
+/* the number of a group sits in a small framed plate, the way a score does */
+html[data-skin="console"] #app .gn b{padding:0 4px}
+@media (prefers-reduced-motion:no-preference){
+ html.skn-go[data-skin="console"] .hd::before{animation:cnsStripes .7s steps(7,end) both}
+ html.skn-go[data-skin="console"] .hd::after{animation:cnsWalk 2.4s steps(48,end) both,cnsStep .4s steps(1,end) infinite}
+ html.skn-go[data-skin="console"] .card.hero{animation:cnsPop .5s steps(5,end) both}
+}
+@keyframes cnsStripes{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
+@keyframes cnsWalk{from{transform:translateX(calc(100vw - 60px))}to{transform:translateX(0)}}
+@keyframes cnsStep{0%{background-position:0 0}50%{background-position:-48px 0}}
+@keyframes cnsPop{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}

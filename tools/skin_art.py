@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""skin_art.py: builds assets/www/skin.css (the «مرسوم» look, 1.18.0) from tools/skin.tpl.css.
+"""skin_art.py: builds the style sheets of the looks in assets/www from the templates in tools/: skin.css («مرسوم», 1.18.0) from skin.tpl.css,
+skin-glass.css («زجاج») from skin-glass.tpl.css and, since 1.21.0, skin-console.css («كونسول») and skin-arcade.css («أركيد»), each from the shared
+skin-pixel.tpl.css (the structure, all colours and widths read from variables) followed by the look's own template (its variables and decoration).
 
 The look is drawn with plain CSS plus a few tiled SVG strips (the regional bands of the header and the trims of the summary card).
 Those strips are made here, from the same geometry as the approved design previews, and pasted into the stylesheet as data
 URIs (the page's CSP allows img-src data:). Nothing here runs on the phone; run it again after editing the template:
 
-    python3 tools/skin_art.py            # writes assets/www/skin.css and skin-glass.css
-    python3 tools/skin_art.py --check    # exits 1 when either file is not what its template + art give
+    python3 tools/skin_art.py            # writes assets/www/skin.css, skin-glass.css, skin-console.css and skin-arcade.css
+    python3 tools/skin_art.py --check    # exits 1 when a file is not what its template(s) + art give
 
 Three regions: n (نجدي: terracotta band, gold diamonds, cream crenellations), a (عسيري: Qatt stripes), j (جيزاني: waves and a jasmine garland).
 """
@@ -17,7 +19,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 WWW = os.path.join(ROOT, 'assets', 'www')
-SKINS = [('drawn', 'skin.tpl.css', 'skin.css'), ('glass', 'skin-glass.tpl.css', 'skin-glass.css')]
+SKINS = [('drawn', ['skin.tpl.css'], 'skin.css'), ('glass', ['skin-glass.tpl.css'], 'skin-glass.css'),
+         ('console', ['skin-pixel.tpl.css', 'skin-console.tpl.css'], 'skin-console.css'),
+         ('arcade', ['skin-pixel.tpl.css', 'skin-arcade.tpl.css'], 'skin-arcade.css')]
 
 INK, INKD, PAPER, PAPER2 = '#2C3E6B', '#172044', '#FFF7E0', '#FFFDF3'
 
@@ -157,6 +161,94 @@ def jizani_trim():
     return svg(24, 14, "<path d='M0 0 a12 12 0 0 0 24 0 Z' fill='#86C5F2' opacity='.9'/>")
 
 
+# ---------------------------------------------------------------- the pixel camel (1.21.0): the one character of the two arcade looks, drawn here on a 24 x 18 grid
+CAMEL_W, CAMEL_H = 24, 18
+CAMEL_PAL = {'b': '#E8B25C', 's': '#C4843A', 'e': '#1E1432', 'o': '#2A1B3D'}
+
+
+def _fill(g, x0, y0, x1, y1, c):
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            g[(x, y)] = c
+
+
+def camel_grid(frame):
+    """A dromedary facing left (the reading direction): body, one hump, a neck that rises to a small head, a tail and four legs.
+    Frame 0 stands, frame 1 takes a step (the feet swap sides); the outline is added around whatever is drawn."""
+    g = {}
+    _fill(g, 8, 8, 19, 11, 'b')
+    _fill(g, 12, 6, 16, 7, 'b')
+    _fill(g, 13, 5, 15, 5, 'b')
+    for i, (x0, x1) in enumerate([(6, 9), (5, 8), (4, 7), (4, 6)]):
+        _fill(g, x0, 8 - i, x1, 8 - i, 'b')
+    _fill(g, 2, 3, 5, 5, 'b')
+    g[(1, 5)] = 'b'
+    g[(1, 4)] = 'b'
+    _fill(g, 8, 11, 19, 11, 's')
+    _fill(g, 12, 7, 16, 7, 's')
+    g[(20, 9)] = 'b'
+    g[(21, 10)] = 'b'
+    for i, x in enumerate([9, 12, 16, 19]):
+        far = (i % 2 == 1) != (frame == 1)
+        c = 's' if far else 'b'
+        _fill(g, x, 12, x, 14, c)
+        g[(x + (1 if far else -1) if frame == 1 else x, 15)] = c
+    g[(3, 4)] = 'e'
+    out = dict(g)
+    for (x, y) in list(g):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (x + dx, y + dy) not in g:
+                out[(x + dx, y + dy)] = 'o'
+    return out
+
+
+def pixels_svg(cells, pal, w, h, ox=0):
+    """One path per colour: a run of cells in a row is one rectangle. shape-rendering crispEdges keeps every pixel sharp."""
+    paths = {}
+    rows = {}
+    for (x, y), c in cells.items():
+        rows.setdefault((y, c), []).append(x)
+    for (y, c), xs in sorted(rows.items()):
+        xs.sort()
+        i = 0
+        while i < len(xs):
+            j = i
+            while j + 1 < len(xs) and xs[j + 1] == xs[j] + 1:
+                j += 1
+            paths.setdefault(c, []).append('M%d %dh%dv1h-%dz' % (xs[i] + ox, y, j - i + 1, j - i + 1))
+            i = j + 1
+    body = ''.join("<path fill='%s' d='%s'/>" % (pal[c], ''.join(d)) for c, d in sorted(paths.items()))
+    return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 %d %d' width='%d' height='%d' shape-rendering='crispEdges'>%s</svg>" % (w, h, w, h, body)
+
+
+def camel_sheet():
+    """Both frames side by side (48 x 18): the header walks the camel by moving this strip in two steps."""
+    cells = {}
+    for k in (0, 1):
+        for (x, y), c in camel_grid(k).items():
+            cells[(x + k * CAMEL_W, y)] = c
+    return pixels_svg(cells, CAMEL_PAL, CAMEL_W * 2, CAMEL_H)
+
+
+def camel_path(frame=0):
+    """The same camel as bare path data per colour, for the tiny pictures in the look picker (skin.js)."""
+    cells = camel_grid(frame)
+    rows = {}
+    for (x, y), c in cells.items():
+        rows.setdefault((y, c), []).append(x)
+    paths = {}
+    for (y, c), xs in sorted(rows.items()):
+        xs.sort()
+        i = 0
+        while i < len(xs):
+            j = i
+            while j + 1 < len(xs) and xs[j + 1] == xs[j] + 1:
+                j += 1
+            paths.setdefault(c, []).append('M%d %dh%dv1h-%dz' % (xs[i], y, j - i + 1, j - i + 1))
+            i = j + 1
+    return {c: ''.join(d) for c, d in paths.items()}
+
+
 def expand_dark(css, skin='drawn'):
     """A block between /*DARK*/ and /*END*/ is written once with the prefix ~N and comes out twice: for an explicit dark theme and,
     inside prefers-color-scheme:dark, for every page that did not ask for the light theme (the same two routes the page's own tokens take)."""
@@ -170,28 +262,31 @@ def expand_dark(css, skin='drawn'):
     return out
 
 
-def build(skin, tpl):
+def build(skin, tpls):
     stripes, stripes_h = asiri_stripes()
     art = {
+        'CAMEL_SHEET': uri(camel_sheet()),
         'N_MERLONS': uri(najdi_merlons()), 'N_DIAMONDS': uri(najdi_diamonds()), 'N_TRIM': uri(najdi_trim()),
         'A_STRIPES': uri(stripes), 'A_STRIPES_H': f(stripes_h), 'A_TRIM': uri(asiri_trim()),
         'J_WAVES': uri(jizani_waves()), 'J_GARLAND': uri(jizani_garland()), 'J_TRIM': uri(jizani_trim()),
     }
-    with open(os.path.join(HERE, tpl), encoding='utf8') as fh:
-        css = fh.read()
+    css = ''
+    for tpl in tpls:
+        with open(os.path.join(HERE, tpl), encoding='utf8') as fh:
+            css += fh.read().rstrip('\n') + '\n'
     css = expand_dark(css, skin)
     css = css.replace('~~', 'html[data-skin="%s"]' % skin)
     for k, v in art.items():
         css = css.replace('@@' + k + '@@', v)
-    assert '@@' not in css, 'unfilled placeholder in %s' % tpl
-    assert '~' not in css.replace('url("data:', ''), 'unexpanded prefix in %s' % tpl
+    assert '@@' not in css, 'unfilled placeholder in %s' % ', '.join(tpls)
+    assert '~' not in css.replace('url("data:', ''), 'unexpanded prefix in %s' % ', '.join(tpls)
     return css
 
 
 def main():
     bad = 0
-    for skin, tpl, out in SKINS:
-        css = build(skin, tpl)
+    for skin, tpls, out in SKINS:
+        css = build(skin, tpls)
         path = os.path.join(WWW, out)
         if '--check' in sys.argv:
             cur = open(path, encoding='utf8').read() if os.path.exists(path) else ''

@@ -1,0 +1,284 @@
+/* skin-pixel.tpl.css (1.21.0): the structure the two arcade-era looks share, «كونسول» (skin-console.css) and «أركيد» (skin-arcade.css). GENERATED into those files by
+   tools/skin_art.py: this template comes first, the look's own template (tokens and decoration) after it, so every rule below reads its colours, widths, fonts and shadows
+   from variables that the look sets. Both looks load after look.css and do nothing unless <html data-skin="console"> or "arcade" is set (Settings, «المظهر»).
+   Letters: Handjet (a pixel / dot-matrix face with Arabic and Latin, SIL OFL) for titles and numbers; the text of rows and notes stays in IBM Plex Sans Arabic so money is easy to read.
+   Nothing here changes what the page says or does. */
+
+/* ---------- the page and the surfaces that carry text ---------- */
+html[data-skin="arcade"] body{background-color:var(--bg);background-image:var(--pat);background-size:var(--patsz);font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif}
+html[data-skin="arcade"] h1,html[data-skin="arcade"] h2,html[data-skin="arcade"] h3,html[data-skin="arcade"] .big{font-family:var(--disp);font-variation-settings:var(--dvs);letter-spacing:0}
+/* everything that sits on a card reads with the card's own colours (the page colours stay for the text that sits on the page) */
+html[data-skin="arcade"] .card,html[data-skin="arcade"] .tl,html[data-skin="arcade"] .sg,html[data-skin="arcade"] #app .gh,html[data-skin="arcade"] #app .it,html[data-skin="arcade"] #app .ge,html[data-skin="arcade"] .wkc2,html[data-skin="arcade"] .evr,html[data-skin="arcade"] .swr,html[data-skin="arcade"] .pv,html[data-skin="arcade"] .ai-i,html[data-skin="arcade"] .ml,html[data-skin="arcade"] .sh>div{--ink:var(--cink);--mut:var(--cmut);--bg:var(--card);--ac:var(--cac);--ac2:var(--pop);--ok:var(--cok);--bad:var(--cbad);color:var(--cink);color-scheme:var(--cs)}
+
+/* ---------- the header: a solid panel, the title in pixel letters, square buttons ---------- */
+html[data-skin="arcade"] .hd{background:none;animation:none;border-radius:0;color:var(--ttl);padding-top:calc(14px + env(safe-area-inset-top,0px));padding-bottom:6px;overflow:clip}
+html[data-skin="arcade"] .hd::before{content:"";position:absolute;top:0;bottom:auto;inset-inline:0;width:auto;height:var(--bandh);border-radius:0;filter:none;animation:none;opacity:1;z-index:0;background:var(--hdart),var(--hdbg)}
+/* the page paints two soft blurred blobs on .hd::before and ::after (blur, round, floating); the band above replaces the first one, and the second one is reset here so a look can reuse it for its own small decoration */
+html[data-skin="arcade"] .hd::after{display:none;content:"";position:absolute;top:0;left:auto;right:auto;bottom:auto;inset-inline-end:auto;width:auto;height:auto;border-radius:0;filter:none;animation:none;opacity:1;background:none;transform:none;pointer-events:none;z-index:1}
+/* the views that hide the month chips (the page sets display:none on them) have a short header: it grows to the height of the band, so the stripes (or the neon lines) close the header in every view. A browser without :has() ignores the rule and keeps the plain short header. */
+html[data-skin="arcade"] .hd:has(.chips[style*="none"]){--bandh:124px;min-height:var(--bandh)}
+html[data-skin="arcade"] .kzs{display:none}
+html[data-skin="arcade"] .hd h1{font-size:0;line-height:0;color:var(--ttl);letter-spacing:0;padding:2px 3px 4px 0;overflow:visible}
+html[data-skin="arcade"] .hd h1 .gd{font:700 38px/1.1 var(--disp);font-variation-settings:var(--dvs);color:var(--ttl);text-shadow:var(--ttlsh)}
+html[data-skin="arcade"] .hd #mk,html[data-skin="arcade"] .hd #gear,html[data-skin="arcade"] .hd #eye{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;border:var(--bw2) solid var(--hdbd)!important;border-radius:var(--rb)!important;
+ background:var(--hdbtn)!important;color:var(--hdbtnink)!important;box-shadow:var(--hdbsh);display:grid;place-items:center;padding:0!important}
+html[data-skin="arcade"] .hd #mk .ic,html[data-skin="arcade"] .hd #gear .ic,html[data-skin="arcade"] .hd #eye .ic{width:22px;height:22px}
+html[data-skin="arcade"] .hd #ys{border:var(--bw2) solid var(--hdbd)!important;border-radius:var(--rb)!important;background:var(--hdbtn)!important;color:var(--hdbtnink)!important;font:700 22px/1 var(--num);font-variation-settings:var(--nvs);
+ min-height:42px!important;height:42px;width:auto!important;padding:0 10px!important;box-shadow:var(--hdbsh);text-align:center}
+html[data-skin="arcade"] .hd #sub{color:var(--subink);font:600 13px/1.5 'IBM Plex Sans Arabic',sans-serif;opacity:1;display:block;margin-top:2px}
+
+/* ---------- the months: square tabs on the page below the band ---------- */
+html[data-skin="arcade"] .chips{padding:12px 8px 14px;margin-inline:-8px;margin-top:calc(var(--bandh) - 86px);gap:10px}
+html[data-skin="arcade"] .chip{border:var(--bw2) solid var(--bd);background:var(--card);color:var(--cink);border-radius:var(--r4);min-height:52px;padding:5px 15px;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;font-family:var(--disp);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2)}
+html[data-skin="arcade"] .chip b{font:700 20px/1.15 var(--disp);font-variation-settings:var(--dvs)}
+html[data-skin="arcade"] .chip small{font:600 11px/1.2 'IBM Plex Sans Arabic',sans-serif;opacity:1;color:var(--cmut)}
+html[data-skin="arcade"] .chip.on{background:var(--pop);color:var(--popink);border-color:var(--bdon);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glon)}
+html[data-skin="arcade"] .chip.on small{color:var(--popink)}
+html[data-skin="arcade"] .chip.cur b::after{color:var(--cac)}
+html[data-skin="arcade"] .chip.on.cur b::after{color:var(--popink)}
+html[data-skin="arcade"] .wrap{margin-top:6px}
+
+/* ---------- cards ---------- */
+html[data-skin="arcade"] .card{background:var(--card);border:var(--bw) solid var(--bd);border-radius:var(--r2);box-shadow:var(--so) var(--so) 0 var(--sh),var(--glbox);padding:16px;margin-bottom:18px}
+html[data-skin="arcade"] .card.gl{box-shadow:var(--so) var(--so) 0 var(--pop),var(--glbox)}
+html[data-skin="arcade"] .card h3{font:700 23px/1.2 var(--disp);font-variation-settings:var(--dvs);margin:2px 2px 10px}
+/* the two-way switch, the settings list and the back button */
+html[data-skin="arcade"] .seg{padding:3px;margin:0 0 18px;background:var(--card);border:var(--bw) solid var(--bd);border-radius:var(--r4);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2)}
+html[data-skin="arcade"] .seg button{min-height:38px;color:var(--cink);font:700 19px/1.2 var(--disp);font-variation-settings:var(--dvs);border-radius:var(--r5)}
+html[data-skin="arcade"] .seg button[aria-selected="true"]{background:var(--pop);color:var(--popink);box-shadow:none}
+html[data-skin="arcade"] .seg button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+html[data-skin="arcade"] .sgb{margin:0 0 18px}
+html[data-skin="arcade"] .sgbk{min-height:42px;border:var(--bw2) solid var(--bd);border-radius:var(--r4);background:var(--card);color:var(--cink);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2);font:700 19px/1.2 var(--disp);font-variation-settings:var(--dvs)}
+html[data-skin="arcade"] .sgbk:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+html[data-skin="arcade"] .mgh{margin:22px 6px 8px;font:700 22px/1.3 var(--disp);font-variation-settings:var(--dvs);color:var(--ink);text-shadow:var(--pgsh)}
+html[data-skin="arcade"] .ml{border:var(--bw) solid var(--bd);border-radius:var(--r2);box-shadow:var(--so) var(--so) 0 var(--sh),var(--glbox);animation:none}
+html[data-skin="arcade"] .mr+.mr{border-top:2px dashed var(--ln)}
+html[data-skin="arcade"] .mi{width:46px;height:46px;border:var(--bw2) solid var(--bd);border-radius:var(--rmi);background:var(--blob)}
+html[data-skin="arcade"] .mi svg{width:24px;height:24px}
+html[data-skin="arcade"] .mt b{font:700 20px/1.25 var(--disp);font-variation-settings:var(--dvs)}
+html[data-skin="arcade"] .mt small{font:500 12.5px 'IBM Plex Sans Arabic',sans-serif}
+html[data-skin="arcade"] .mc{border-color:var(--cink);opacity:1;width:10px;height:10px;border-width:3px}
+html[data-skin="arcade"] .mr.dz .mi{background:var(--dzbg);border-color:var(--cbad)}
+html[data-skin="arcade"] .mr:active{background:var(--act)}
+html[data-skin="arcade"] .mver{color:var(--mut)}
+html[data-skin="arcade"] .sgdz{border-color:var(--cbad)}
+
+/* ---------- the summary panel ---------- */
+html[data-skin="arcade"] .card.hero{background:var(--panel);border-color:var(--bdhero);border-radius:var(--r1);color:var(--pnk);--ink:var(--pnk);--mut:var(--pnm);position:relative;overflow:hidden;padding:36px 18px 16px;
+ --card:var(--panel);--ln:var(--pnln);--ac:var(--pop);--bg:var(--panel)}
+html[data-skin="arcade"] .card.hero::before{content:"";position:absolute;top:0;inset-inline:0;height:var(--trimh);background:var(--trim);pointer-events:none}
+html[data-skin="arcade"] .hero svg circle[stroke^="url"]{stroke:var(--pop)}
+/* the water inside the ring takes its own colour (the page paints it with the accent at 20-34%, which turns brown on the dark panel) */
+html[data-skin="arcade"] .hero svg .wv{fill:var(--wvc);opacity:.26}
+html[data-skin="arcade"] .hero svg .wv2{fill:var(--wvc);opacity:.15}
+html[data-skin="arcade"] .hero svg .wp{fill:var(--pop2)}
+html[data-skin="arcade"] .hero svg text{fill:var(--pnk);font-family:var(--num);font-variation-settings:var(--nvs)}
+html[data-skin="arcade"] .hero svg text+text{fill:#fff;font-family:var(--disp);font-variation-settings:var(--dvs)}
+html[data-skin="arcade"] .hero .mut{color:var(--pnm);font:600 13px/1.4 'IBM Plex Sans Arabic',sans-serif}
+/* the digits of a counter are clipped to their own box (the roll animation needs that), so a text-shadow would end in a hard edge; the big number is lit with a filter on the whole counter instead */
+html[data-skin="arcade"] .hero .big{font:700 66px/1 var(--num);font-variation-settings:var(--nvs);letter-spacing:0;color:var(--pnbig);text-shadow:none;filter:var(--glowf)}
+html[data-skin="arcade"] .hero .big small{font:700 20px var(--disp);font-variation-settings:var(--dvs);color:var(--pnm);text-shadow:none}
+html[data-skin="arcade"] .hero .row2{border-top:2px dashed var(--pnln);padding-top:14px}
+html[data-skin="arcade"] .hero .row2 b{font:700 28px var(--num);font-variation-settings:var(--nvs);color:var(--pnk);text-shadow:var(--glow2)}
+html[data-skin="arcade"] .hero .neg{color:var(--pnbad)}
+
+/* the three small figures under it */
+html[data-skin="arcade"] .tiles{gap:10px;margin-bottom:18px}
+html[data-skin="arcade"] .tl{background:var(--card);border:var(--bw2) solid var(--bd);border-radius:var(--r3);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2);padding:10px 6px}
+html[data-skin="arcade"] .tl.d{background:var(--tld);color:var(--tldink);border-color:var(--bd)}
+html[data-skin="arcade"] .tl small{font:600 12.5px/1.3 'IBM Plex Sans Arabic',sans-serif;color:var(--cmut)}
+html[data-skin="arcade"] .tl b{font:700 28px/1.1 var(--num);font-variation-settings:var(--nvs);color:var(--cink);text-shadow:var(--glow2)}
+html[data-skin="arcade"] .tl.d small{color:var(--tldink)}
+html[data-skin="arcade"] .tl.d b{color:var(--tldink);text-shadow:none}
+html[data-skin="arcade"] .sg i{color:var(--cink)}
+html[data-skin="arcade"] .sg{background:var(--okb);border:var(--bw2) solid var(--bd);border-radius:var(--r3);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2);font:600 14px/1.5 'IBM Plex Sans Arabic',sans-serif;padding:10px 14px;color:var(--cink)}
+
+/* ---------- the groups of the month: header, rows and cap drawn as ONE card ---------- */
+html[data-skin="arcade"] #app .gh{margin:22px 0 0;padding:14px 16px 12px;background:var(--card);border:var(--bw) solid var(--bd);border-bottom:0;border-radius:var(--r2) var(--r2) 0 0;box-shadow:var(--so) var(--so) 0 var(--sh),var(--glbox);font:700 22px/1.2 var(--disp);font-variation-settings:var(--dvs);text-align:start}
+html[data-skin="arcade"] #app .gh .ico{width:46px;height:46px;margin-inline-end:12px;border:var(--bw2) solid var(--bd);background:var(--blob);border-radius:var(--rmi);flex:none}
+html[data-skin="arcade"] #app .gh .ico .ic{width:24px;height:24px}
+html[data-skin="arcade"] #app .gn{font:700 17px var(--num);font-variation-settings:var(--nvs)}
+html[data-skin="arcade"] #app .gn b{font:700 26px var(--num);font-variation-settings:var(--nvs);color:var(--cink);text-shadow:var(--glow2)}
+html[data-skin="arcade"] #app .gn .mut{font:600 13px 'IBM Plex Sans Arabic',sans-serif}
+html[data-skin="arcade"] #app .gh .gcv{border-color:var(--cink);border-width:3px;width:9px;height:9px}
+html[data-skin="arcade"] #app .gh .gc{color:var(--cink)}
+html[data-skin="arcade"] .gta{font:700 18px/1.2 var(--disp);font-variation-settings:var(--dvs);color:var(--ink)}
+@media (max-width:380px){html[data-skin="arcade"] #app .gh{font-size:19px}html[data-skin="arcade"] #app .gh .ico{width:40px;height:40px;margin-inline-end:9px}html[data-skin="arcade"] #app .gh .ico .ic{width:21px;height:21px}}
+html[data-skin="arcade"] #app .gh.fold{border-bottom:var(--bw) solid var(--bd);margin-bottom:6px}
+/* the progress track of a group and of a goal: blocks, not a smooth bar, and it fills in steps */
+html[data-skin="arcade"] #app .gp{height:16px;margin-top:12px;border:var(--bw2) solid var(--bd);border-radius:var(--rbar);background:var(--trk);overflow:hidden;position:relative}
+html[data-skin="arcade"] #app .gp i{border-radius:0;background:var(--fill);transition-timing-function:steps(12,end)}
+html[data-skin="arcade"] #app .gp i[data-w="100"]{background:var(--fill100)}
+html[data-skin="arcade"] #app .gp::after,html[data-skin="arcade"] .bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,var(--trk) 8px 10px);pointer-events:none}
+html[data-skin="arcade"] #app .it{margin:0;padding:12px 16px;gap:13px;border:0;border-top:2px dashed var(--ln);border-inline:var(--bw) solid var(--bd);border-radius:0;background:var(--card);box-shadow:var(--so) 0 0 var(--sh),var(--glmid)}
+html[data-skin="arcade"] #app .it.p{background:var(--card)}
+html[data-skin="arcade"] #app .it.w{background:var(--pend);--ink:var(--pendink);--mut:var(--pendmut);color:var(--pendink)}
+html[data-skin="arcade"] #app .it.kid{padding-inline-start:30px;border-inline-start:var(--bw) solid var(--bd);box-shadow:var(--so) 0 0 var(--sh),inset 6px 0 0 var(--pop),var(--glmid)}
+html[data-skin="arcade"] #app .it.sel{background-image:linear-gradient(var(--selw),var(--selw))}
+html[data-skin="arcade"] #app .ge{height:16px;margin:0 0 8px;background:var(--card);border:var(--bw) solid var(--bd);border-top:0;border-radius:0 0 var(--r2) var(--r2);box-shadow:var(--so) var(--so) 0 var(--sh),var(--glbox)}
+html[data-skin="arcade"] .wkc2{background:var(--card);border:0;border-top:2px dashed var(--ln);border-inline:var(--bw) solid var(--bd);box-shadow:var(--so) 0 0 var(--sh),var(--glmid);padding:14px 16px 12px}
+html[data-skin="arcade"] .wki{background:var(--blob);border:var(--bw2) solid var(--bd);border-radius:var(--rmi);box-shadow:none}
+html[data-skin="arcade"] .wkx{border:var(--bw2) solid var(--bd);background:var(--card);color:var(--cink)}
+html[data-skin="arcade"] .wk{border:var(--bw2) solid var(--bd);background:var(--fld);color:var(--cink);border-radius:var(--r5)}
+html[data-skin="arcade"] .wk small,html[data-skin="arcade"] .wkh{color:var(--cmut)}
+html[data-skin="arcade"] .wk.td{border-color:var(--bd);box-shadow:3px 3px 0 var(--pop)}
+html[data-skin="arcade"] .wk.p{background:var(--paid);border-color:var(--bd);color:var(--paidink)!important}
+html[data-skin="arcade"] .wk.p small{color:var(--paidink)!important}
+html[data-skin="arcade"] .wk.lp{border-style:dashed;border-color:var(--hair2);background:transparent}
+html[data-skin="arcade"] #app .it .ck{width:30px;height:30px;border:var(--bw2) solid var(--bd);border-radius:var(--rck);background:var(--fld);color:var(--paidink)}
+html[data-skin="arcade"] #app .it.p .ck{background:var(--paid);border-color:var(--bd);color:var(--paidink)}
+html[data-skin="arcade"] #app .it.w .ck{box-shadow:0 0 0 4px var(--selw)}
+html[data-skin="arcade"] #app .nm b{font:600 17px/1.3 'IBM Plex Sans Arabic',sans-serif}
+html[data-skin="arcade"] #app .it.p .nm>b{color:var(--cink)}
+html[data-skin="arcade"] #app .nm .mut{font:400 12.5px/1.6 'IBM Plex Sans Arabic',sans-serif}
+html[data-skin="arcade"] #app .am{font:700 25px/1.1 var(--num);font-variation-settings:var(--nvs);letter-spacing:0;color:var(--cink);text-shadow:var(--glow2)}
+html[data-skin="arcade"] #app .it.p .am{color:var(--cok)}
+html[data-skin="arcade"] #app .am.wd{color:var(--cbad)}
+html[data-skin="arcade"] .tag{font:600 11.5px/1.3 'IBM Plex Sans Arabic',sans-serif;border:2px solid var(--bd);border-radius:var(--rtag);padding:2px 9px;background:var(--chip);color:var(--chipink)}
+html[data-skin="arcade"] .tag.t0{background:var(--chip);color:var(--chipink)}
+html[data-skin="arcade"] .tag.t1{background:var(--chip1);color:var(--chipink)}
+html[data-skin="arcade"] .neg{color:var(--cbad)}
+
+/* ---------- buttons and fields ---------- */
+html[data-skin="arcade"] .bt{font:700 20px/1.1 var(--disp);font-variation-settings:var(--dvs);color:var(--popink);background:var(--pop);border:var(--bw2) solid var(--bd);border-radius:var(--rbt);min-height:46px;padding:10px 18px;box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2);text-shadow:none}
+html[data-skin="arcade"] .bt:not(.g):not(.d){background:var(--pop)!important;color:var(--popink)!important}
+html[data-skin="arcade"] .bt.g{background:var(--card);color:var(--cink);border:var(--bw2) solid var(--bd)}
+html[data-skin="arcade"] .bt.d{background:var(--dbg);color:var(--dink);border:var(--bw2) solid var(--dink)}
+html[data-skin="arcade"] .bt:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--sh)}
+html[data-skin="arcade"] input,html[data-skin="arcade"] select,html[data-skin="arcade"] textarea{border:var(--bw2) solid var(--bd);border-radius:var(--rfld);background:var(--fld);color:var(--cink);min-height:48px}
+html[data-skin="arcade"] input:focus,html[data-skin="arcade"] select:focus,html[data-skin="arcade"] textarea:focus{border-color:var(--bd);box-shadow:3px 3px 0 var(--pop)}
+html[data-skin="arcade"] input::placeholder{color:var(--ph)}
+
+/* ---------- sheets ---------- */
+html[data-skin="arcade"] .sh{background:var(--veil);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-skin="arcade"] .sh>div{background:var(--card);border:var(--bw) solid var(--bd);border-bottom:0;border-radius:var(--r1) var(--r1) 0 0;box-shadow:0 calc(var(--so) * -1) 0 var(--sh),var(--glbox);padding-top:32px}
+html[data-skin="arcade"] .sh>div::before{background:var(--cink);opacity:.4;width:48px;height:6px;border-radius:0}
+html[data-skin="arcade"] .sh>div h3{font:700 25px/1.2 var(--disp);font-variation-settings:var(--dvs)}
+
+/* ---------- the + button ---------- */
+/* the page has its own night rule for this button (a gold ring and a soft shadow) that is more specific than a look rule, hence !important */
+html[data-skin="arcade"] .fab{background:var(--pop)!important;color:var(--popink)!important;border:var(--bw) solid var(--bd);border-radius:var(--rfab);box-shadow:var(--so) var(--so) 0 var(--sh),var(--glbox2)!important;width:60px;height:60px;font:700 40px/1 var(--num);font-variation-settings:var(--nvs)}
+
+/* ---------- the bottom bar: a dark deck, icons only, the open tab is a lit block with its name ---------- */
+@media (max-width:839px) and (min-height:521px),(max-width:559px){
+ html[data-skin="arcade"] nav{inset-inline:0;margin-inline:auto;width:min(var(--cw,680px),calc(100% - 28px));bottom:calc(14px + env(safe-area-inset-bottom,0px));height:68px;padding:0 8px;display:flex;align-items:center;justify-content:space-between;gap:3px;
+  border:var(--bw) solid var(--navbd);border-radius:var(--rnav);background:var(--navbg);box-shadow:var(--so) var(--so) 0 var(--sh),var(--glnav);-webkit-backdrop-filter:none;backdrop-filter:none}
+ html[data-skin="arcade"] nav button{flex:1 1 0;min-width:40px;height:56px;min-height:56px;border-radius:var(--rnavb);padding:0 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--navink);background:none;transition:background-color .25s,color .25s}
+ html[data-skin="arcade"] nav button .ic,html[data-skin="arcade"] nav button svg{width:24px;height:24px;flex:none}
+ html[data-skin="arcade"] nav button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ html[data-skin="arcade"] nav button.on{flex:0 0 auto;padding:0 15px 0 17px;background:var(--pop)!important;color:var(--popink)!important;box-shadow:var(--glon)}
+ html[data-skin="arcade"] nav button.on span{position:static;width:auto;height:auto;clip:auto;overflow:visible;font:700 19px/1 var(--disp);font-variation-settings:var(--dvs)}
+ html[data-skin="arcade"] nav .ind{display:none}
+ html[data-skin="arcade"] .fab{bottom:calc(98px + env(safe-area-inset-bottom,0px))}
+}
+
+/* ---------- bars, switches, the calendar, toasts ---------- */
+html[data-skin="arcade"] .bar{height:16px;border:var(--bw2) solid var(--bd);border-radius:var(--rbar);background:var(--trk);position:relative;overflow:hidden}
+html[data-skin="arcade"] .bar i{border-radius:0;background:var(--fill);transition-timing-function:steps(12,end)}
+html[data-skin="arcade"] .ink{width:58px;height:34px;border:var(--bw2) solid var(--bd);border-radius:var(--rsw);background:var(--trk);box-sizing:border-box}
+html[data-skin="arcade"] .ink-fill{background:var(--paid)}
+html[data-skin="arcade"] .ink-knob{top:2px;left:2px;width:24px;height:24px;box-sizing:border-box;border:var(--bw2) solid var(--bd);border-radius:var(--rsw);background:var(--card);box-shadow:none}
+html[data-skin="arcade"] .ink-knob::after{background:var(--pop);inset:4px;border-radius:0}
+html[data-skin="arcade"] .ink[aria-checked=true] .ink-knob{translate:24px 0}
+html[data-skin="arcade"] .bloom::after{background:var(--card);box-shadow:0 0 0 2.5px var(--bd)}
+html[data-skin="arcade"] .bloom[aria-checked=true]::after{background:var(--pop)}
+html[data-skin="arcade"] .evn{background:var(--blob);border:var(--bw2) solid var(--bd);color:var(--cink);border-radius:var(--r4);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2)}
+html[data-skin="arcade"] .card.empty .eic{border-radius:var(--r3);background:var(--blob);border:var(--bw2) solid var(--bd);box-shadow:var(--glmid);color:var(--cac)}
+/* the heritage band at the foot of every tab is replaced by the stripes of the header (console) or the neon lines of the marquee (arcade) */
+html[data-skin="arcade"] #app::after{content:"";display:block;height:var(--fth);margin:22px 0 6px;-webkit-mask:none;mask:none;opacity:1;background:var(--ftbg);box-shadow:var(--ftsh)}
+html[data-skin="arcade"] .evh b{font:700 22px var(--disp);font-variation-settings:var(--dvs)}
+html[data-skin="arcade"] .evd{border:2px solid var(--hair2);border-radius:var(--r5);background:var(--fld);color:var(--cink)}
+html[data-skin="arcade"] .evd b{font:700 19px var(--num);font-variation-settings:var(--nvs)}
+html[data-skin="arcade"] .evd i{color:var(--cmut)}
+html[data-skin="arcade"] .evd.td{border-color:var(--bd);box-shadow:2px 2px 0 var(--pop)}
+html[data-skin="arcade"] .evd.sl{background:var(--pop)!important;color:var(--popink)}
+html[data-skin="arcade"] .evd.sl i{color:var(--popink)}
+html[data-skin="arcade"] .evr{border:var(--bw2) solid var(--bd);border-radius:var(--r3);background:var(--card)}
+html[data-skin="arcade"] .evi{background:var(--blob);border-radius:var(--r5);border:2px solid var(--bd);border-inline-start:5px solid var(--c,var(--bd))}
+html[data-skin="arcade"] .evk{border:var(--bw2) solid var(--bd);color:var(--cink);border-radius:var(--r5)}
+html[data-skin="arcade"] .evk.on{background:var(--pop);color:var(--popink);border-color:var(--bd)}
+html[data-skin="arcade"] .fxm{background:var(--navbg);color:var(--navink);border:var(--bw2) solid var(--navbd);border-radius:var(--r3);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glnav);font:600 14.5px/1.6 'IBM Plex Sans Arabic',sans-serif}
+html[data-skin="arcade"] .pv{background:var(--fld);border:2px dashed var(--hair2);border-radius:var(--r3)}
+html[data-skin="arcade"] .ai-i{background:var(--fld);border-inline-start:4px solid var(--pop);border-radius:var(--r5)}
+
+/* ---------- the character picker (Settings, «المظهر»): the same frames as the rest, no pills ---------- */
+/* the page gives the picker its own round, thin-lined parts (pet.js); the selected chip names its own text colour twice (light and night), hence !important on the colour */
+html[data-skin="arcade"] .pet-pick{border:var(--bw2) solid var(--bd);border-radius:var(--r4);background:var(--card);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2)}
+html[data-skin="arcade"] .pet-pick>summary{color:var(--cink)}
+html[data-skin="arcade"] .pet-pick>summary::after{border-color:var(--cink)}
+html[data-skin="arcade"] .pet-chips button{border:var(--bw2) solid var(--tilebd);border-radius:var(--r5);background:var(--card);color:var(--cink);font-weight:600}
+html[data-skin="arcade"] .pet-chips button[aria-pressed="true"]{background:var(--pop);border-color:var(--bdon);color:var(--popink)!important;box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glon)}
+html[data-skin="arcade"] .pet-tile,html[data-skin="arcade"] .pet-lk{border:var(--bw2) solid var(--tilebd);border-radius:var(--r4);background:var(--card);color:var(--cink)}
+html[data-skin="arcade"] .pet-tile[aria-pressed="true"],html[data-skin="arcade"] .pet-lk[aria-checked="true"]{border-color:var(--bdon);background:var(--okb);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glon)}
+html[data-skin="arcade"] .pet-say,html[data-skin="arcade"] .pet-prev q{border:var(--bw2) solid var(--tilebd);border-radius:var(--r5);background:var(--fld);color:var(--cink)}
+html[data-skin="arcade"] .pet-bars i{border-radius:var(--rbar)}
+html[data-skin="arcade"] .pet-chips button:focus-visible,html[data-skin="arcade"] .pet-tile:focus-visible,html[data-skin="arcade"] .pet-lk:focus-visible,html[data-skin="arcade"] .pet-art:focus-visible,html[data-skin="arcade"] .pet-prev>button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* ---------- lock screen ---------- */
+html[data-skin="arcade"] .lk{background:var(--lkart),var(--hdbg)!important}
+/* skin-arcade.tpl.css (1.21.0): «أركيد». An original design in the spirit of old coin-operated cabinets: every card is a dark screen with a thin neon frame and a soft glow,
+   the numbers are lit dots, the header is the marquee, and a faint scan pattern runs over the screens. Opening the look plays one short «power on» (skin.js puts the class skn-go on the page for two seconds).
+   The cards are dark in both modes (a screen in a bright room); only the page behind them, the sheets' veil and the page text change between day and night.
+   The structure is in skin-pixel.tpl.css, which comes before this file in skin-arcade.css. */
+
+html[data-skin="arcade"]{
+ --bg:#E6E1F5;--card:#150F33;--ink:#1B1240;--mut:#4A3F82;--ac:#6A28B8;--ac2:#34E5F2;--ok:#0A6A48;--okb:#12383A;--bad:#B3141F;--pend:#3A2A12;--ln:rgba(244,239,255,.22);
+ --hair:rgba(244,239,255,.16);--hair2:rgba(244,239,255,.36);--sf2:#1E1547;--sh1:none;--sh2:none;--sh3:none;--glass:#0B0720;--veil:rgba(8,4,24,.72);
+ --cink:#F4EFFF;--cmut:#BBB1EE;--cac:#FF7BB5;--cok:#5BF0A5;--cbad:#FF8470;--cs:dark;
+ --pat:linear-gradient(rgba(90,50,170,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(90,50,170,.09) 1px,transparent 1px);--patsz:24px 24px;
+ --disp:'Handjet','Readex Pro','IBM Plex Sans Arabic',Tahoma,sans-serif;--num:'Handjet','IBM Plex Sans Arabic',Tahoma,sans-serif;--dvs:"ELGR" 1,"ELSH" 2;--nvs:"ELGR" 2,"ELSH" 16;
+ --n1:#FF4FA3;--n2:#34E5F2;--n3:#FFB938;--n4:#59F29D;--gl:rgba(255,79,163,.6);--gli:rgba(255,79,163,.16);--gla:rgba(255,185,56,.85);--glb:rgba(255,185,56,.45);
+ --bd:var(--n1);--bw:2px;--bw2:2px;--sh:transparent;--so:0px;--so2:0px;
+ --r1:18px;--r2:16px;--r3:12px;--r4:10px;--r5:8px;--rmi:10px;--rbt:10px;--rfld:10px;--rbar:6px;--rsw:6px;--rck:8px;--rtag:6px;--rfab:16px;--rnav:18px;--rnavb:12px;--rb:10px;
+ --glbox:0 0 14px var(--gl),inset 0 0 18px var(--gli);--glbox2:0 0 9px var(--gl);--glmid:inset 0 0 18px var(--gli);--glon:0 0 12px var(--gl);--glnav:0 0 14px var(--gl);
+ --glow:0 0 10px var(--gla),0 0 22px var(--glb);--glow2:0 0 7px var(--glb);--pgsh:none;
+ --pop:var(--n2);--popink:#0B0720;--pop2:var(--n3);--bdon:var(--n2);--focus:var(--n3);
+ --wvc:#34E5F2;
+ --tilebd:var(--hair2);
+ --glowf:drop-shadow(0 0 5px var(--gla)) drop-shadow(0 0 16px var(--glb)); --fth:7px;--ftbg:linear-gradient(180deg,var(--n1) 0 2px,transparent 2px 5px,var(--n2) 5px 7px);--ftsh:0 0 10px var(--gl);
+ --hdbg:#0F0A2B;--ttl:#FFE3F1;--ttlsh:0 0 8px var(--n1),0 0 24px var(--n1);--subink:#D9CFFF;--bandh:142px;
+ --hdart:linear-gradient(180deg,transparent 0 calc(100% - 14px),var(--n1) 0 calc(100% - 12px),transparent 0 calc(100% - 8px),var(--n2) 0 calc(100% - 6px),transparent 0 100%),repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0 1px,transparent 1px 22px);
+ --hdbd:var(--n2);--hdbtn:#1A1140;--hdbtnink:#F4EFFF;--hdbsh:0 0 9px var(--gl);
+ --blob:#2A1E5C;--dzbg:#4A1C34;--act:rgba(52,229,242,.14);
+ --panel:#1D1245;--bdhero:var(--n2);--pnk:#F4EFFF;--pnm:#C9BFF5;--pnln:rgba(244,239,255,.28);--pnbig:#FFB938;--pnbad:#FF9A8A;--trimh:3px;
+ --trim:linear-gradient(90deg,var(--n1),var(--n2));
+ --tld:#2A1E5C;--tldink:#F4EFFF;
+ --trk:#0B0720;--fill:linear-gradient(90deg,var(--n2),var(--n4));--fill100:var(--n4);
+ --pendink:#FFE9B8;--pendmut:#E0C98F;--selw:rgba(52,229,242,.2);
+ --fld:#0F0A2B;--paid:#59F29D;--paidink:#06241A;--chip:#2D2166;--chipink:#E9E3FF;--chip1:#5A2046;--dbg:#4A1C34;--dink:#FFB4A6;--ph:#8F85C7;
+ --navbg:#0F0A2B;--navbd:var(--n1);--navink:#D9CFFF;
+ --scan:repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px);
+ --lkart:radial-gradient(rgba(255,79,163,.1) 1.3px,transparent 1.6px) 0 0/22px 22px;
+ color-scheme:light}
+/* the three regions change which neon frames the screens and which one lights the open tab */
+html[data-skin="arcade"][data-id="n"]{--wvc:#FF7BB5;--n1:#FFB938;--n2:#FF4FA3;--gl:rgba(255,185,56,.55);--gli:rgba(255,185,56,.15);--gla:rgba(255,79,163,.85);--glb:rgba(255,79,163,.45);--cac:#FFC76B;--pnbig:#FF9ACB;--act:rgba(255,79,163,.14);--selw:rgba(255,79,163,.22)}
+html[data-skin="arcade"][data-id="j"]{--wvc:#59F29D;--n1:#34E5F2;--n2:#59F29D;--gl:rgba(52,229,242,.55);--gli:rgba(52,229,242,.14);--gla:rgba(89,242,157,.85);--glb:rgba(89,242,157,.45);--cac:#7DEBF4;--pnbig:#8CF7BD;--act:rgba(89,242,157,.14);--selw:rgba(89,242,157,.22)}
+
+html[data-skin="arcade"][data-theme="dark"]{--bg:#0B0720;--ink:#F4EFFF;--mut:#BBB1EE;--ac:#FF7BB5;--ok:#5BF0A5;--bad:#FF8470;--sf2:#1E1547;--veil:rgba(2,1,12,.8);
+ --pat:linear-gradient(rgba(255,79,163,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,79,163,.07) 1px,transparent 1px);--pgsh:0 0 12px var(--gl);--card:#120C2E}
+@media (prefers-color-scheme:dark){
+html[data-skin="arcade"]:not([data-theme="light"]){--bg:#0B0720;--ink:#F4EFFF;--mut:#BBB1EE;--ac:#FF7BB5;--ok:#5BF0A5;--bad:#FF8470;--sf2:#1E1547;--veil:rgba(2,1,12,.8);
+ --pat:linear-gradient(rgba(255,79,163,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,79,163,.07) 1px,transparent 1px);--pgsh:0 0 12px var(--gl);--card:#120C2E}
+}
+
+/* ---------- decoration ---------- */
+/* a faint scan pattern over every screen */
+html[data-skin="arcade"] .card,html[data-skin="arcade"] .tl,html[data-skin="arcade"] .sg,html[data-skin="arcade"] #app .gh,html[data-skin="arcade"] #app .it,html[data-skin="arcade"] #app .ge,html[data-skin="arcade"] .wkc2,html[data-skin="arcade"] .ml,html[data-skin="arcade"] .sh>div,html[data-skin="arcade"] .chip,html[data-skin="arcade"] .seg,html[data-skin="arcade"] .fxm{background-image:var(--scan)}
+html[data-skin="arcade"] .card.hero{background-image:var(--scan),radial-gradient(ellipse at 70% 0,rgba(255,79,163,.22),transparent 62%)}
+html[data-skin="arcade"] .tl.d{background-image:var(--scan),linear-gradient(135deg,rgba(52,229,242,.28),rgba(255,79,163,.2))}
+html[data-skin="arcade"] .chip.on,html[data-skin="arcade"] .seg button[aria-selected="true"],html[data-skin="arcade"] .bt:not(.g):not(.d),html[data-skin="arcade"] nav button.on,html[data-skin="arcade"] .fab{background-image:none}
+/* the marquee: a row of bulbs above the neon lines (the two colours swap every half second, like the lamps around a cabinet's title) and a faint scan pattern */
+html[data-skin="arcade"] .hd::after{display:block;content:"";position:absolute;inset:0 0 auto 0;height:var(--bandh);
+ background:radial-gradient(circle at 9px 4px,var(--n3) 0 2.4px,transparent 3px) 0 calc(var(--bandh) - 38px)/36px 8px repeat-x,radial-gradient(circle at 27px 4px,var(--n1) 0 2.4px,transparent 3px) 0 calc(var(--bandh) - 38px)/36px 8px repeat-x,repeating-linear-gradient(180deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px);
+ pointer-events:none;z-index:1}
+html[data-skin="arcade"] .hd::before{box-shadow:0 6px 22px -8px var(--gl)}
+@media (prefers-reduced-motion:no-preference){
+ /* the bulbs */
+ html[data-skin="arcade"] .hd::after{animation:arcBulbs 1.2s steps(1,end) infinite}
+ /* power on: the screen opens as a bright line and widens, once, when the look is chosen */
+ html.skn-go[data-skin="arcade"] #app{animation:arcOn .6s cubic-bezier(.2,.8,.2,1) both}
+ html.skn-go[data-skin="arcade"] .hd h1 .gd{animation:arcFlick .9s steps(1,end) both}
+}
+@keyframes arcBulbs{0%{background-position:0 calc(var(--bandh) - 38px),0 calc(var(--bandh) - 38px),0 0}50%{background-position:18px calc(var(--bandh) - 38px),18px calc(var(--bandh) - 38px),0 0}}
+@keyframes arcOn{0%{clip-path:inset(49.5% 0 49.5% 0);filter:brightness(2.2)}40%{clip-path:inset(49.5% 0 49.5% 0);filter:brightness(1.6)}100%{clip-path:inset(0);filter:none}}
+@keyframes arcFlick{0%{opacity:.2}12%{opacity:1}22%{opacity:.35}34%{opacity:1}46%{opacity:.6}58%,100%{opacity:1}}

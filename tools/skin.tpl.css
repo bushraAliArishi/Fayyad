@@ -298,6 +298,13 @@ html[data-id="a"] #app::after{height:14px;opacity:.85;-webkit-mask:none;mask:non
 ~~ .fxm{background:var(--inkd);color:var(--paper);border:2.5px solid var(--paper2);border-radius:20px;box-shadow:4px 4px 0 rgba(23,32,68,.35);font:600 14.5px/1.6 'IBM Plex Sans Arabic',sans-serif}
 ~~ .pv{background:var(--paper);border:2px dashed var(--hair2);border-radius:16px}
 ~~ .ai-i{background:var(--paper);border-inline-start:4px solid var(--navy);border-radius:14px}
+/* 1.18.1: the assistant's cream surfaces read navy at night too (they were painted cream with the light text of the navy page: the chips, the inactive tabs,
+   the answers, the lesson tiles, the footer with its note, the pills and the error and switch notes). The selected tab keeps its own purple. */
+~~ .ai-tabs button:not([aria-selected="true"]),~~ .ai-ch button,~~ .ai-a,~~ .ai-t,~~ .ai-o,~~ .ai-kr button,~~ .ai-mv,~~ .ai-pos,~~ .ai-pill,~~ .ai-er,~~ .ai-sw,~~ .ai-f{--ink:var(--cink);--mut:var(--cmut);--bg:var(--paper);--ac:var(--navy);--ac2:var(--gold);--ok:var(--green);--bad:var(--cbad);color:var(--cink);color-scheme:light}
+~~ .ai-tabs button:not([aria-selected="true"]){color:var(--cmut)}
+~~ .ai-pill.on{color:#14603A}
+/* the helper line of a hold-to-confirm button was 85% see-through, which left the red one at 4.4:1 */
+~~ .hold .hl small{opacity:1}
 
 /* ---------- lock screen ---------- */
 ~~ .lk{background:var(--latk) 0 0/32px 32px,linear-gradient(160deg,#172044,#2C3E6B)!important}

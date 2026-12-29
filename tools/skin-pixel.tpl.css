@@ -1,0 +1,218 @@
+/* skin-pixel.tpl.css (1.21.0): the structure the two arcade-era looks share, «كونسول» (skin-console.css) and «أركيد» (skin-arcade.css). GENERATED into those files by
+   tools/skin_art.py: this template comes first, the look's own template (tokens and decoration) after it, so every rule below reads its colours, widths, fonts and shadows
+   from variables that the look sets. Both looks load after look.css and do nothing unless <html data-skin="console"> or "arcade" is set (Settings, «المظهر»).
+   Letters: Handjet (a pixel / dot-matrix face with Arabic and Latin, SIL OFL) for titles and numbers; the text of rows and notes stays in IBM Plex Sans Arabic so money is easy to read.
+   Nothing here changes what the page says or does. */
+
+/* ---------- the page and the surfaces that carry text ---------- */
+~~ body{background-color:var(--bg);background-image:var(--pat);background-size:var(--patsz);font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif}
+~~ h1,~~ h2,~~ h3,~~ .big{font-family:var(--disp);font-variation-settings:var(--dvs);letter-spacing:0}
+/* everything that sits on a card reads with the card's own colours (the page colours stay for the text that sits on the page) */
+~~ .card,~~ .tl,~~ .sg,~~ #app .gh,~~ #app .it,~~ #app .ge,~~ .wkc2,~~ .evr,~~ .swr,~~ .pv,~~ .ai-i,~~ .ml,~~ .sh>div{--ink:var(--cink);--mut:var(--cmut);--bg:var(--card);--ac:var(--cac);--ac2:var(--pop);--ok:var(--cok);--bad:var(--cbad);color:var(--cink);color-scheme:var(--cs)}
+
+/* ---------- the header: a solid panel, the title in pixel letters, square buttons ---------- */
+~~ .hd{background:none;animation:none;border-radius:0;color:var(--ttl);padding-top:calc(14px + env(safe-area-inset-top,0px));padding-bottom:6px;overflow:clip}
+~~ .hd::before{content:"";position:absolute;top:0;bottom:auto;inset-inline:0;width:auto;height:var(--bandh);border-radius:0;filter:none;animation:none;opacity:1;z-index:0;background:var(--hdart),var(--hdbg)}
+/* the page paints two soft blurred blobs on .hd::before and ::after (blur, round, floating); the band above replaces the first one, and the second one is reset here so a look can reuse it for its own small decoration */
+~~ .hd::after{display:none;content:"";position:absolute;top:0;left:auto;right:auto;bottom:auto;inset-inline-end:auto;width:auto;height:auto;border-radius:0;filter:none;animation:none;opacity:1;background:none;transform:none;pointer-events:none;z-index:1}
+/* the views that hide the month chips (the page sets display:none on them) have a short header: it grows to the height of the band, so the stripes (or the neon lines) close the header in every view. A browser without :has() ignores the rule and keeps the plain short header. */
+~~ .hd:has(.chips[style*="none"]){--bandh:124px;min-height:var(--bandh)}
+~~ .kzs{display:none}
+~~ .hd h1{font-size:0;line-height:0;color:var(--ttl);letter-spacing:0;padding:2px 3px 4px 0;overflow:visible}
+~~ .hd h1 .gd{font:700 38px/1.1 var(--disp);font-variation-settings:var(--dvs);color:var(--ttl);text-shadow:var(--ttlsh)}
+~~ .hd #mk,~~ .hd #gear,~~ .hd #eye{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;border:var(--bw2) solid var(--hdbd)!important;border-radius:var(--rb)!important;
+ background:var(--hdbtn)!important;color:var(--hdbtnink)!important;box-shadow:var(--hdbsh);display:grid;place-items:center;padding:0!important}
+~~ .hd #mk .ic,~~ .hd #gear .ic,~~ .hd #eye .ic{width:22px;height:22px}
+~~ .hd #ys{border:var(--bw2) solid var(--hdbd)!important;border-radius:var(--rb)!important;background:var(--hdbtn)!important;color:var(--hdbtnink)!important;font:700 22px/1 var(--num);font-variation-settings:var(--nvs);
+ min-height:42px!important;height:42px;width:auto!important;padding:0 10px!important;box-shadow:var(--hdbsh);text-align:center}
+~~ .hd #sub{color:var(--subink);font:600 13px/1.5 'IBM Plex Sans Arabic',sans-serif;opacity:1;display:block;margin-top:2px}
+
+/* ---------- the months: square tabs on the page below the band ---------- */
+~~ .chips{padding:12px 8px 14px;margin-inline:-8px;margin-top:calc(var(--bandh) - 86px);gap:10px}
+~~ .chip{border:var(--bw2) solid var(--bd);background:var(--card);color:var(--cink);border-radius:var(--r4);min-height:52px;padding:5px 15px;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;font-family:var(--disp);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2)}
+~~ .chip b{font:700 20px/1.15 var(--disp);font-variation-settings:var(--dvs)}
+~~ .chip small{font:600 11px/1.2 'IBM Plex Sans Arabic',sans-serif;opacity:1;color:var(--cmut)}
+~~ .chip.on{background:var(--pop);color:var(--popink);border-color:var(--bdon);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glon)}
+~~ .chip.on small{color:var(--popink)}
+~~ .chip.cur b::after{color:var(--cac)}
+~~ .chip.on.cur b::after{color:var(--popink)}
+~~ .wrap{margin-top:6px}
+
+/* ---------- cards ---------- */
+~~ .card{background:var(--card);border:var(--bw) solid var(--bd);border-radius:var(--r2);box-shadow:var(--so) var(--so) 0 var(--sh),var(--glbox);padding:16px;margin-bottom:18px}
+~~ .card.gl{box-shadow:var(--so) var(--so) 0 var(--pop),var(--glbox)}
+~~ .card h3{font:700 23px/1.2 var(--disp);font-variation-settings:var(--dvs);margin:2px 2px 10px}
+/* the two-way switch, the settings list and the back button */
+~~ .seg{padding:3px;margin:0 0 18px;background:var(--card);border:var(--bw) solid var(--bd);border-radius:var(--r4);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2)}
+~~ .seg button{min-height:38px;color:var(--cink);font:700 19px/1.2 var(--disp);font-variation-settings:var(--dvs);border-radius:var(--r5)}
+~~ .seg button[aria-selected="true"]{background:var(--pop);color:var(--popink);box-shadow:none}
+~~ .seg button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+~~ .sgb{margin:0 0 18px}
+~~ .sgbk{min-height:42px;border:var(--bw2) solid var(--bd);border-radius:var(--r4);background:var(--card);color:var(--cink);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2);font:700 19px/1.2 var(--disp);font-variation-settings:var(--dvs)}
+~~ .sgbk:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+~~ .mgh{margin:22px 6px 8px;font:700 22px/1.3 var(--disp);font-variation-settings:var(--dvs);color:var(--ink);text-shadow:var(--pgsh)}
+~~ .ml{border:var(--bw) solid var(--bd);border-radius:var(--r2);box-shadow:var(--so) var(--so) 0 var(--sh),var(--glbox);animation:none}
+~~ .mr+.mr{border-top:2px dashed var(--ln)}
+~~ .mi{width:46px;height:46px;border:var(--bw2) solid var(--bd);border-radius:var(--rmi);background:var(--blob)}
+~~ .mi svg{width:24px;height:24px}
+~~ .mt b{font:700 20px/1.25 var(--disp);font-variation-settings:var(--dvs)}
+~~ .mt small{font:500 12.5px 'IBM Plex Sans Arabic',sans-serif}
+~~ .mc{border-color:var(--cink);opacity:1;width:10px;height:10px;border-width:3px}
+~~ .mr.dz .mi{background:var(--dzbg);border-color:var(--cbad)}
+~~ .mr:active{background:var(--act)}
+~~ .mver{color:var(--mut)}
+~~ .sgdz{border-color:var(--cbad)}
+
+/* ---------- the summary panel ---------- */
+~~ .card.hero{background:var(--panel);border-color:var(--bdhero);border-radius:var(--r1);color:var(--pnk);--ink:var(--pnk);--mut:var(--pnm);position:relative;overflow:hidden;padding:36px 18px 16px;
+ --card:var(--panel);--ln:var(--pnln);--ac:var(--pop);--bg:var(--panel)}
+~~ .card.hero::before{content:"";position:absolute;top:0;inset-inline:0;height:var(--trimh);background:var(--trim);pointer-events:none}
+~~ .hero svg circle[stroke^="url"]{stroke:var(--pop)}
+/* the water inside the ring takes its own colour (the page paints it with the accent at 20-34%, which turns brown on the dark panel) */
+~~ .hero svg .wv{fill:var(--wvc);opacity:.26}
+~~ .hero svg .wv2{fill:var(--wvc);opacity:.15}
+~~ .hero svg .wp{fill:var(--pop2)}
+~~ .hero svg text{fill:var(--pnk);font-family:var(--num);font-variation-settings:var(--nvs)}
+~~ .hero svg text+text{fill:#fff;font-family:var(--disp);font-variation-settings:var(--dvs)}
+~~ .hero .mut{color:var(--pnm);font:600 13px/1.4 'IBM Plex Sans Arabic',sans-serif}
+/* the digits of a counter are clipped to their own box (the roll animation needs that), so a text-shadow would end in a hard edge; the big number is lit with a filter on the whole counter instead */
+~~ .hero .big{font:700 66px/1 var(--num);font-variation-settings:var(--nvs);letter-spacing:0;color:var(--pnbig);text-shadow:none;filter:var(--glowf)}
+~~ .hero .big small{font:700 20px var(--disp);font-variation-settings:var(--dvs);color:var(--pnm);text-shadow:none}
+~~ .hero .row2{border-top:2px dashed var(--pnln);padding-top:14px}
+~~ .hero .row2 b{font:700 28px var(--num);font-variation-settings:var(--nvs);color:var(--pnk);text-shadow:var(--glow2)}
+~~ .hero .neg{color:var(--pnbad)}
+
+/* the three small figures under it */
+~~ .tiles{gap:10px;margin-bottom:18px}
+~~ .tl{background:var(--card);border:var(--bw2) solid var(--bd);border-radius:var(--r3);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2);padding:10px 6px}
+~~ .tl.d{background:var(--tld);color:var(--tldink);border-color:var(--bd)}
+~~ .tl small{font:600 12.5px/1.3 'IBM Plex Sans Arabic',sans-serif;color:var(--cmut)}
+~~ .tl b{font:700 28px/1.1 var(--num);font-variation-settings:var(--nvs);color:var(--cink);text-shadow:var(--glow2)}
+~~ .tl.d small{color:var(--tldink)}
+~~ .tl.d b{color:var(--tldink);text-shadow:none}
+~~ .sg i{color:var(--cink)}
+~~ .sg{background:var(--okb);border:var(--bw2) solid var(--bd);border-radius:var(--r3);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2);font:600 14px/1.5 'IBM Plex Sans Arabic',sans-serif;padding:10px 14px;color:var(--cink)}
+
+/* ---------- the groups of the month: header, rows and cap drawn as ONE card ---------- */
+~~ #app .gh{margin:22px 0 0;padding:14px 16px 12px;background:var(--card);border:var(--bw) solid var(--bd);border-bottom:0;border-radius:var(--r2) var(--r2) 0 0;box-shadow:var(--so) var(--so) 0 var(--sh),var(--glbox);font:700 22px/1.2 var(--disp);font-variation-settings:var(--dvs);text-align:start}
+~~ #app .gh .ico{width:46px;height:46px;margin-inline-end:12px;border:var(--bw2) solid var(--bd);background:var(--blob);border-radius:var(--rmi);flex:none}
+~~ #app .gh .ico .ic{width:24px;height:24px}
+~~ #app .gn{font:700 17px var(--num);font-variation-settings:var(--nvs)}
+~~ #app .gn b{font:700 26px var(--num);font-variation-settings:var(--nvs);color:var(--cink);text-shadow:var(--glow2)}
+~~ #app .gn .mut{font:600 13px 'IBM Plex Sans Arabic',sans-serif}
+~~ #app .gh .gcv{border-color:var(--cink);border-width:3px;width:9px;height:9px}
+~~ #app .gh .gc{color:var(--cink)}
+~~ .gta{font:700 18px/1.2 var(--disp);font-variation-settings:var(--dvs);color:var(--ink)}
+@media (max-width:380px){~~ #app .gh{font-size:19px}~~ #app .gh .ico{width:40px;height:40px;margin-inline-end:9px}~~ #app .gh .ico .ic{width:21px;height:21px}}
+~~ #app .gh.fold{border-bottom:var(--bw) solid var(--bd);margin-bottom:6px}
+/* the progress track of a group and of a goal: blocks, not a smooth bar, and it fills in steps */
+~~ #app .gp{height:16px;margin-top:12px;border:var(--bw2) solid var(--bd);border-radius:var(--rbar);background:var(--trk);overflow:hidden;position:relative}
+~~ #app .gp i{border-radius:0;background:var(--fill);transition-timing-function:steps(12,end)}
+~~ #app .gp i[data-w="100"]{background:var(--fill100)}
+~~ #app .gp::after,~~ .bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,var(--trk) 8px 10px);pointer-events:none}
+~~ #app .it{margin:0;padding:12px 16px;gap:13px;border:0;border-top:2px dashed var(--ln);border-inline:var(--bw) solid var(--bd);border-radius:0;background:var(--card);box-shadow:var(--so) 0 0 var(--sh),var(--glmid)}
+~~ #app .it.p{background:var(--card)}
+~~ #app .it.w{background:var(--pend);--ink:var(--pendink);--mut:var(--pendmut);color:var(--pendink)}
+~~ #app .it.kid{padding-inline-start:30px;border-inline-start:var(--bw) solid var(--bd);box-shadow:var(--so) 0 0 var(--sh),inset 6px 0 0 var(--pop),var(--glmid)}
+~~ #app .it.sel{background-image:linear-gradient(var(--selw),var(--selw))}
+~~ #app .ge{height:16px;margin:0 0 8px;background:var(--card);border:var(--bw) solid var(--bd);border-top:0;border-radius:0 0 var(--r2) var(--r2);box-shadow:var(--so) var(--so) 0 var(--sh),var(--glbox)}
+~~ .wkc2{background:var(--card);border:0;border-top:2px dashed var(--ln);border-inline:var(--bw) solid var(--bd);box-shadow:var(--so) 0 0 var(--sh),var(--glmid);padding:14px 16px 12px}
+~~ .wki{background:var(--blob);border:var(--bw2) solid var(--bd);border-radius:var(--rmi);box-shadow:none}
+~~ .wkx{border:var(--bw2) solid var(--bd);background:var(--card);color:var(--cink)}
+~~ .wk{border:var(--bw2) solid var(--bd);background:var(--fld);color:var(--cink);border-radius:var(--r5)}
+~~ .wk small,~~ .wkh{color:var(--cmut)}
+~~ .wk.td{border-color:var(--bd);box-shadow:3px 3px 0 var(--pop)}
+~~ .wk.p{background:var(--paid);border-color:var(--bd);color:var(--paidink)!important}
+~~ .wk.p small{color:var(--paidink)!important}
+~~ .wk.lp{border-style:dashed;border-color:var(--hair2);background:transparent}
+~~ #app .it .ck{width:30px;height:30px;border:var(--bw2) solid var(--bd);border-radius:var(--rck);background:var(--fld);color:var(--paidink)}
+~~ #app .it.p .ck{background:var(--paid);border-color:var(--bd);color:var(--paidink)}
+~~ #app .it.w .ck{box-shadow:0 0 0 4px var(--selw)}
+~~ #app .nm b{font:600 17px/1.3 'IBM Plex Sans Arabic',sans-serif}
+~~ #app .it.p .nm>b{color:var(--cink)}
+~~ #app .nm .mut{font:400 12.5px/1.6 'IBM Plex Sans Arabic',sans-serif}
+~~ #app .am{font:700 25px/1.1 var(--num);font-variation-settings:var(--nvs);letter-spacing:0;color:var(--cink);text-shadow:var(--glow2)}
+~~ #app .it.p .am{color:var(--cok)}
+~~ #app .am.wd{color:var(--cbad)}
+~~ .tag{font:600 11.5px/1.3 'IBM Plex Sans Arabic',sans-serif;border:2px solid var(--bd);border-radius:var(--rtag);padding:2px 9px;background:var(--chip);color:var(--chipink)}
+~~ .tag.t0{background:var(--chip);color:var(--chipink)}
+~~ .tag.t1{background:var(--chip1);color:var(--chipink)}
+~~ .neg{color:var(--cbad)}
+
+/* ---------- buttons and fields ---------- */
+~~ .bt{font:700 20px/1.1 var(--disp);font-variation-settings:var(--dvs);color:var(--popink);background:var(--pop);border:var(--bw2) solid var(--bd);border-radius:var(--rbt);min-height:46px;padding:10px 18px;box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2);text-shadow:none}
+~~ .bt:not(.g):not(.d){background:var(--pop)!important;color:var(--popink)!important}
+~~ .bt.g{background:var(--card);color:var(--cink);border:var(--bw2) solid var(--bd)}
+~~ .bt.d{background:var(--dbg);color:var(--dink);border:var(--bw2) solid var(--dink)}
+~~ .bt:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--sh)}
+~~ input,~~ select,~~ textarea{border:var(--bw2) solid var(--bd);border-radius:var(--rfld);background:var(--fld);color:var(--cink);min-height:48px}
+~~ input:focus,~~ select:focus,~~ textarea:focus{border-color:var(--bd);box-shadow:3px 3px 0 var(--pop)}
+~~ input::placeholder{color:var(--ph)}
+
+/* ---------- sheets ---------- */
+~~ .sh{background:var(--veil);-webkit-backdrop-filter:none;backdrop-filter:none}
+~~ .sh>div{background:var(--card);border:var(--bw) solid var(--bd);border-bottom:0;border-radius:var(--r1) var(--r1) 0 0;box-shadow:0 calc(var(--so) * -1) 0 var(--sh),var(--glbox);padding-top:32px}
+~~ .sh>div::before{background:var(--cink);opacity:.4;width:48px;height:6px;border-radius:0}
+~~ .sh>div h3{font:700 25px/1.2 var(--disp);font-variation-settings:var(--dvs)}
+
+/* ---------- the + button ---------- */
+/* the page has its own night rule for this button (a gold ring and a soft shadow) that is more specific than a look rule, hence !important */
+~~ .fab{background:var(--pop)!important;color:var(--popink)!important;border:var(--bw) solid var(--bd);border-radius:var(--rfab);box-shadow:var(--so) var(--so) 0 var(--sh),var(--glbox2)!important;width:60px;height:60px;font:700 40px/1 var(--num);font-variation-settings:var(--nvs)}
+
+/* ---------- the bottom bar: a dark deck, icons only, the open tab is a lit block with its name ---------- */
+@media (max-width:839px) and (min-height:521px),(max-width:559px){
+ ~~ nav{inset-inline:0;margin-inline:auto;width:min(var(--cw,680px),calc(100% - 28px));bottom:calc(14px + env(safe-area-inset-bottom,0px));height:68px;padding:0 8px;display:flex;align-items:center;justify-content:space-between;gap:3px;
+  border:var(--bw) solid var(--navbd);border-radius:var(--rnav);background:var(--navbg);box-shadow:var(--so) var(--so) 0 var(--sh),var(--glnav);-webkit-backdrop-filter:none;backdrop-filter:none}
+ ~~ nav button{flex:1 1 0;min-width:40px;height:56px;min-height:56px;border-radius:var(--rnavb);padding:0 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--navink);background:none;transition:background-color .25s,color .25s}
+ ~~ nav button .ic,~~ nav button svg{width:24px;height:24px;flex:none}
+ ~~ nav button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ ~~ nav button.on{flex:0 0 auto;padding:0 15px 0 17px;background:var(--pop)!important;color:var(--popink)!important;box-shadow:var(--glon)}
+ ~~ nav button.on span{position:static;width:auto;height:auto;clip:auto;overflow:visible;font:700 19px/1 var(--disp);font-variation-settings:var(--dvs)}
+ ~~ nav .ind{display:none}
+ ~~ .fab{bottom:calc(98px + env(safe-area-inset-bottom,0px))}
+}
+
+/* ---------- bars, switches, the calendar, toasts ---------- */
+~~ .bar{height:16px;border:var(--bw2) solid var(--bd);border-radius:var(--rbar);background:var(--trk);position:relative;overflow:hidden}
+~~ .bar i{border-radius:0;background:var(--fill);transition-timing-function:steps(12,end)}
+~~ .ink{width:58px;height:34px;border:var(--bw2) solid var(--bd);border-radius:var(--rsw);background:var(--trk);box-sizing:border-box}
+~~ .ink-fill{background:var(--paid)}
+~~ .ink-knob{top:2px;left:2px;width:24px;height:24px;box-sizing:border-box;border:var(--bw2) solid var(--bd);border-radius:var(--rsw);background:var(--card);box-shadow:none}
+~~ .ink-knob::after{background:var(--pop);inset:4px;border-radius:0}
+~~ .ink[aria-checked=true] .ink-knob{translate:24px 0}
+~~ .bloom::after{background:var(--card);box-shadow:0 0 0 2.5px var(--bd)}
+~~ .bloom[aria-checked=true]::after{background:var(--pop)}
+~~ .evn{background:var(--blob);border:var(--bw2) solid var(--bd);color:var(--cink);border-radius:var(--r4);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2)}
+~~ .card.empty .eic{border-radius:var(--r3);background:var(--blob);border:var(--bw2) solid var(--bd);box-shadow:var(--glmid);color:var(--cac)}
+/* the heritage band at the foot of every tab is replaced by the stripes of the header (console) or the neon lines of the marquee (arcade) */
+~~ #app::after{content:"";display:block;height:var(--fth);margin:22px 0 6px;-webkit-mask:none;mask:none;opacity:1;background:var(--ftbg);box-shadow:var(--ftsh)}
+~~ .evh b{font:700 22px var(--disp);font-variation-settings:var(--dvs)}
+~~ .evd{border:2px solid var(--hair2);border-radius:var(--r5);background:var(--fld);color:var(--cink)}
+~~ .evd b{font:700 19px var(--num);font-variation-settings:var(--nvs)}
+~~ .evd i{color:var(--cmut)}
+~~ .evd.td{border-color:var(--bd);box-shadow:2px 2px 0 var(--pop)}
+~~ .evd.sl{background:var(--pop)!important;color:var(--popink)}
+~~ .evd.sl i{color:var(--popink)}
+~~ .evr{border:var(--bw2) solid var(--bd);border-radius:var(--r3);background:var(--card)}
+~~ .evi{background:var(--blob);border-radius:var(--r5);border:2px solid var(--bd);border-inline-start:5px solid var(--c,var(--bd))}
+~~ .evk{border:var(--bw2) solid var(--bd);color:var(--cink);border-radius:var(--r5)}
+~~ .evk.on{background:var(--pop);color:var(--popink);border-color:var(--bd)}
+~~ .fxm{background:var(--navbg);color:var(--navink);border:var(--bw2) solid var(--navbd);border-radius:var(--r3);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glnav);font:600 14.5px/1.6 'IBM Plex Sans Arabic',sans-serif}
+~~ .pv{background:var(--fld);border:2px dashed var(--hair2);border-radius:var(--r3)}
+~~ .ai-i{background:var(--fld);border-inline-start:4px solid var(--pop);border-radius:var(--r5)}
+
+/* ---------- the character picker (Settings, «المظهر»): the same frames as the rest, no pills ---------- */
+/* the page gives the picker its own round, thin-lined parts (pet.js); the selected chip names its own text colour twice (light and night), hence !important on the colour */
+~~ .pet-pick{border:var(--bw2) solid var(--bd);border-radius:var(--r4);background:var(--card);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glbox2)}
+~~ .pet-pick>summary{color:var(--cink)}
+~~ .pet-pick>summary::after{border-color:var(--cink)}
+~~ .pet-chips button{border:var(--bw2) solid var(--tilebd);border-radius:var(--r5);background:var(--card);color:var(--cink);font-weight:600}
+~~ .pet-chips button[aria-pressed="true"]{background:var(--pop);border-color:var(--bdon);color:var(--popink)!important;box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glon)}
+~~ .pet-tile,~~ .pet-lk{border:var(--bw2) solid var(--tilebd);border-radius:var(--r4);background:var(--card);color:var(--cink)}
+~~ .pet-tile[aria-pressed="true"],~~ .pet-lk[aria-checked="true"]{border-color:var(--bdon);background:var(--okb);box-shadow:var(--so2) var(--so2) 0 var(--sh),var(--glon)}
+~~ .pet-say,~~ .pet-prev q{border:var(--bw2) solid var(--tilebd);border-radius:var(--r5);background:var(--fld);color:var(--cink)}
+~~ .pet-bars i{border-radius:var(--rbar)}
+~~ .pet-chips button:focus-visible,~~ .pet-tile:focus-visible,~~ .pet-lk:focus-visible,~~ .pet-art:focus-visible,~~ .pet-prev>button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* ---------- lock screen ---------- */
+~~ .lk{background:var(--lkart),var(--hdbg)!important}
