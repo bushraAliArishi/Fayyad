@@ -274,6 +274,8 @@ function smsAutoOk(e) {
   var t = e.t === undefined ? 'new' : e.t, kd = e.p.kind, r = e.r;
   if (typeof t !== 'string' || !Object.prototype.hasOwnProperty.call(SMS_ALOG_T, t)) return false;
   if (SMS_ALOG_T[t] ? kd !== SMS_ALOG_T[t] : (kd !== 'out' && kd !== 'in' && kd !== 'own')) return false;
+  /* 1.17.1: a message read as one of her other accounts is 'own' and keeps what it was (undo needs it); the mark on any other message is damaged data */
+  if (e.p.mine !== undefined && !(kd === 'own' && smsMineOk(e.p.mine))) return false;
   /* 1.16.3: 'fold' = lines made from bank messages were put into the open item with their name (r.cells = [the item], r.lines = the lines taken out, in their places, r.setl = the mark) */
   if (t === 'fold') return !!r && typeof r === 'object' && Array.isArray(r.cells) && r.cells.length === 1 && smsCellOk(r.cells[0]) && Array.isArray(r.lines) && r.lines.length >= 1 && r.lines.length <= SMS_FOLD_MAX &&
     r.lines.every(smsFoldLineOk) && (r.setl === undefined || smsSetlRefOk(r.setl));
@@ -399,6 +401,90 @@ function smsLinkPlan(L, p, env) {
 }
 /* a move between her own accounts needs no link: it is always ignored */
 function smsOwnPlan() { return { t: 'skip', ok: true, why: '', own: true }; }
+
+/* ============================== 1.17.1: her other accounts («حساباتي الثانية») ==============================
+   A transfer from one of her accounts to another of hers (at another bank) reads as money out in one message and as money in, or as spending again, in the next.
+   She lists her own accounts: a name as the messages write it, or the last digits of an account (4 or more). A transfer or a deposit whose OTHER side is one of them
+   (the account or the name after «إلى» / «to» for money out, after «من» / «from» for money in) is handled like a move between her own accounts: ignored by itself,
+   written to the list she can undo from (undo puts it back as the plain transfer it was).
+   Only the other side counts: the digits of the account a message is about (they are in every message of it) never match, so her main account can never hide her salary,
+   and a message with no "other side" in it is never touched. */
+var SMS_MINE_MAX = 20;
+/* one entry as she typed it -> { ok: true, t: 'd' (digits) | 'w' (words), d / w: what is looked for, e: the entry cleaned } or { ok: false, why: 'empty' | 'short' | 'long' | 'one' } */
+function smsMineParse(raw) {
+  var t, dg, w, ws;
+  if (typeof raw !== 'string') return { ok: false, why: 'empty' };
+  t = smsNorm(raw).replace(/\s+/g, ' ').trim();
+  if (!t) return { ok: false, why: 'empty' };
+  if (t.length > 40) return { ok: false, why: 'long' };
+  dg = t.replace(/[\s*•·\-_.]/g, '');
+  if (/^[0-9]+$/.test(dg)) {
+    if (dg.length < 4) return { ok: false, why: 'short' };
+    if (dg.length > 24) return { ok: false, why: 'long' };
+    return { ok: true, t: 'd', d: dg, e: t };
+  }
+  w = smsWn(t); ws = w ? w.split(' ') : [];
+  if (!ws.length) return { ok: false, why: 'empty' };
+  /* one word alone could be a shop or somebody with the same first name; only an IBAN (two letters, two digits, then 11 to 30 letters or digits) may stand alone */
+  if (ws.length < 2 && !/^[a-z]{2}[0-9]{2}[a-z0-9]{11,30}$/.test(w)) return { ok: false, why: 'one' };
+  if (ws.some(function (x) { return x.length < 2; })) return { ok: false, why: 'short' };
+  return { ok: true, t: 'w', w: w, e: t };
+}
+/* what makes two entries the same: the same digits, or the same words in any order (the match does not care about the order either) */
+function smsMineKey(p) { return p.t === 'd' ? 'd:' + p.d : 'w:' + p.w.split(' ').sort().join(' '); }
+/* the list as it is kept: well-formed entries only, none twice, the newest SMS_MINE_MAX */
+function smsMineClean(a) {
+  var out = [], seen = {};
+  if (!Array.isArray(a)) return out;
+  a.forEach(function (x) {
+    if (typeof x !== 'string') return;
+    var p = smsMineParse(x), k;
+    if (!p.ok) return;
+    k = smsMineKey(p);
+    if (seen[k]) return;
+    seen[k] = 1; out.push(p.e);
+  });
+  return out.slice(-SMS_MINE_MAX);
+}
+/* where the other side ends when a bank writes the whole message on one line: the next part of the message starts (the amount, her own account, a date, a card, another «إلى / من») */
+var SMS_MINE_CUT = /\s+(?:by|on|using|via|with|date|card|ending|at|to|from|in|your|amount|balance|remaining|available|sar|sr|في|بـ|بواسطة|بتاريخ|بطاقة|بالبطاقة|ببطاقة|باستخدام|إلى|الى|لحساب|لحسابك|حسابك|بمبلغ|مبلغ|الرصيد|رصيد|ريال)(?=[\s:]|$)|\s+\d{1,4}[\/\-]\d{1,2}[\/\-]\d{1,4}/i;
+/* the part of a message that says who or what is on the OTHER side of its transfer: what follows «إلى / الى / لـ / to / المستفيد» (money out) or «من / from / المرسل» (money in), up to the end of that line or the next part of the message */
+function smsMineSide(raw, isOut) {
+  var L = 'a-z\\u0621-\\u064a', re = new RegExp('(?:^|[^' + L + '])(?:' + (isOut ? 'الى|إلى|لـ|لحساب|المستفيد|المستلم|to|beneficiary|recipient|payee' : 'من|from|المرسل|sender') + ')(?![' + L + '])\\s*[:：]?\\s*([^\\n]*)', 'gim'), m, out = [], c;
+  raw = smsNorm(raw);
+  while ((m = re.exec(raw))) {
+    c = SMS_MINE_CUT.exec(m[1]);
+    out.push(c ? m[1].slice(0, c.index) : m[1]);
+    if (m.index === re.lastIndex) re.lastIndex++;
+  }
+  return out.join('\n').trim();
+}
+/* the digits stand alone in the text (not inside a longer number) */
+function smsMineDigits(d, text) { return new RegExp('(?:^|[^0-9])' + d + '(?![0-9])').test(String(text || '')); }
+/* every word of the entry is a whole word of the text, in any order */
+function smsMineWords(w, text) {
+  var h = ' ' + smsWn(text) + ' ';
+  return w.split(' ').every(function (x) { return h.indexOf(' ' + x + ' ') >= 0; });
+}
+/* the entry of her list that this message names on the other side of its transfer, or '' (only a transfer out or a deposit in can be one) */
+function smsMineHit(list, p) {
+  if (!Array.isArray(list) || !list.length || !p || typeof p.raw !== 'string' || !p.raw) return '';
+  var isOut = p.kind === 'out' && p.sub === 'transfer', isIn = p.kind === 'in' && p.sub === 'deposit', side, i, e;
+  if (!isOut && !isIn) return '';
+  side = smsMineSide(p.raw, isOut);
+  if (!side) return '';
+  for (i = 0; i < list.length; i++) {
+    e = smsMineParse(list[i]);
+    if (!e.ok) continue;
+    if (e.t === 'd' ? smsMineDigits(e.d, side) : smsMineWords(e.w, side)) return list[i];
+  }
+  return '';
+}
+/* what a message was before it was read as her own account: only these two pairs are ever tagged (a transfer out, a deposit in); anything else saved there is damaged data */
+function smsMineOk(m) { return Array.isArray(m) && m.length === 2 && ((m[0] === 'out' && m[1] === 'transfer') || (m[0] === 'in' && m[1] === 'deposit')); }
+/* read as her own account: it is a move between her own accounts from now on, and remembers what it was (undo gives that back) */
+function smsMineTag(p) { p.mine = [p.kind, p.sub]; p.kind = 'own'; p.sub = 'own'; }
+function smsMineUntag(p) { if (smsMineOk(p.mine)) { p.kind = p.mine[0]; p.sub = p.mine[1]; } delete p.mine; }
 /* the reason a message is not handled by itself, or '' when it may be: the switch, the message, and the plan of its link */
 function smsLinkAutoWhy(p, plan, ctx) {
   if (!ctx || !ctx.on) return 'off';
@@ -686,7 +772,7 @@ function smsParentOf(d, items, b, id) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { smsParse: smsParse, smsWn: smsWn, smsWordIn: smsWordIn, smsBillWord: smsBillWord, smsSenderGroup: smsSenderGroup, smsLinkOk: smsLinkOk, smsLinkHit: smsLinkHit, smsLinkFor: smsLinkFor, smsLinkPlan: smsLinkPlan, smsOwnPlan: smsOwnPlan, smsLinkAutoWhy: smsLinkAutoWhy, smsLinkOpts: smsLinkOpts, smsDebtorFor: smsDebtorFor, smsWho: smsWho, smsSameWho: smsSameWho, smsPickSum: smsPickSum, smsMultiCheck: smsMultiCheck, smsInstWord: smsInstWord, smsRowWord: smsRowWord, smsCountOf: smsCountOf, smsMultiPick: smsMultiPick, smsPaidMatches: smsPaidMatches, smsKidsIn: smsKidsIn, smsItemSum: smsItemSum, smsKidsMode: smsKidsMode, smsPaidAmts: smsPaidAmts, SMS_KID_MAX: SMS_KID_MAX, smsSrcKey: smsSrcKey, SMS_LINK_MAX: SMS_LINK_MAX, smsSplit: smsSplit, smsKey: smsKey, smsDate: smsDate, smsNorm: smsNorm, smsGroupGuess: smsGroupGuess, smsHash: smsHash, smsAutoWhy: smsAutoWhy, smsAutoOk: smsAutoOk, smsOpsWord: smsOpsWord, SMS_AUTO_MAX: SMS_AUTO_MAX, SMS_AUTO_BATCH: SMS_AUTO_BATCH, SMS_AUTO_KEEP: SMS_AUTO_KEEP, smsNameItem: smsNameItem, smsNameFind: smsNameFind, smsSetlKey: smsSetlKey, smsSetlOk: smsSetlOk, smsPaidTarget: smsPaidTarget, smsPaidItems: smsPaidItems, smsFoldFind: smsFoldFind, SMS_FOLD_MAX: SMS_FOLD_MAX, smsParents: smsParents, smsParentOf: smsParentOf, SMS_PARENT_MAX: SMS_PARENT_MAX, smsLinkLabel: smsLinkLabel };
+  module.exports = { smsParse: smsParse, smsWn: smsWn, smsWordIn: smsWordIn, smsBillWord: smsBillWord, smsSenderGroup: smsSenderGroup, smsLinkOk: smsLinkOk, smsLinkHit: smsLinkHit, smsLinkFor: smsLinkFor, smsLinkPlan: smsLinkPlan, smsOwnPlan: smsOwnPlan, smsLinkAutoWhy: smsLinkAutoWhy, smsLinkOpts: smsLinkOpts, smsDebtorFor: smsDebtorFor, smsWho: smsWho, smsSameWho: smsSameWho, smsPickSum: smsPickSum, smsMultiCheck: smsMultiCheck, smsInstWord: smsInstWord, smsRowWord: smsRowWord, smsCountOf: smsCountOf, smsMultiPick: smsMultiPick, smsPaidMatches: smsPaidMatches, smsKidsIn: smsKidsIn, smsItemSum: smsItemSum, smsKidsMode: smsKidsMode, smsPaidAmts: smsPaidAmts, SMS_KID_MAX: SMS_KID_MAX, smsSrcKey: smsSrcKey, SMS_LINK_MAX: SMS_LINK_MAX, smsSplit: smsSplit, smsKey: smsKey, smsDate: smsDate, smsNorm: smsNorm, smsGroupGuess: smsGroupGuess, smsHash: smsHash, smsAutoWhy: smsAutoWhy, smsAutoOk: smsAutoOk, smsOpsWord: smsOpsWord, SMS_AUTO_MAX: SMS_AUTO_MAX, SMS_AUTO_BATCH: SMS_AUTO_BATCH, SMS_AUTO_KEEP: SMS_AUTO_KEEP, smsNameItem: smsNameItem, smsNameFind: smsNameFind, smsSetlKey: smsSetlKey, smsSetlOk: smsSetlOk, smsPaidTarget: smsPaidTarget, smsPaidItems: smsPaidItems, smsFoldFind: smsFoldFind, SMS_FOLD_MAX: SMS_FOLD_MAX, smsParents: smsParents, smsParentOf: smsParentOf, SMS_PARENT_MAX: SMS_PARENT_MAX, smsLinkLabel: smsLinkLabel, smsMineParse: smsMineParse, smsMineClean: smsMineClean, smsMineSide: smsMineSide, smsMineHit: smsMineHit, smsMineDigits: smsMineDigits, smsMineWords: smsMineWords, smsMineOk: smsMineOk, smsMineTag: smsMineTag, smsMineUntag: smsMineUntag, SMS_MINE_MAX: SMS_MINE_MAX };
 }
 
 /* ============================== data and scanning ============================== */
@@ -706,6 +792,7 @@ function smsD() {
   if (s.auto !== undefined) s.auto = s.auto ? 1 : 0;
   if (s.autoFrom !== undefined && !(smsNum(s.autoFrom) && s.autoFrom > 0)) s.autoFrom = 0;
   if (s.setl !== undefined) s.setl = smsSetlClean(s.setl);
+  if (s.mine !== undefined) s.mine = smsMineClean(s.mine);   /* 1.17.1: her other accounts */
   return s;
 }
 /* 1.16.3: D.sms.setl remembers what the messages made of a paid item («year:month:item» = its amount, see smsSetlOk). Only keys and numbers that make sense, the newest 150. */
@@ -785,6 +872,7 @@ function smsIngest(list, paste) {
     var p = smsParse(m.b, paste ? 0 : m.d, Date.now());
     if (!p) return;
     p.h = h; p.src = paste ? '' : m.a; p.raw = smsNorm(m.b).slice(0, 240);
+    if (smsMineHit(s.mine, p)) smsMineTag(p);   /* 1.17.1: a transfer to or from one of her other accounts is a move between her own accounts */
     if (!paste) {
       if (!D.yrs[smsBlock(p.ts).y]) { s.seen[h] = p.ts; r.noyr++; return; }
       if (m.a && s.known.indexOf(m.a) < 0) { s.known.push(m.a); if (s.known.length > 40) s.known.shift(); }
@@ -810,9 +898,9 @@ function smsScan() {
   var newest = list.length ? list[list.length - 1].d : 0;
   r.trunc = list.length >= max;
   if (s.mode !== 'pick' && s.skip.length) list = list.filter(function (m) { return s.skip.indexOf(String(m.a).toLowerCase()) < 0; });
-  var g = smsIngest(list, false), ar = smsAutoRun();
-  r.auto = ar.add; r.ign = ar.ign;
-  r.n = Math.max(0, g.n - ar.add - ar.ign); r.noyr = g.noyr;
+  var g = smsIngest(list, false), mi = smsMineSweep(), ar = smsAutoRun();   /* 1.17.1: mi = what her list of other accounts ignored */
+  r.auto = ar.add; r.ign = ar.ign + mi;
+  r.n = Math.max(0, g.n - ar.add - ar.ign - mi); r.noyr = g.noyr;
   if (newest) s.since = Math.max(s.since || 0, newest);
   if (r.n || r.auto || r.ign || newest) {
     save();
@@ -917,6 +1005,27 @@ function smsLogEntry(p, b, o, r, seen) {
   var e = { p: p, y: b.y, m: b.m, n: r.n || o.name || SMS_LABEL[p.sub] || 'عملية', a: p.amt, k: smsNote(p, !!o.auto), at: Date.now(), u: seen ? 1 : 0, t: r.t || 'new' };
   if (r.r) e.r = r.r;
   return e;
+}
+/* 1.17.1: every waiting message that names one of her other accounts on the other side of its transfer is ignored now, and written to the list she can undo from.
+   Never one she took back (p.noauto), never one pasted or shared (no sender). Runs whatever the switch says: she wrote the list herself. Returns how many. */
+function smsMineSweep() {
+  var s = smsD(), added = [];
+  if (!(s.mine && s.mine.length)) return 0;
+  s.pend.slice().forEach(function (p) {
+    var b, o, r;
+    if (p.noauto || typeof p.src !== 'string' || !p.src) return;
+    if (!(p.kind === 'own' && smsMineOk(p.mine))) {   /* not read as hers yet: it waited before she wrote the list */
+      if (!smsMineHit(s.mine, p)) return;
+      smsMineTag(p);
+    }
+    b = smsBlock(p.ts); o = { v: 'skip', auto: true, learn: false }; r = smsApply(p, o);
+    if (!r.ok) return;
+    r.n = SMS_LABEL.own;
+    s.pend.splice(s.pend.indexOf(p), 1);
+    added.push(smsLogEntry(p, b, o, r));
+  });
+  if (added.length) s.alog = (s.alog || []).concat(added).slice(-SMS_AUTO_KEEP);
+  return added.length;
 }
 /* looks at every message that has not been looked at yet; returns { add, ign }: how many it added to her months and how many it ignored.
    A message that waits is marked (p.chk) and is never reconsidered later. A message covered by a link (or a move between her own accounts) is handled as the link says;
@@ -1056,6 +1165,7 @@ function smsAutoUndo(i) {
     if (e.r.was === null) delete d.sal; else d.sal = e.r.was;
   }
   e.p.chk = 1; e.p.noauto = 1;
+  smsMineUntag(e.p);   /* 1.17.1: a message read as her other account goes back as the plain transfer it was */
   if (!s.pend.some(function (q2) { return q2.h === e.p.h; })) s.pend.push(e.p);
   s.alog.splice(i, 1);
   save();
@@ -2013,6 +2123,33 @@ function smsBulk() {
 
 /* ============================== settings ============================== */
 var SMSTMP = [];
+/* 1.17.1: «حساباتي الثانية», the list of her own accounts (see smsMineParse) */
+function smsMineWhy(r, text) {
+  var digits = /^[0-9\s*•·\-_.]+$/.test(smsNorm(text));
+  if (r.why === 'empty') return 'الخانة فاضية: المطلوب اسمك أو آخر أرقام الحساب.';
+  if (r.why === 'one') return 'الاسم لازم يكون اسمين على الأقل زي ما يطلع في الرسالة، عشان ما يتجاهل التطبيق تحويل لشخص يشبه اسمه اسمك.';
+  if (r.why === 'short') return digits ? 'الأرقام لازم تكون 4 على الأقل.' : 'كل كلمة لازم تكون حرفين على الأقل.';
+  return digits ? 'الأرقام كثيرة: المطلوب آخر الأرقام بس.' : 'النص طويل (الحد 40 حرف).';
+}
+/* adds one entry to the list; { ok, msg }. The caller saves and draws. */
+function smsMineAdd(text) {
+  var s = smsD(), p = smsMineParse(text), list = s.mine || [], k;
+  if (!p.ok) return { ok: false, msg: smsMineWhy(p, text) };
+  k = smsMineKey(p);
+  if (list.some(function (x) { var q = smsMineParse(x); return q.ok && smsMineKey(q) === k; })) return { ok: false, msg: 'هذا مسجّل من قبل.' };
+  if (list.length >= SMS_MINE_MAX) return { ok: false, msg: 'وصل العدد للحد الأعلى (' + SMS_MINE_MAX + '). حذف واحد يفتح مكان للإضافة.' };
+  s.mine = list.concat([p.e]);
+  return { ok: true, msg: 'تمت الإضافة ✓ من الحين أي تحويل يطابق «' + p.e + '» يتجاهله التطبيق بنفسه.', e: p.e };
+}
+function smsMineHtml(s) {
+  var m = s.mine || [], rows = m.map(function (x, i) {
+    return '<div class="ln" style="align-items:center;gap:10px"><span dir="auto" style="min-width:0;overflow-wrap:anywhere"><b>' + esc(x) + '</b></span><button class="bt g" data-smmd="' + i + '" style="flex:none;min-height:40px;padding:6px 18px">حذف</button></div>';
+  }).join('');
+  return '<label for="smmi">حساباتي الثانية (تحويلاتي لنفسي)</label>' +
+    '<p class="mut">اسمك زي ما يطلع في رسالة التحويل (اسمين على الأقل)، أو آخر أرقام حسابك الثاني (4 أرقام أو أكثر). أي حوالة تطابق واحد منهم يتجاهلها التطبيق بنفسه، ويمكن التراجع عنها من «اللي أضفته بنفسي».</p>' +
+    '<div class="rw"><input id="smmi" type="text" maxlength="40" autocomplete="off" placeholder="الاسم أو آخر أرقام الحساب" style="flex:1;min-width:0"><button class="bt g" id="smmia" style="flex:none;padding-inline:22px">إضافة</button></div>' +
+    '<div class="mut" id="smmin" role="status"></div>' + (rows ? '<div id="smmil">' + rows + '</div>' : '');
+}
 function smsSettingsHtml() {
   var s = smsD(), st = NAT.sms(), n = s.pend.length, pick = s.mode === 'pick';
   var noPerm = NAT.ok && st === 'unavailable';
@@ -2028,7 +2165,8 @@ function smsSettingsHtml() {
       '<label>العمليات الواضحة</label><select id="smauto"><option value="0"' + (s.auto ? '' : ' selected') + '>أنتظر موافقتك على كل وحدة</option><option value="1"' + (s.auto ? ' selected' : '') + '>أضيفها بنفسي (وتقدرين تتراجعين)</option></select>' +
       '<p class="mut">الواضحة: شراء بالريال من متجر له اسم، ما يتعدّى ' + fm(SMS_AUTO_MAX) + ' ريال، في شهر مفتوح، وما يشبه شي مسجّل ولا قسط ولا بند. وأي رسالة ربطتيها برابط («اربطي كل رسالة مثل هذي» في المراجعة) تنعامل حسب رابطها: راتب، سلفة، سداد، دخل أو بند، بشرط يكون المبلغ بالريال والشهر مفتوح. وأي تحويل بين حساباتك يتجاهله التطبيق. تنطبق على الرسائل اللي توصل بعد ما تفعّلينها فقط. غيرها، وكل اللي قبلها، ينتظر مراجعتك.</p>' +
       ((s.links || []).length ? '<div class="rw"><button class="bt g" id="smlk">روابط الرسائل (' + s.links.length + ') ←</button></div>' : '') +
-      ((s.alog || []).length ? '<div class="rw"><button class="bt g" id="smal">اللي أضفته بنفسي (' + s.alog.length + ') ←</button></div>' : '');
+      ((s.alog || []).length ? '<div class="rw"><button class="bt g" id="smal">اللي أضفته بنفسي (' + s.alog.length + ') ←</button></div>' : '') +
+      smsMineHtml(s);   /* 1.17.1: only where the phone's messages are read: the list is for what the reader ignores by itself */
   var help = noPerm ? '<ol class="mut" style="line-height:1.9;padding-inline-start:20px;margin:8px 0"><li>في تطبيق الرسائل: اضغطي على رسالة البنك مطوّلاً ← «مشاركة» ← «فيّاض». أو حدّدي نص الرسالة وافتحي ⋮ ← «فيّاض».</li><li>أو انسخي الرسالة والصقيها في الخانة تحت.</li></ol><p class="mut">تطلع لك العملية في المراجعة، وتقدرين تعدّلين تاريخها لو الرسالة ما فيها تاريخ.</p>' : NAT.ok && st !== 'granted' ? '<p class="mut">لو ما ظهرت نافذة الإذن أو كان الخيار رمادي: أندرويد يمنع التطبيقات اللي تنزل من خارج المتجر. افتحي «معلومات التطبيق» ← النقاط الثلاث ⋮ ← «السماح بالإعدادات المقيّدة»، وبعدها فعّلي الإذن من «الأذونات ← الرسائل».</p><div class="rw"><button class="bt g" id="smopen">افتحي معلومات التطبيق</button></div>' : '';
   return '<h3 style="margin-top:14px">' + ic('chat') + ' رسائل البنك</h3><p class="mut">' + (noPerm ? 'يوصل التطبيق رسائل البنك لما تشاركينها له أو تلصقينها، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ.' : 'يقرا التطبيق رسائل المرسلين اللي أسماءهم حروف (البنوك والتطبيقات) أو أرقامهم القصيرة (3 إلى 6 أرقام مثل 900 حق STC)، على جوالك، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ. رسائل أرقام الجوالات العادية ما تنقرا أبداً.') + ' ما يرسل شي لأي مكان، وكل عملية تنتظر موافقتك قبل ما تنضاف لشهرها' + (s.auto ? '، إلا الواضحة اللي اخترتي إضافتها بنفسي (الخيار تحت).' : '.') + '</p>' +
     '<div class="mut" id="smst">' + perm + '</div>' + btns + help +
@@ -2057,6 +2195,24 @@ function smsWireSettings() {
     fxToast(on ? 'تمام، من الحين أضيف العمليات الواضحة بنفسي ✓' : 'رجعت أنتظر موافقتك على كل وحدة');
   };
   if (q('smal')) q('smal').onclick = smsAutoSheet;
+  if (q('smmia')) {
+    q('smmia').onclick = function () {
+      var r = smsMineAdd(q('smmi').value), msg = q('smmin'), k;
+      if (!r.ok) { if (msg) msg.textContent = r.msg; return; }
+      k = smsMineSweep();
+      save(); render();
+      fxToast(r.msg + (k ? ' وتم تجاهل ' + k + ' ' + smsMsgWord(k) + ' كانت تنتظر المراجعة.' : ''));
+    };
+    q('smmi').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); q('smmia').onclick(); } };
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-smmd]'), function (b) {
+    b.onclick = function () {
+      var s = smsD(), i = +b.getAttribute('data-smmd'), was = (s.mine || [])[i];
+      if (was === undefined) return;
+      s.mine.splice(i, 1); save(); render();
+      fxToast('تم حذف «' + was + '» من حساباتك الثانية');
+    };
+  });
   if (q('smlk')) q('smlk').onclick = smsLinksSheet;
   if (q('smrev')) q('smrev').onclick = function () { smsReview(0); };
   if (q('smpa')) q('smpa').onclick = smsAnalyze;

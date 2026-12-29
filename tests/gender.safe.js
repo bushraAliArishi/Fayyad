@@ -21,7 +21,9 @@ const SAFE = new Set(('أبقيه أبني أبنيه أسئلتي أساسي أ
   /* 1.16.2, sms.js: "and the item's own amount becomes ..." (والأساسي: و + the own amount of the item, a noun; the app speaks about the item, not to her) */
   'والأساسي ' +
   /* 1.17.0, ai-core.js and ai.js: "another" (ثاني), "it gives" (يعطي: a Claude or ChatGPT subscription gives no credit), "to improve" (لتحسين: Google may use the free tier to improve its products) */
-  'ثاني يعطي لتحسين').split(/\s+/));
+  'ثاني يعطي لتحسين ' +
+  /* 1.17.1, sms.js: "my transfers to myself" in the heading of the list of her other accounts (a noun with "my", not a "you") */
+  'تحويلاتي').split(/\s+/));
 const PRE = '(?:وب|ول|فب|فل|[وفلبك])?';
 const LOOKS = [
   new RegExp('^' + PRE + '(?!ال)[\\u0621-\\u064A]{3,}ي$'),
