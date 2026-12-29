@@ -462,8 +462,8 @@ rep("\n if(b.dataset.m)go('m',+b.dataset.m)\n else if(b.dataset.v)", "\n if(b.da
 # the tanks, the bounce, the channel and the soccer match. games-cv.js is the small set of helpers the canvas games share (the pixel canvas, the stick, the hold, the tap, the sliding strip).
 rep('<link rel="stylesheet" href="splash.css">', '<link rel="stylesheet" href="splash.css"><link rel="stylesheet" href="games.css"><link rel="stylesheet" href="games-plain.css">')
 # the lists below are the order the scripts load in: the rules (cores) first, then games.js and the host, then the shared canvas helpers (games-cv.js), then each game
-GAME_CORES = ['games-duel-core', 'games-pairs-core', 'games-seeds-core', 'games-tower-core', 'games-waves-core', 'games-cross-core', 'games-rocks-core', 'games-tanks-core', 'games-bounce-core', 'games-channel-core', 'games-soccer-core']
-GAME_MODS = ['games-duel', 'games-pairs', 'games-seeds', 'games-tower', 'games-waves', 'games-cross', 'games-rocks', 'games-tanks', 'games-bounce', 'games-channel', 'games-soccer']
+GAME_CORES = ['games-duel-core', 'games-pairs-core', 'games-seeds-core', 'games-tower-core', 'games-waves-core', 'games-cross-core', 'games-rocks-core', 'games-tanks-core', 'games-bounce-core', 'games-channel-core', 'games-soccer-core', 'games-lanes-core', 'games-gaps-core', 'games-five-core', 'games-code-core', 'games-order-core']
+GAME_MODS = ['games-duel', 'games-pairs', 'games-seeds', 'games-tower', 'games-waves', 'games-cross', 'games-rocks', 'games-tanks', 'games-bounce', 'games-channel', 'games-soccer', 'games-lanes', 'games-gaps', 'games-five', 'games-code', 'games-order']   # 1.26.0: five more games (lanes, gaps, five, code, order) join at the end of both lists
 rep('<script src="debts.js"></script>', '<script src="debts.js"></script>\n<script src="games-core.js"></script>\n' + ''.join('<script src="%s.js"></script>\n' % n for n in GAME_CORES) + '<script src="games.js"></script>\n<script src="games-host.js"></script>\n<script src="games-cv.js"></script>\n' + '\n'.join('<script src="%s.js"></script>' % n for n in GAME_MODS))
 rep("if(window.GEN)GEN.wire();petWireSettings();", "if(window.GEN)GEN.wire();if(window.GAMES)GAMES.wire();petWireSettings();")
 
@@ -471,7 +471,7 @@ rep("if(window.GEN)GEN.wire();petWireSettings();", "if(window.GEN)GEN.wire();if(
 # life.js draws the screen and listens, life.css is the look (one set of tokens that every look of the app changes). The data is one block, D.lf, written by the first change she makes and
 # never before; nothing else in D is touched. The order matters: the rules file first, then the screen. No new inline script: the page's CSP hash stays what csp.seal computes at the end.
 rep('<link rel="stylesheet" href="games-plain.css">', '<link rel="stylesheet" href="games-plain.css"><link rel="stylesheet" href="life.css">')
-rep('<script src="games-soccer.js"></script>', '<script src="games-soccer.js"></script>\n<script src="life-core.js"></script>\n<script src="life-pic.js"></script>\n<script src="life.js"></script>')   # 1.25.0: life-pic.js (the picture chooser of the dream board) comes before life.js
+rep('<script src="%s.js"></script>' % GAME_MODS[-1], '<script src="%s.js"></script>' % GAME_MODS[-1] + '\n<script src="life-core.js"></script>\n<script src="life-pic.js"></script>\n<script src="life.js"></script>')   # 1.25.0: life-pic.js (the picture chooser of the dream board) comes before life.js
 rep("k:'الذهب والفضة',g:'الإعدادات'},SB={", "k:'الذهب والفضة',l:'لوحتي',g:'الإعدادات'},SB={")
 rep("k:'أسعار مباشرة بالريال والأخبار',g:'المظهر والتنبيهات والنسخ الاحتياطي'};", "k:'أسعار مباشرة بالريال والأخبار',l:'عاداتك ومزاجك وأهداف سنتك',g:'المظهر والتنبيهات والنسخ الاحتياطي'};")
 rep("k:window.mkPage||month,g:sets})[V]();", "k:window.mkPage||month,l:window.lfPage||month,g:sets})[V]();")
