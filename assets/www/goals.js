@@ -188,7 +188,7 @@
     h = '<div class="card"><div class="mut">' + ic('box', 's') + ' في صناديق أهدافك</div><div class="big"><span data-c="' + bx + '">0</span> <small class="mut">ريال</small></div>' +
       (D.goals.length ? '<div class="mut">ادخارك المسجّل ' + fm(sv) + (bx > sv ? ' • ' + ic('warn', 's') + ' صناديقك أكثر منه بـ ' + fm(bx - sv) : ' • غير موزّع على صناديق ' + fm(sv - bx)) + '</div>' : '') +
       '<div class="mut" style="margin-top:4px">كل شهر تعلّمينه ينضاف كبند ادخار في بنود ذاك الشهر، ويزيد الصندوق.</div></div>';
-    h += D.goals.map(function (g, i) { return cardHtml(g, i, cbk, sv, emg); }).join('') || '<div class="card empty"><i class="eic">' + ic('target') + '</i><b>ما فيه أهداف بعد</b><p class="mut">لكل هدف صندوق تجمعين فيه شهرياً.</p><button class="bt" data-empty-add="1">+ أضيفي هدفك الأول</button></div>';
+    h += D.goals.map(function (g, i) { return cardHtml(g, i, cbk, sv, emg); }).join('') || '<div class="card empty"><i class="eic">' + ic('target') + '</i><b>ما فيه أهداف بعد</b><p class="mut">لكل هدف صندوق تجمعين فيه شهرياً.</p><button class="bt" data-empty-add="1">+ إضافة هدفك الأول</button></div>';
     h += waitHtml(); $('app').innerHTML = h; GBL = '';
   }
 

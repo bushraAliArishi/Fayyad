@@ -283,7 +283,7 @@
     var sm = q('small', b);
     if (sm) {
       if (!sm._t) sm._w = sm.textContent;
-      sm.textContent = 'استمري بالضغط لين يمتلئ الزر';
+      sm.textContent = 'استمرار الضغط لين يمتلئ الزر';
       clearTimeout(sm._t);
       sm._t = setTimeout(function () { sm.textContent = sm._w; sm._t = 0; }, 1600);
     }

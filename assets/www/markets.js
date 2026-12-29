@@ -529,7 +529,7 @@
   function nHtml() {
     var chips = NCATS.map(function (c) { return '<button type="button" data-mk-cat="' + c[0] + '" aria-pressed="' + (S.news.cat === c[0]) + '">' + c[1] + '</button>'; }).join('');
     return '<div class="card mk-nc"><h3>' + ic('news') + ' آخر الأخبار</h3><div class="mk-chips" role="group" aria-label="الموضوع">' + chips + '</div>' +
-      '<div class="mk-sq"><input id="mknq" type="search" enterkeyhint="search" maxlength="60" placeholder="ابحثي عن موضوع" aria-label="ابحثي عن موضوع" value="' + E(S.news.cat === 'q' ? S.news.q : '') + '"><button type="button" class="bt" data-mk-nq="1">بحث</button></div>' +
+      '<div class="mk-sq"><input id="mknq" type="search" enterkeyhint="search" maxlength="60" placeholder="بحث عن موضوع" aria-label="بحث عن موضوع" value="' + E(S.news.cat === 'q' ? S.news.q : '') + '"><button type="button" class="bt" data-mk-nq="1">بحث</button></div>' +
       '<div id="mkns" class="mut mk-nst" aria-live="polite"></div><div id="mknl"></div></div>' +
       '<p class="mut mk-ds">الأخبار من أخبار Google (للاستخدام الشخصي). اللي يروح لهم كلمة الموضوع بس، وبياناتك المالية ما تطلع من جوالك. اضغطي على الخبر لفتحه في المتصفح.</p>';
   }
@@ -543,7 +543,7 @@
     else st.textContent = c ? 'آخر تحديث ' + ago(c.at, now) : '';
     if (!items.length) {
       list.innerHTML = RT.nBusy ? '' : '<div class="pv">' + (RT.nErr === 'empty' ? 'ما لقينا أخبار لهذا الموضوع. جربي كلمات ثانية.' : RT.nErr ? 'ما قدرنا نجيب الأخبار. تأكدي من الاتصال وجربي مرة ثانية.' : 'اختاري موضوع أو ابحثي عن شي.') +
-        '</div><div class="rw"><button type="button" class="bt g" data-mk-nr="1">' + ic('refresh') + ' حاولي مرة ثانية</button></div>';
+        '</div><div class="rw"><button type="button" class="bt g" data-mk-nr="1">' + ic('refresh') + ' إعادة المحاولة</button></div>';
       return;
     }
     list.innerHTML = items.map(function (it, i) {

@@ -22,7 +22,7 @@
     return o;
   }
   var MSG = {
-    empty: 'اكتبي راتبك بالأرقام، مثل 8000.',
+    empty: 'الراتب مطلوب بالأرقام، مثل 8000.',
     shape: 'الراتب أرقام بس، مثل 8000 أو 8000.50.',
     zero: 'الراتب لازم يكون أكبر من صفر. وإذا ما تبين تحطينه الحين اضغطي «أضبطها بعدين».',
     big: 'الرقم كبير مرة، تأكدي من الراتب.',
@@ -170,7 +170,7 @@
       '<input id="onb-d" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="2" value="' + esc(day) + '" aria-describedby="onb-e">' +
       '<p class="mut" style="margin:6px 0 0">غالباً بين 25 و27.</p>' +
       '<p class="onbe" id="onb-e" role="alert" aria-live="assertive"></p>' +
-      '<div class="rw"><button class="bt" id="onb-go" type="button">ابدئي</button></div>' +
+      '<div class="rw"><button class="bt" id="onb-go" type="button">بدء الاستخدام</button></div>' +
       '<div class="rw"><button class="bt g" id="onb-skip" type="button">أضبطها بعدين</button></div>',
       'onb-s');
     document.getElementById('onb-go').addEventListener('click', function () { finish(false); });

@@ -234,7 +234,7 @@ function fxPromote(k, a) {
 }
 function fxScopeHtml(x, k) {
   if (x) return '';
-  if (!D.fxt || !D.fxt[k]) return '<div class="rw"><button class="bt g" id="f11">' + ic('pin') + ' حوّليه لثابت شهري</button></div><div class="mut" id="f11n">يضاف لكل شهر بعد هذا الشهر بنفس المبلغ، ويظهر في صفحة الثوابت. الأشهر اللي علّمتيها مدفوعة تبقى كما هي.</div>';
+  if (!D.fxt || !D.fxt[k]) return '<div class="rw"><button class="bt g" id="f11">' + ic('pin') + ' تحويله لثابت شهري</button></div><div class="mut" id="f11n">يضاف لكل شهر بعد هذا الشهر بنفس المبلغ، ويظهر في صفحة الثوابت. الأشهر اللي علّمتيها مدفوعة تبقى كما هي.</div>';
   return '<div id="f9w" style="display:none"><label>تطبيق المبلغ الجديد</label><select id="f9"><option value="0">هذا الشهر فقط</option><option value="1">من هذا الشهر وما بعده</option></select><div class="mut" style="margin-top:4px">الأشهر المدفوعة والأشهر اللي عدّلتيها بنفسك ما تتغير.</div></div><div class="rw"><button class="bt g" id="f10">إيقاف من هذا الشهر وما بعده</button></div>';
 }
 function fxSheetWire(add, x, k, o) {
@@ -243,7 +243,7 @@ function fxSheetWire(add, x, k, o) {
     $('f11').onclick = function () {
       var a = +$('f2').value || 0, c = +$('f3').value;
       if (c === 2 && a > 0) a *= +$('f5').value;
-      if (!a) { $('f11n').textContent = 'اكتبي المبلغ الشهري أول.'; $('f11n').style.color = 'var(--bad)'; $('f2').focus(); return; }
+      if (!a) { $('f11n').textContent = 'المبلغ الشهري مطلوب.'; $('f11n').style.color = 'var(--bad)'; $('f2').focus(); return; }
       var dd = Math.min(31, Math.max(0, Math.round(+$('f7').value || 0))), pa = $('f8').disabled ? (o.pa || '') : $('f8').value;
       fxEditItem(k, { n: $('f1').value.trim() || 'بند', c: c, g: $('f6').value, dd: dd, pa: pa }, a, S.m[M], '0');
       fxPromote(k, a);
@@ -279,7 +279,7 @@ function fxPage() {
     h += '<div class="big"><span>' + fm(cur) + '</span> <small class="mut">ريال</small></div><div class="mut">راتبك في ' + fxLabelP(now) + '</div><div style="margin-top:10px">' +
       sl.map(function (e) { return '<div class="ln"><span>من ' + fxLabelP(e.f) + '</span><span><b>' + fm(e.a) + '</b> ' + (e.f < now ? '<span class="mut" aria-label="مقفل">' + ic('lock', 's') + '</span>' : '<button class="bt g" style="flex:none;padding:2px 10px;min-height:30px" data-fx-sd="' + e.f + '" aria-label="حذف راتب ' + fxLabelP(e.f) + '">حذف</button>') + '</span></div>'; }).join('') + '</div>';
   }
-  h += '<div class="rw"><button class="bt" data-fx-sal="1">' + (sl.length ? 'تحديث الراتب' : 'حطي راتبك') + '</button></div></div>';
+  h += '<div class="rw"><button class="bt" data-fx-sal="1">' + (sl.length ? 'تحديث الراتب' : 'إضافة الراتب') + '</button></div></div>';
 
   var its = fxItems(), tot = 0;
   h += '<div class="card"><h3>' + ic('pin') + ' الثوابت الشهرية</h3><p class="mut">اللي يتكرر كل شهر: إيجار، اشتراكات، قسط. ينضاف لكل شهر لحاله، والسنة الجديدة تبدأ لحالها وتنقل معها كل شي. لو تغيّر سعر حددي من أي شهر يسري.</p>';
@@ -295,7 +295,7 @@ function fxPage() {
     }).join('');
     h += '<div class="ln"><span>مجموع الثوابت في ' + fxLabel(now) + '</span><b>' + fm(tot) + '</b></div>' + (cur > 0 ? '<div class="mut" style="margin-top:6px">' + Math.round(tot / cur * 100) + '% من راتبك</div>' : '');
   }
-  h += '<div class="rw"><button class="bt" data-fx-new="1">+ أضيفي ثابت</button></div></div>';
+  h += '<div class="rw"><button class="bt" data-fx-new="1">+ إضافة ثابت</button></div></div>';
   if (typeof wkCardHtml === 'function') h += wkCardHtml();
   $('app').innerHTML = h;
 }
@@ -311,7 +311,7 @@ function fxSalSheet() {
   $('fxx').onclick = closeSh;
   $('fxs').onclick = function () {
     var a = +$('f1').value;
-    if (!(a > 0)) { $('fxn').textContent = 'اكتبي مبلغ الراتب.'; $('f1').focus(); return; }
+    if (!(a > 0)) { $('fxn').textContent = 'مبلغ الراتب مطلوب.'; $('f1').focus(); return; }
     fxUpsert(fxSl(), +$('fxf').value, a);
     save(); closeSh(); render();
   };
@@ -350,7 +350,7 @@ function fxItemSheet(id) {
   $('fxs').onclick = function () {
     var p = props(), a = +$('fxa').value, f = +$('fxf').value;
     if (!it) {
-      if (!(a > 0)) { $('fxn').textContent = 'اكتبي المبلغ الشهري.'; $('fxa').focus(); return; }
+      if (!(a > 0)) { $('fxn').textContent = 'المبلغ الشهري مطلوب.'; $('fxa').focus(); return; }
       var nid = fxId('f');
       fxEachYear(function (Y) { Y.items.push({ id: nid, n: p.n, c: p.c, g: p.g, dd: p.dd, pa: '', fx: 1 }); });
       fxUpsert(fxTl()[nid] = [], f, a);

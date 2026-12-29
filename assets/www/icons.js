@@ -160,7 +160,7 @@
   } catch (e) {}
 
   /* bottom navigation: the page ships plain text buttons; put one icon over each label (once) */
-  var NAVIC = { m: 'calendar', f: 'pin', p: 'card', o: 'target', e: 'crescent', s: 'chart', k: 'gold' };
+  var NAVIC = { m: 'calendar', f: 'receipt', p: 'card', o: 'target', e: 'crescent', s: 'chart', g: 'gear', k: 'gold' };
   function navIcons() {
     try {
       var bs = document.querySelectorAll('nav button[data-v]');

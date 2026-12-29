@@ -114,8 +114,12 @@ input,select{border-radius:var(--r3);border:1.5px solid var(--hair2);background:
 input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px var(--gold-w)}
 input:focus-visible,select:focus-visible{outline:none}
 
+/* ---------- the bar and the + button sit above everything the page draws ----------
+   (a group header on the Month screen has a tap layer at z-index 1 and a chevron at 2; without these two lines they swallowed taps meant for the bar and the + button)
+   The sheets (9), the toasts (90), the confetti (99) and the lock screen (300) stay above them. */
+html nav{z-index:5}
 /* ---------- the + button ---------- */
-.fab{width:58px;height:58px;font-size:30px;line-height:1;animation:none;
+.fab{z-index:6;width:58px;height:58px;font-size:30px;line-height:1;animation:none;
  background:linear-gradient(145deg,#6A47B8,#3A2370);box-shadow:0 12px 26px rgba(75,47,134,.45),inset 0 1px 0 rgba(255,255,255,.28),0 0 0 3px var(--gold-r);
  transition:transform .3s var(--spring),opacity .22s}
 .fab.away{transform:scale(.7);opacity:.3}

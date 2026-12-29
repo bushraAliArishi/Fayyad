@@ -188,9 +188,9 @@
   }
   function errHtml(er, retry) {
     var b = '';
-    if (er.a === 'retry') { if (retry) b = btn('data-ax="' + retry + '"', icon('refresh') + ' جرّبي مرة ثانية', 'g'); }
-    else if (er.a === 'settings') b = btn('data-ax="setup"', icon('key') + ' افتحي إعدادات المساعد', 'g');
-    else if (er.a === 'clear') b = btn('data-ax="clear"', 'امسحي المحادثة', 'g');
+    if (er.a === 'retry') { if (retry) b = btn('data-ax="' + retry + '"', icon('refresh') + ' إعادة المحاولة', 'g'); }
+    else if (er.a === 'settings') b = btn('data-ax="setup"', icon('key') + ' فتح إعدادات المساعد', 'g');
+    else if (er.a === 'clear') b = btn('data-ax="clear"', 'مسح المحادثة', 'g');
     return '<div class="ai-er" role="alert"><div>' + E(er.t) + '</div>' +
       (er.list && er.list.length ? '<ul class="ai-ul">' + er.list.map(function (x) { return '<li>' + E(x) + '</li>'; }).join('') + '</ul>' : '') +
       (er.d ? '<small>' + E(er.d) + '</small>' : '') +
@@ -227,7 +227,7 @@
   function chatHtml() {
     if (!ST.convo.length) {
       var gen = cfg().c === 'none';
-      return '<div class="ai-hi"><div class="ai-bd ai-tw">' + icon('sparkle') + '</div><h3>اسألي فيّاض</h3><p>' +
+      return '<div class="ai-hi"><div class="ai-bd ai-tw">' + icon('sparkle') + '</div><h3>سؤال فيّاض</h3><p>' +
         (gen ? 'أسئلة عامة عن الميزانية والادخار. ما أشوف أرقامك لأن مشاركة بياناتك مقفلة من الإعدادات.' : 'أشوف أرقام الفترة اللي قدامك وأجاوبك عليها. اسألي بالطريقة اللي تعجبك.') +
         '</p></div><div class="ai-ch">' + startersHtml(5) + '</div>';
     }
@@ -235,7 +235,7 @@
       '<div class="rw" style="justify-content:center">' + btn('data-ax="clear"', 'محادثة جديدة', 'g') + '</div>';
   }
   function learnHtml() {
-    return '<div class="ai-hi"><div class="ai-bd">' + icon('learn') + '</div><h3>تعلّمي بالأمثلة</h3><p>اختاري درس وأشرحه لك خطوة خطوة، بأمثلة بالريال. معلومات عامة للتعليم وليست نصيحة استثمارية.</p></div>' +
+    return '<div class="ai-hi"><div class="ai-bd">' + icon('learn') + '</div><h3>التعلّم بالأمثلة</h3><p>اختاري درس وأشرحه لك خطوة خطوة، بأمثلة بالريال. معلومات عامة للتعليم وليست نصيحة استثمارية.</p></div>' +
       '<div class="ai-g">' + AIC.TOPICS.map(function (t, i) {
         return '<button type="button" class="ai-t" style="--i:' + i + '" data-ax="topic" data-axi="' + i + '">' + icon(TOPIC_IC[t.id] || 'learn') + '<b>' + E(t.t) + '</b><small>' + E(t.s) + '</small></button>';
       }).join('') + '</div>';
@@ -250,7 +250,7 @@
   }
   function newsHtml() {
     var n = ST.news, h = '<div class="ai-hi"><div class="ai-bd">' + icon('news') + '</div><h3>أخبار اليوم باختصار</h3><p>أجيب عناوين الذهب والفضة والاقتصاد السعودي والأسهم من أخبار Google، وأختصرها لك. معلومات عامة وليست نصيحة استثمارية.</p></div>';
-    if (n.status === 'idle') return h + '<div class="rw">' + btn('data-ax="news"', icon('news') + ' لخّصي لي الأخبار') + '</div>';
+    if (n.status === 'idle') return h + '<div class="rw">' + btn('data-ax="news"', icon('news') + ' تلخيص الأخبار') + '</div>';
     if (n.status === 'fetching') return h + '<div class="ai-ms" role="status" aria-live="polite" style="text-align:center">نجيب الأخبار…</div>';
     h += '<div class="ai-a ai-nw" id="ai-nw"' + (n.status === 'streaming' ? ' aria-busy="true"' : '') + '>' + newsBody() + '</div>';
     if (n.status === 'done' || n.status === 'error') {
@@ -260,17 +260,17 @@
       if (n.pv && n.np > 1 && n.status === 'done') src.push('الرد من ' + E(pname(n.pv)));
       if (n.cost) src.push(E(n.cost));
       h += (src.length ? '<div class="ai-src">' + src.join(' · ') + '</div>' : '') + (n.hl ? headlinesHtml(n.digest) : '') +
-        '<div class="rw">' + btn('data-ax="news"', icon('refresh') + ' حدّثي', 'g') + (n.digest && n.digest.length ? btn('data-ax="headlines"', icon('news') + (n.hl ? ' أخفي العناوين' : ' اقرئي العناوين'), 'g') : '') + '</div>';
+        '<div class="rw">' + btn('data-ax="news"', icon('refresh') + ' تحديث', 'g') + (n.digest && n.digest.length ? btn('data-ax="headlines"', icon('news') + (n.hl ? ' إخفاء العناوين' : ' قراءة العناوين'), 'g') : '') + '</div>';
     }
     return h;
   }
   function isChatBusy() { return !!(ST.busy && ST.busy.kind === 'chat'); }
   function sendBtnHtml() {
-    return isChatBusy() ? '<button type="button" class="ai-sd" data-ax="stop" aria-label="أوقفي الرد"><i></i></button>'
-      : '<button type="button" class="ai-sd" data-ax="send" aria-label="أرسلي">' + icon('send') + '</button>';
+    return isChatBusy() ? '<button type="button" class="ai-sd" data-ax="stop" aria-label="إيقاف الرد"><i></i></button>'
+      : '<button type="button" class="ai-sd" data-ax="send" aria-label="إرسال">' + icon('send') + '</button>';
   }
   function composerHtml() {
-    return '<div class="ai-c"><textarea id="ai-in" rows="1" maxlength="2000" aria-label="اكتبي سؤالك" placeholder="اكتبي سؤالك…" enterkeyhint="send"></textarea>' + sendBtnHtml() +
+    return '<div class="ai-c"><textarea id="ai-in" rows="1" maxlength="2000" aria-label="السؤال" placeholder="سؤالك هنا…" enterkeyhint="send"></textarea>' + sendBtnHtml() +
       '</div><div class="ai-fn">المحادثة تنمسح لما تسكرين التطبيق. الردود معلومات عامة وليست استشارة مالية.</div>';
   }
   function headlinesHtml(dg) {
@@ -321,7 +321,7 @@
   }
   function moveBtn(dir, id, off) {
     var nm = pname(id);
-    return '<button type="button" class="ai-mv" data-ax="' + dir + '" data-axi="' + id + '" aria-label="' + E((dir === 'up' ? 'قدّمي ' : 'أخّري ') + nm) + '"' + (off ? ' disabled' : '') + '>' + icon(dir === 'up' ? 'caret-up' : 'caret-down') + '</button>';
+    return '<button type="button" class="ai-mv" data-ax="' + dir + '" data-axi="' + id + '" aria-label="' + E((dir === 'up' ? 'تقديم ' : 'تأخير ') + nm) + '"' + (off ? ' disabled' : '') + '>' + icon(dir === 'up' ? 'caret-up' : 'caret-down') + '</button>';
   }
   function rowHtml(id, k, rows, c, s) {
     var p = AIC.prov(id), info = s.pv[id], on = consented(c, id), multi = rows.length > 1;
@@ -330,8 +330,8 @@
       '<span class="ai-pill' + (on ? ' on' : '') + '">' + (on ? 'شغّال' : 'غير مفعّل') + '</span></div>' +
       '<p class="ai-rm">' + E(p.co) + ' · <b dir="ltr">••••' + E(info.hint) + '</b>' + (STORE_TXT[info.store] ? ' · ' + E(STORE_TXT[info.store]) : '') + (on ? '' : '<br>محفوظ بس ما فعّلتيه بعد.') + '</p>' +
       '<div class="rw ai-ra">' + (multi ? moveBtn('up', id, k === 0) + moveBtn('down', id, k === rows.length - 1) : '') +
-      (on ? btn('data-ax="test" data-axi="' + id + '"', 'جرّبيه', 'g') : btn('data-ax="enable" data-axi="' + id + '"', 'فعّليه', 'g')) +
-      btn('data-ax="change" data-axi="' + id + '"', 'غيّري المفتاح', 'g') + holdDel('data-ax="delkey" data-axi="' + id + '"', 'احذفي المفتاح') + '</div></div>';
+      (on ? btn('data-ax="test" data-axi="' + id + '"', 'جرّبيه', 'g') : btn('data-ax="enable" data-axi="' + id + '"', 'تفعيله', 'g')) +
+      btn('data-ax="change" data-axi="' + id + '"', 'تغيير المفتاح', 'g') + holdDel('data-ax="delkey" data-axi="' + id + '"', 'حذف المفتاح') + '</div></div>';
   }
   /* the key box: which service, where to get a key, what it costs, and the box itself (the consent and the save button come lower, after the choices they refer to) */
   function keyFormHtml(fm) {
@@ -343,10 +343,10 @@
       }).join('') + '</div>';
     }
     if (fm.kind === 'enable') return h;
-    return h + '<label for="ai-key" style="display:block;margin-top:12px">' + E(fm.kind === 'change' ? 'الصقي مفتاح ' + p.name + ' الجديد هنا' : 'الصقي مفتاح ' + p.name + ' هنا') + '</label>' +
+    return h + '<label for="ai-key" style="display:block;margin-top:12px">' + E(fm.kind === 'change' ? 'لصق مفتاح ' + p.name + ' الجديد هنا' : 'لصق مفتاح ' + p.name + ' هنا') + '</label>' +
       '<div class="ai-kr"><input id="ai-key" type="' + (u.reveal ? 'text' : 'password') + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="' + E(p.ph) + '" aria-describedby="ai-ms">' +
-      '<button type="button" data-ax="reveal" aria-label="' + (u.reveal ? 'أخفي المفتاح' : 'أظهري المفتاح') + '">' + icon(u.reveal ? 'eye-off' : 'eye') + '</button></div>' +
-      '<div class="rw">' + btn('data-ax="getkey" data-axi="' + p.id + '"', icon('key') + ' افتحي صفحة المفاتيح عند ' + E(p.co), 'g') + (fm.kind === 'new' ? '' : btn('data-ax="cancel"', 'إلغاء', 'g')) + '</div>' +
+      '<button type="button" data-ax="reveal" aria-label="' + (u.reveal ? 'إخفاء المفتاح' : 'إظهار المفتاح') + '">' + icon(u.reveal ? 'eye-off' : 'eye') + '</button></div>' +
+      '<div class="rw">' + btn('data-ax="getkey" data-axi="' + p.id + '"', icon('key') + ' فتح صفحة المفاتيح عند ' + E(p.co), 'g') + (fm.kind === 'new' ? '' : btn('data-ax="cancel"', 'إلغاء', 'g')) + '</div>' +
       '<p class="ai-pay">' + E(p.pay) + '</p>' +
       '<details><summary>كيف أحصل على مفتاح؟</summary><ol class="ai-ul">' + p.steps.map(function (t) { return '<li>' + E(t) + '</li>'; }).join('') + '</ol></details>';
   }
@@ -356,7 +356,7 @@
         (p.free ? ' وأفهم أن ما يُرسل عبر الباقة المجانية قد تستخدمه ' + p.co + ' لتحسين منتجاتها.' : '');
     return '<div class="card"><label class="ai-ok" for="ai-ok"><input id="ai-ok" type="checkbox"' + (on ? ' checked' : '') + '><span>' + E(txt) + '</span></label>' +
       '<div class="rw">' + btn('data-ax="save" id="ai-save"' + (u.checking ? ' disabled' : ''),
-        fm.kind === 'enable' ? 'فعّلي المساعد' : fm.kind === 'add' ? 'احفظي وأضيفي' : fm.kind === 'change' ? 'احفظي المفتاح' : 'احفظي وابدئي') + '</div></div>';
+        fm.kind === 'enable' ? 'تفعيل المساعد' : fm.kind === 'add' ? 'حفظ وإضافة' : fm.kind === 'change' ? 'حفظ المفتاح' : 'حفظ وبدء') + '</div></div>';
   }
   function modelRadio(tier, c, ids) {
     var one = ids.length === 1, extra = '';
@@ -387,7 +387,7 @@
     if (fm) h += keyFormHtml(fm);
     else {
       h += msgBox;                       // no key box open: what she just did (try, move, delete) is answered right under the list
-      if (rows.length < AIC.PROVIDERS.length) h += '<div class="rw">' + btn('data-ax="add"', icon('plus') + ' أضيفي خدمة', 'g') + '</div>';
+      if (rows.length < AIC.PROVIDERS.length) h += '<div class="rw">' + btn('data-ax="add"', icon('plus') + ' إضافة خدمة', 'g') + '</div>';
     }
     var mids = rows.length ? rows : [fm ? fm.id : 'anthropic'];
     h += '</div><div class="card"><h3>' + icon('lock') + ' وش يشوف المساعد؟</h3><div role="radiogroup" aria-label="وش يشوف المساعد">' +
@@ -406,9 +406,9 @@
       var c = cfg(), s = status();
       if (!c.card || s.na) return '';
       var rd = ready();
-      return '<div class="card"><div class="ai-cd"><div class="ai-bd ai-tw">' + icon('sparkle') + '</div><div><h3>اسألي فيّاض</h3><p>' +
+      return '<div class="card"><div class="ai-cd"><div class="ai-bd ai-tw">' + icon('sparkle') + '</div><div><h3>سؤال فيّاض</h3><p>' +
         (rd ? 'اسألي عن صرفك، تعلّمي، أو اعرفي أخبار اليوم.' : 'مساعد ذكي يشرح لك صرفك ويعلّمك ويلخّص الأخبار. يشتغل بمفتاحك أنتِ من Claude أو ChatGPT أو Gemini.') + '</p></div></div>' +
-        (rd ? '<div class="ai-ch">' + startersHtml(3) + '</div><div class="rw">' + btn('data-ax="open"', icon('chat') + ' افتحي المحادثة', 'g') + '</div>'
+        (rd ? '<div class="ai-ch">' + startersHtml(3) + '</div><div class="rw">' + btn('data-ax="open"', icon('chat') + ' فتح المحادثة', 'g') + '</div>'
             : '<div class="rw">' + btn('data-ax="open"', 'جرّبيه') + '</div>') + '</div>';
     } catch (e) { return ''; }
   }
@@ -422,8 +422,8 @@
       else sub = 'يحتاج مفتاح من Claude أو ChatGPT أو Gemini';
       return '<h3 style="margin-top:14px">' + icon('sparkle') + ' المساعد الذكي</h3>' +
         '<div class="swr"><span><b>' + (rd ? 'شغّال' : 'مو مفعّل') + '</b><small class="mut">' + sub + '</small></span></div>' +
-        '<div class="rw" style="margin-top:8px">' + (rd ? btn('data-ax="open"', 'افتحي المساعد') : '') + btn('data-ax="setup"', 'إعدادات المساعد', 'g') + '</div>' +
-        '<div class="swr"><span><b id="aicl">كارد المساعد في صفحة الشهر</b><small class="mut">اسألي بضغطة من صفحة الشهر</small></span>' +
+        '<div class="rw" style="margin-top:8px">' + (rd ? btn('data-ax="open"', 'فتح المساعد') : '') + btn('data-ax="setup"', 'إعدادات المساعد', 'g') + '</div>' +
+        '<div class="swr"><span><b id="aicl">كارد المساعد في صفحة الشهر</b><small class="mut">سؤال بضغطة من صفحة الشهر</small></span>' +
         '<button class="ink" id="aicard" type="button" role="switch" aria-checked="' + (c.card === 1) + '" aria-labelledby="aicl"><span class="ink-fill"></span><span class="ink-knob"></span></button></div>';
     } catch (e) { return ''; }
   }
@@ -437,7 +437,7 @@
 
   /* ---------- the panel: one full-screen dialog on <body>, so the page's own redraws never touch it ---------- */
   var PANEL = null, INERT = [], hintT = 0;
-  var TABS = [['chat', 'محادثة', 'chat'], ['learn', 'تعلّمي', 'learn'], ['news', 'الأخبار', 'news']];
+  var TABS = [['chat', 'محادثة', 'chat'], ['learn', 'التعلّم', 'learn'], ['news', 'الأخبار', 'news']];
   var SETUP_SUB = 'المفتاح والخصوصية والنموذج';
 
   /* the card on the Month page needs the styles before the panel ever opens */
@@ -855,7 +855,7 @@
   function wrongBox(fm, other) {
     var u = ST.setup, a = AIC.prov(fm.id), b = AIC.prov(other), rows = rowIds(status(), cfg()), inp, raw;
     if (fm.kind === 'change') { setMsg('هذا مفتاح ' + b.name + ' مو ' + a.name + '. الصقي مفتاح ' + a.name + ' الجديد.', true, false); showMsg(); return; }
-    if (rows.indexOf(other) >= 0) { setMsg('هذا مفتاح ' + b.name + ' وهو مضاف عندك. لو تبين تغيّرينه اضغطي «غيّري المفتاح» عند ' + b.name + '.', true, false); showMsg(); return; }
+    if (rows.indexOf(other) >= 0) { setMsg('هذا مفتاح ' + b.name + ' وهو مضاف عندك. لو تبين تغيّرينه اضغطي «تغيير المفتاح» عند ' + b.name + '.', true, false); showMsg(); return; }
     inp = byId('ai-key'); raw = inp ? inp.value : '';
     u.sel = other; u.tick = false;
     setMsg('هذا مفتاح ' + b.name + ' مو ' + a.name + '. حوّلنا الخيار لـ ' + b.name + '. اقرئي الموافقة تحت وعلّمي عليها وكمّلي.', true, false);
@@ -954,7 +954,7 @@
     var u = ST.setup; u.reveal = !u.reveal;
     var inp = byId('ai-key'); if (inp) inp.type = u.reveal ? 'text' : 'password';
     var b = PANEL.querySelector('[data-ax="reveal"]');
-    if (b) { b.setAttribute('aria-label', u.reveal ? 'أخفي المفتاح' : 'أظهري المفتاح'); b.innerHTML = icon(u.reveal ? 'eye-off' : 'eye'); }
+    if (b) { b.setAttribute('aria-label', u.reveal ? 'إخفاء المفتاح' : 'إظهار المفتاح'); b.innerHTML = icon(u.reveal ? 'eye-off' : 'eye'); }
   }
 
   /* ---------- one click listener for every [data-ax] on the page and in the panel ---------- */
@@ -1024,8 +1024,10 @@
   injectCss();
   ST.news = freshNews();
   ST.setup = freshSetup();
+  /* one word for the settings list: null when this build has no assistant, otherwise whether it is ready (the key itself never leaves this file) */
+  function summary() { try { var s = status(); if (s.na) return null; return ready() ? 'شغّال' : 'مو مفعّل'; } catch (e) { return null; } }
   W.AI = {
-    card: card, settingsHtml: settingsHtml, rendered: rendered, analyze: analyze,
+    card: card, settingsHtml: settingsHtml, rendered: rendered, analyze: analyze, summary: summary,
     open: function (v) { open(v || 'chat'); }, close: close, snapshot: snapshot, _state: ST
   };
   DOC.addEventListener('click', onDocClick);

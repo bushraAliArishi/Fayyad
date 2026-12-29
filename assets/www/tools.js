@@ -84,7 +84,7 @@ function wkCardHtml() {
       }).join('') + '<div class="ln"><span>المجموع المدفوع</span><b>' + fm(sum) + '</b></div></div>';
     }
   });
-  return h + '<div class="rw"><button class="bt" data-wk-new="1">+ أضيفي مصروف أسبوعي</button></div></div>';
+  return h + '<div class="rw"><button class="bt" data-wk-new="1">+ إضافة مصروف أسبوعي</button></div></div>';
 }
 
 /* ---------- lapse: a week that passes without being ticked ----------
@@ -220,13 +220,13 @@ function clCollect() {
 /* a destructive button that needs a full press-and-hold (motion.js fills it and then clicks it; a plain tap only explains).
    Without motion.js it is an ordinary red button. */
 function holdBtn(attrs, label) {
-  return '<button class="bt d hold" data-hold="900" ' + attrs + '><i class="hf"></i><span class="hl">' + label + '<small>اضغطي مطوّلاً للتأكيد</small></span></button>';
+  return '<button class="bt d hold" data-hold="900" ' + attrs + '><i class="hf"></i><span class="hl">' + label + '<small>ضغطة مطوّلة للتأكيد</small></span></button>';
 }
 function clCardHtml() {
   if (typeof V === 'undefined' || V !== 'm' || fxK(fxSY(), M) !== fxNow()) return '';
   var c = clCollect(), n = c.it.length + c.x.length;
   return '<div class="card" id="clbox"><h3>' + ic('broom') + ' تنظيف الشهر</h3><p class="mut">يحذف من ' + covName(M) + ' كل البنود العادية بضغطة. الثوابت والأقساط والمصروف الأسبوعي تبقى.<br>وتقدرين تحددين كذا بند وتحذفينهم: اضغطي مطوّلاً على أي بند في الصفحة.</p>' +
-    '<div class="rw"><button class="bt g" data-cl-go="1"' + (n ? '' : ' disabled') + '>' + (n ? 'نظفي ' + covName(M) + ' (' + n + ' بند)' : 'ما فيه بنود عادية') + '</button></div></div>';
+    '<div class="rw"><button class="bt g" data-cl-go="1"' + (n ? '' : ' disabled') + '>' + (n ? 'تنظيف ' + covName(M) + ' (' + n + ' بند)' : 'ما فيه بنود عادية') + '</button></div></div>';
 }
 function clAsk() {
   var box = $('clbox'), c = clCollect(), d = S.m[M], names = c.it.map(function (i) { return i.n; }).concat(c.x.map(function (ix) { return d.x[ix][0]; })), n = names.length;
@@ -234,7 +234,7 @@ function clAsk() {
   var paid = c.it.filter(function (i) { return d.v[i.id][1]; }).length + c.x.filter(function (ix) { return d.x[ix][2]; }).length;
   box.innerHTML = '<h3>تأكيد تنظيف ' + covName(M) + '</h3><p>يتحذف <b>' + n + '</b> بند' + (paid ? ' (منها ' + paid + ' مدفوع)' : '') + ': <span class="mut">' + names.slice(0, 12).map(esc).join('، ') + (n > 12 ? ' وغيرها' : '') + '</span></p>' +
     '<p class="mut">البنود تنحذف من ' + covName(M) + ' وما بعده، والشهور اللي فاتت تحتفظ بأرقامها. الثوابت والأقساط والمصروف الأسبوعي ما تنحذف. الحذف ما يرجع.</p>' +
-    '<div class="rw">' + holdBtn('data-cl-yes="1"', 'احذفي ' + n + ' بند') + '<button class="bt g" data-cl-no="1">إلغاء</button></div>';
+    '<div class="rw">' + holdBtn('data-cl-yes="1"', 'حذف ' + n + ' بند') + '<button class="bt g" data-cl-no="1">إلغاء</button></div>';
 }
 function clDo() {
   if (fxK(fxSY(), M) !== fxNow()) return;

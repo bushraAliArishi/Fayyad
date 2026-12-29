@@ -1,13 +1,13 @@
-/* identity.js: "الطابع" = which side of the Kingdom the look leans to: Najdi (نجدي), Jazani (جيزاني) or both (مزيج, the default).
-   It is one letter in D.idn ('n' | 'j' | 'm'), written to <html data-id> (the header sprigs, the band, the footer divider and the lock screen follow it through the page CSS),
+/* identity.js: "الطابع" = which side of the Kingdom the look leans to: Najdi (نجدي), Asiri (عسيري), Jazani (جيزاني) or all of them (مزيج, the default).
+   It is one letter in D.idn ('n' | 'a' | 'j' | 'm'), written to <html data-id> (the header sprigs, the band, the footer divider and the lock screen follow it through the page CSS),
    and it tells the companion which trims to wear (IDN.pat) and who comes first in her picker (IDN.pref). Every entry point is wrapped; without this file the app looks as it did. */
 (function (W) {
   'use strict';
-  var OPT = [['m', 'مزيج', 'من نجد ومن جيزان'], ['n', 'نجدي', 'مثلثات النجد وخزامى الصحراء'], ['j', 'جيزاني', 'عصابة الورد وريحان وورد جيزان']];
-  function cur() { try { var v = typeof D === 'object' && D ? D.idn : null; return v === 'n' || v === 'j' ? v : 'm'; } catch (e) { return 'm'; } }
+  var OPT = [['m', 'مزيج', 'من نجد وعسير وجيزان'], ['n', 'نجدي', 'مثلثات النجد وخزامى الصحراء'], ['a', 'عسيري', 'خطوط القَطّ العسيري الملونة'], ['j', 'جيزاني', 'عصابة الورد وريحان وورد جيزان']];
+  function cur() { try { var v = typeof D === 'object' && D ? D.idn : null; return v === 'n' || v === 'j' || v === 'a' ? v : 'm'; } catch (e) { return 'm'; } }
   function apply() { try { document.documentElement.setAttribute('data-id', cur()); } catch (e) { } }
   function set(v) {
-    if (v !== 'n' && v !== 'j' && v !== 'm') return;
+    if (v !== 'n' && v !== 'j' && v !== 'm' && v !== 'a') return;
     try { D.idn = v; save(); } catch (e) { }
     apply();
     try { if (typeof petRefresh === 'function') petRefresh(); } catch (e) { }
@@ -31,9 +31,11 @@
       try { NAT.haptic(0); } catch (x) { }
     });
   }
+  function label() { var c = cur(); for (var i = 0; i < OPT.length; i++) if (OPT[i][0] === c) return OPT[i][1]; return ''; }
   W.IDN = {
-    get: cur, pat: cur,
-    pref: function () { var v = cur(); return v === 'n' || v === 'j' ? v : ''; },
+    get: cur, label: label,
+    pat: function () { var v = cur(); return v === 'a' ? 'm' : v; },   /* the companion has trims for n, j and m only: Asir wears the mixed ones */
+    pref: function () { var v = cur(); return v === 'n' || v === 'j' ? v : v === 'a' ? 's' : ''; },   /* Asir: the southern characters come first */
     set: set, apply: apply,
     settingsHtml: function () { try { return html(); } catch (e) { return ''; } },
     wire: function () { try { wire(); } catch (e) { } }

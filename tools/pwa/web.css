@@ -8,10 +8,10 @@ html.w-ios, html.w-ios body { overscroll-behavior-y: none; }
 #app .it { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, select { -webkit-user-select: text; user-select: text; }
 
-/* what needs the Android app is not shown here: the gold and silver page (its prices come through the app) and the occasions tab
-   (it is about reminders, and a web app on an iPhone cannot show a reminder while it is closed) */
+/* what needs the Android app is not shown here: the gold and silver page (its prices come through the app) and the occasions screen
+   (it is about reminders, and a web app on an iPhone cannot show a reminder while it is closed; since 1.18.0 more.js leaves out the
+   switch to it when window.WEB exists, because the bar has no tab of its own for it any more) */
 #mk { display: none !important; }
-nav button[data-v="e"] { display: none !important; }
 
 /* messages that the Android app shows natively (the page calls NAT.toast) */
 #wtoast {

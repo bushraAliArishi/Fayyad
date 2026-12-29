@@ -23,7 +23,11 @@ const SAFE = new Set(('أبقيه أبني أبنيه أسئلتي أساسي أ
   /* 1.17.0, ai-core.js and ai.js: "another" (ثاني), "it gives" (يعطي: a Claude or ChatGPT subscription gives no credit), "to improve" (لتحسين: Google may use the free tier to improve its products) */
   'ثاني يعطي لتحسين ' +
   /* 1.17.1, sms.js: "my transfers to myself" in the heading of the list of her other accounts (a noun with "my", not a "you") */
-  'تحويلاتي').split(/\s+/));
+  'تحويلاتي ' +
+  /* 1.18.0, identity.js: the Asiri look (عسيري, an adjective like نجدي and جيزاني: the app speaks about the look, not to her) */
+  'عسيري ' +
+  /* 1.18.0, more.js: "turned off" (مطفي, a participle that describes the gold-price switch in the settings list; the app speaks about the switch, not to her) */
+  'مطفي').split(/\s+/));
 const PRE = '(?:وب|ول|فب|فل|[وفلبك])?';
 const LOOKS = [
   new RegExp('^' + PRE + '(?!ال)[\\u0621-\\u064A]{3,}ي$'),

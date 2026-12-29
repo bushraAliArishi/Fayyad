@@ -20,10 +20,10 @@
      A restored backup always comes back with the switch off (applyState), so an old backup can never replay messages.
    Links (1.16.0), D.sms.links = up to 60 of {id, k:'in'|'out', src: the sender (lower case, digits as Latin), sub: the kind of message, w: a word of the name the bank prints (or none = every message
      of that kind from that sender), a: what to do ('skip' ignore, 'sal' the usual salary, 'inc' extra income, 'loan' a loan she took, 'item' mark an item paid, 'new' a new expense, 'pay' pay back a loan),
-     who/nm/it/itn/c/g: the person, the name, the item, the type and the group to use, ask: 1 = ask me each time, at}. She makes one from the review sheet («اربطي كل رسالة مثل هذي»).
+     who/nm/it/itn/c/g: the person, the name, the item, the type and the group to use, ask: 1 = ask me each time, at}. She makes one from the review sheet («ربط كل رسالة مثل هذي»).
      A message a link covers is handled the way the link says, with the same conditions as the switch plus its own (smsLinkPlan: an amount that is not the usual salary, an item that is paid or smaller
      than the payment, a loan she does not owe, a closed month, a second sender, a sum over SMS_AUTO_MAX: each of them waits for her and says why). A move between her own accounts is always ignored.
-     Nothing acts by itself unless the switch is on; the button «طبّقي الروابط» applies the links to what is waiting, and every link can be deleted from the list in Settings.
+     Nothing acts by itself unless the switch is on; the button «تطبيق الروابط» applies the links to what is waiting, and every link can be deleted from the list in Settings.
    Installment plans (D.plans) may carry sn (sender) and kw (words): a matching message marks that plan's payment paid.
    The parser at the top is pure (no DOM) so it is unit-tested in Node. */
 
@@ -289,7 +289,7 @@ function smsAutoOk(e) {
   return true;
 }
 
-/* ---- links: a rule she makes from the review sheet («اربطي كل رسالة مثل هذي») ----
+/* ---- links: a rule she makes from the review sheet («ربط كل رسالة مثل هذي») ----
    Messages from one sender that carry one word (a person's name, a biller) always get the same treatment.
    L = { id, k:'in'|'out', src: the sender in lower case, w: the word or name ('' = every message of that kind from that sender), sub: the kind of message,
          a: what to do (skip, sal = the salary deposit, inc, loan, item, new, pay),
@@ -1178,12 +1178,12 @@ function smsAutoSheet() {
   for (var i = al.length - 1; i >= 0 && i >= al.length - 30; i--) {
     var e = al[i], tt = e.t || 'new';
     rows += '<div class="ln"><span><b>' + esc(e.n) + '</b><br><span class="mut">' + (tt === 'new' ? '' : esc(SMS_ALOG_LABEL[tt] || '') + ' • ') + smsFmtDate(e.p.ts) + ' • ' + smsCover({ y: e.y, m: e.m }) + '</span></span><b>' + (smsIgnored(e) ? '' : fm(e.a)) + '</b></div>' +
-      '<div class="rw" style="margin:0 0 10px"><button class="bt g" data-sms-undo="' + i + '">تراجعي</button></div>';
+      '<div class="rw" style="margin:0 0 10px"><button class="bt g" data-sms-undo="' + i + '">تراجع</button></div>';
   }
   al.forEach(function (e) { e.u = 1; });
   save();
   $('shb').innerHTML = '<h3>' + ic('chat') + ' اللي أضفته بنفسي</h3>' +
-    (rows ? '<p class="mut">«تراجعي» تشيل العملية من الشهر وترجعها لقائمة المراجعة.</p>' + (al.some(function (x) { return x.t === 'fold'; }) ? '<p class="mut">واللي ضممتها في بند: «تراجعي» ترجّع البند والعمليات زي ما كانوا.</p>' : '') + rows : '<p class="mut">ما أضفت شي بنفسي لين الحين.</p>') +
+    (rows ? '<p class="mut">«تراجع» تشيل العملية من الشهر وترجعها لقائمة المراجعة.</p>' + (al.some(function (x) { return x.t === 'fold'; }) ? '<p class="mut">واللي ضممتها في بند: «تراجع» ترجّع البند والعمليات زي ما كانوا.</p>' : '') + rows : '<p class="mut">ما أضفت شي بنفسي لين الحين.</p>') +
     '<div class="rw"><button class="bt g" id="smalx">تمام</button></div>';
   openSh();
   $('smalx').onclick = function () { closeSh(); render(); };
@@ -1197,10 +1197,10 @@ function smsBanner(h) {
     var plain = !ig && ad.every(function (e) { return !e.t || e.t === 'new' || e.t === 'item'; });
     var title = plain ? 'أضفت ' + (ad.length === 1 ? 'عملية وحدة' : ad.length + ' ' + smsOpsWord(ad.length)) + ' من رسائل البنك بنفسي' : 'سوّيت بنفسي: ' + smsDoneParts(ad.length, ig);
     var sub = plain ? 'المجموع ' + fm(u.reduce(function (t, e) { return t + e.a; }, 0)) + '. تقدرين تتراجعين عن أي وحدة وترجع لقائمة المراجعة.' : 'تقدرين تتراجعين عن أي وحدة وترجع لقائمة المراجعة.';
-    top = '<div class="card" style="border-inline-start:4px solid var(--ac)"><b>' + ic('chat') + ' ' + title + '</b><div class="mut" style="margin-top:4px">' + sub + '</div><div class="rw"><button class="bt" data-sms-al="open">شوفيها</button><button class="bt g" data-sms-al="ok">تمام</button></div></div>';
+    top = '<div class="card" style="border-inline-start:4px solid var(--ac)"><b>' + ic('chat') + ' ' + title + '</b><div class="mut" style="margin-top:4px">' + sub + '</div><div class="rw"><button class="bt" data-sms-al="open">عرضها</button><button class="bt g" data-sms-al="ok">تمام</button></div></div>';
   }
   if (n) {
-    mid = '<div class="card" style="border-inline-start:4px solid var(--ac2)"><b>' + ic('chat') + ' ' + (n === 1 ? 'عملية وحدة' : n + ' ' + smsOpsWord(n)) + ' من رسائل البنك تنتظر مراجعتك</b><div class="mut" style="margin-top:4px">ما تنضاف لأي شهر إلا بعد ما توافقين عليها.</div><div class="rw"><button class="bt" data-sms-rev="1">راجعيها</button></div></div>';
+    mid = '<div class="card" style="border-inline-start:4px solid var(--ac2)"><b>' + ic('chat') + ' ' + (n === 1 ? 'عملية وحدة' : n + ' ' + smsOpsWord(n)) + ' من رسائل البنك تنتظر مراجعتك</b><div class="mut" style="margin-top:4px">ما تنضاف لأي شهر إلا بعد ما توافقين عليها.</div><div class="rw"><button class="bt" data-sms-rev="1">مراجعتها</button></div></div>';
   }
   return top + mid + smsFoldCard() + h;
 }
@@ -1219,8 +1219,8 @@ function smsFoldCard() {
   if (!g.length) return '';
   return '<div class="card" id="smfoldc" style="border-inline-start:4px solid var(--ac2)"><b>' + ic('warn') + ' ' +
     (one ? '«' + esc(g[0].n) + '» ينحسب مرتين: مرة كبند مفتوح ومرة كعمليات من رسائل البنك' : g.length + ' بنود تنحسب مرتين: مرة كبنود مفتوحة ومرة كعمليات من رسائل البنك') + '</b>' +
-    '<div class="mut" style="margin-top:4px">' + (one ? 'ضمّيها في البند وينحسب مرة وحدة (' + fm(g[0].sum) + ').' : 'ضمّيها في البنود وينحسب كل بند مرة وحدة.') + '</div>' +
-    '<div class="rw"><button class="bt" data-sms-fold="1">' + (one ? 'ضمّيها في البند' : 'ضمّيها في البنود') + '</button></div></div>';
+    '<div class="mut" style="margin-top:4px">' + (one ? 'ضمّها في البند ينحسب مرة وحدة (' + fm(g[0].sum) + ').' : 'ضمّها في البنود ينحسب كل بند مرة وحدة.') + '</div>' +
+    '<div class="rw"><button class="bt" data-sms-fold="1">' + (one ? 'ضمّها في البند' : 'ضمّها في البنود') + '</button></div></div>';
 }
 function smsFoldSheet() {
   var g = smsFoldView(), snap, rows;
@@ -1231,7 +1231,7 @@ function smsFoldSheet() {
   }).join('');
   $('shb').innerHTML = '<h3>' + ic('link') + ' ضمّ العمليات في ' + (g.length === 1 ? 'البند' : 'البنود') + '</h3>' +
     '<p class="mut">هذي العمليات جات من رسائل البنك، وهي نفس الدفعة اللي في ' + (g.length === 1 ? 'البند' : 'البنود') + ' المفتوح. الضمّ يعلّم ' + (g.length === 1 ? 'البند' : 'كل بند') + ' مدفوع بمجموع عملياته ويشيلها من الشهر، فتنحسب مرة وحدة. وتقدرين تتراجعين من «اللي أضفته بنفسي» في الإعدادات.</p>' + rows +
-    '<div class="rw"><button class="bt" id="smfgo">ضمّيها</button><button class="bt g" id="smfno">رجوع</button></div>';
+    '<div class="rw"><button class="bt" id="smfgo">ضمّها</button><button class="bt g" id="smfno">رجوع</button></div>';
   openSh();
   $('smfno').onclick = closeSh;
   $('smfgo').onclick = function () {
@@ -1292,7 +1292,7 @@ function smsPlanTag(pl) {
 /* the two extra inputs of the installment sheet (ids p9, p10) */
 function smsPlanFields(p) {
   var auto = smsPlanWords({ prov: p.prov, kw: '' }).join('|');
-  return '<label>اربطيه برسائل البنك (اختياري)</label><input id="p9" list="p9l" value="' + esc(p.sn || '') + '" placeholder="اسم المرسل مثل Tamara أو اسم بنكك" autocomplete="off"><datalist id="p9l">' +
+  return '<label>ربطه برسائل البنك (اختياري)</label><input id="p9" list="p9l" value="' + esc(p.sn || '') + '" placeholder="اسم المرسل مثل Tamara أو اسم بنكك" autocomplete="off"><datalist id="p9l">' +
     smsD().known.map(function (k) { return '<option value="' + esc(k) + '">'; }).join('') + '</datalist>' +
     '<label>كلمة تظهر في رسالة القسط</label><input id="p10" value="' + esc(p.kw || '') + '" placeholder="' + esc(auto || 'مثل: تمويل|سيارة') + '">' +
     '<p class="mut">لو عبّيتي الخانتين لازم يتطابقان. تابي وتمارا ينربطون لحالهم باسمهم. لقسط بنك اكتبي اسم البنك مع كلمة من رسالة القسط. أول ما توصل الرسالة، القسط يتعلّم مدفوع بعد موافقتك.</p>';
@@ -1437,13 +1437,13 @@ function smsApply(p, o) {
   if (v === 'sal') {
     if (!o.setSal) return { ok: true, msg: 'تم التجاهل: الراتب موجود أصلاً', t: 'sal', n: 'راتب' };
     if (lockd) return { ok: false, msg: 'هذا الشهر مقفل، ما أقدر أغيّر راتبه.' };
-    if (!(o.amt > 0)) return { ok: false, msg: 'اكتبي المبلغ بالريال' };
+    if (!(o.amt > 0)) return { ok: false, msg: 'المبلغ بالريال مطلوب' };
     var was = d.sal != null ? d.sal : null;
     if (Math.abs(o.amt - smsSalDef(b, Y)) < 0.005) delete d.sal; else d.sal = o.amt;
     return { ok: true, msg: 'غيّرت راتب ' + covName(b.m) + ' إلى ' + fm(o.amt) + ' ✓', t: 'sal', n: 'راتب', r: { set: true, was: was, now: o.amt } };
   }
   if (v === 'loan') {
-    if (!(o.amt > 0)) return { ok: false, msg: 'اكتبي المبلغ بالريال' };
+    if (!(o.amt > 0)) return { ok: false, msg: 'المبلغ بالريال مطلوب' };
     if (typeof DB === 'undefined') return { ok: false, msg: 'صفحة الديون ما اشتغلت، جرّبي بعد ما تعيدين فتح التطبيق' };
     var who = String(o.who || o.name || p.mer || '').trim().slice(0, 60) || '—';
     var debt = { id: 'd' + Date.now() + Math.floor(Math.random() * 1000), dir: 'owe', who: who, what: 'سلفة', why: '', amt: o.amt, date: smsIso(p.ts), pays: [] };
@@ -1453,7 +1453,7 @@ function smsApply(p, o) {
     return { ok: true, msg: 'سجّلت سلفة من ' + who + (cn === 'on' ? ' وانحسبت في متبقي ' + smsCover(b) : ' (فترتها مقفلة فما تنحسب في المتبقي)') + ' ✓', t: 'loan', n: who, r: { did: debt.id } };
   }
   if (v === 'pay') {
-    if (!(o.amt > 0)) return { ok: false, msg: 'اكتبي المبلغ بالريال' };
+    if (!(o.amt > 0)) return { ok: false, msg: 'المبلغ بالريال مطلوب' };
     var who2 = String(o.who || o.name || '').trim(), ds = smsOweOf(who2), tot = smsRound(ds.reduce(function (t, x) { return t + DB.left(x); }, 0));
     if (!ds.length) return { ok: false, msg: 'ما لقيت سلفة مفتوحة باسم «' + who2 + '» في الديون والسلف' };
     if (o.amt > tot + 0.01) return { ok: false, msg: 'المبلغ أكبر من المتبقي من سلفة «' + who2 + '» (' + fm(tot) + ')' };
@@ -1489,7 +1489,7 @@ function smsApply(p, o) {
   if (v === 'multi') {
     var ks = Array.isArray(o.parts) ? o.parts : [], seenK = {}, prs = [], bad = '', sum2, picked = {};
     if (lockd) return { ok: false, msg: 'هذا الشهر مقفل، ما أقدر أعلّم أقساط أو بنود برسالة منه.' };
-    if (!ks.length || ks.length > SMS_MULTI_MAX) return { ok: false, msg: 'اختاري قسط أو بند واحد على الأقل' };
+    if (!ks.length || ks.length > SMS_MULTI_MAX) return { ok: false, msg: 'يلزم اختيار قسط أو بند واحد على الأقل' };
     ks.forEach(function (k) {
       if (bad) return;
       if (typeof k !== 'string' || seenK[k]) { bad = 'نفس الدفعة انحطت مرتين'; return; }
@@ -1530,7 +1530,7 @@ function smsApply(p, o) {
     if (lockd) return { ok: false, msg: 'هذا الشهر مقفل، ما أقدر أغيّر مبلغ بند فيه.' };
     if (!ait || !smsItemOk(ait, b)) return { ok: false, msg: 'البند ما عاد موجود' };
     if (!Array.isArray(aold) || !aold[1] || aold[2] || !(+aold[0] > 0)) return { ok: false, msg: 'البند ما عاد مدفوع بنفسه، افتحي الرسالة من جديد' };
-    if (!(o.amt > 0)) return { ok: false, msg: 'اكتبي المبلغ بالريال' };
+    if (!(o.amt > 0)) return { ok: false, msg: 'المبلغ بالريال مطلوب' };
     var aadd = smsSetlOk(smsSetl(), b, ait.id, aold), anew = smsPaidTarget(aold, aadd, o.amt);
     var acell = { y: b.y, m: b.m, id: ait.id, was: aold.slice(), au: d.au && d.au[ait.id] ? 1 : 0 };
     d.v[ait.id] = [anew, 1, aold[2] || 0];
@@ -1730,10 +1730,10 @@ function smsLinksSheet() {
   var s = smsD(), ls = s.links || [], rows = '';
   ls.forEach(function (L) {
     rows += '<div class="ln"><span><b>' + esc(smsLinkWhat(L)) + '</b><br><span class="mut">' + esc(smsLinkLabel(L)) + (L.ask ? ' • أسألك كل مرة' : '') + '</span></span><span></span></div>' +
-      '<div class="rw" style="margin:0 0 10px"><button class="bt g" data-sms-ldel="' + esc(L.id) + '">فكّي الربط</button></div>';
+      '<div class="rw" style="margin:0 0 10px"><button class="bt g" data-sms-ldel="' + esc(L.id) + '">فك الربط</button></div>';
   });
   $('shb').innerHTML = '<h3>' + ic('link') + ' روابط الرسائل</h3>' +
-    (rows ? '<p class="mut">كل ربط يحدد وش يصير للرسائل اللي توصل مثل رسالته. فكّ الربط ما يغيّر شي مسجّل أصلاً.</p>' + rows : '<p class="mut">ما عندك روابط. من شاشة مراجعة الرسالة علّمي «اربطي كل رسالة مثل هذي».</p>') +
+    (rows ? '<p class="mut">كل ربط يحدد وش يصير للرسائل اللي توصل مثل رسالته. فكّ الربط ما يغيّر شي مسجّل أصلاً.</p>' + rows : '<p class="mut">ما عندك روابط. من شاشة مراجعة الرسالة علّمي «ربط كل رسالة مثل هذي».</p>') +
     '<div class="rw"><button class="bt g" id="smlx">تمام</button></div>';
   openSh();
   $('smlx').onclick = function () { closeSh(); render(); };
@@ -1832,7 +1832,7 @@ function smsReview(i) {
     if (!lockd) io.push(['inc', 'دخل إضافي لهذي الفترة'], ['sale', 'بيع أصل (دخل إضافي)'], ['incit', 'دخل لبند معين']);
     io.push(['loan', 'سلفة من شخص (تنحسب عليّ)']);
     if (!lockd && (sameSal || p.sub === 'salary' || (L && L.a === 'sal'))) io.push(['sal', 'راتب: موجود أصلاً، ما ينضاف']);
-    if (!lockd && !sameSal && (p.sub === 'salary' || (L && L.a === 'sal') || nearSal)) io.push(['salset', 'راتب نزل مختلف: غيّري راتب هذا الشهر']);
+    if (!lockd && !sameSal && (p.sub === 'salary' || (L && L.a === 'sal') || nearSal)) io.push(['salset', 'راتب نزل مختلف: تغيير راتب هذا الشهر']);
     io.push(['skip', 'تجاهل']);
     var itemOpts = noYear ? '' : Y.items.filter(function (z) { return String(z.id).indexOf('ev_') !== 0; }).map(function (z) { return '<option value="' + esc(z.id) + '">' + esc(z.n) + '</option>'; }).join('');
     body = '<label id="sm1l">الوصف</label><input id="sm1" value="' + esc(nameVal) + '" list="smwl" autocomplete="off"><datalist id="smwl">' + debtors.map(function (x) { return '<option value="' + esc(x.who) + '">'; }).join('') + '</datalist>' +
@@ -1841,23 +1841,23 @@ function smsReview(i) {
       '<div id="smitw" style="display:none"><label>لأي بند؟</label><select id="smit">' + itemOpts + '</select></div>' +
       '<div class="mut" id="smwhy" style="margin-top:6px">' + (base != null && (wantSal || nearSal) ? 'راتب هذا الشهر في التطبيق ' + fm(base) + (sameSal ? '، ونفس المبلغ اللي نزل.' : '، واللي نزل ' + fm(p.amt) + '.') : '') + '</div>';
   }
-  /* the link box: «اربطي كل رسالة مثل هذي» */
+  /* the link box: «ربط كل رسالة مثل هذي» */
   var lkBox = '';
   if (!isOwn) {
     if (!p.src) lkBox = '<div class="mut" style="margin-top:10px">الربط يشتغل على الرسائل اللي توصل من الجوال بس، مو على نص ملصوق.</div>';
     else if (L) lkBox = '<div class="card" style="margin:10px 0 0">' + ic('link', 's') + ' مربوطة: <b>' + esc(smsLinkWhat(L)) + '</b> ← ' + esc(smsLinkLabel(L)) + (L.ask ? ' (أسألك كل مرة)' : '') +
       '<div class="mut" style="margin-top:4px">' + (plan.ok ? 'تنطبق بنفسها لما توصل رسالة مثلها (لو شغّلتي «أضيفها بنفسي» في الإعدادات).' : 'ما تنطبق بنفسها هنا لأن: ' + esc(smsWhy(plan.why)) + '.') + '</div>' +
-      (L.ask ? '<div class="mut">أتذكّر اختيارك الأخير لهذا الربط.</div>' : '<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="smlkup" style="width:22px;height:22px;min-height:22px;padding:0;margin:0;flex:none;accent-color:var(--ac)"> <span>حدّثي الربط على اختيارك الحالي</span></label>') +
-      '<div class="rw"><button class="bt g" id="smlkdel">فكّي الربط</button></div></div>';
-    else lkBox = '<div class="card" id="smlkc" style="margin:10px 0 0"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="smlkon" style="width:22px;height:22px;min-height:22px;padding:0;margin:0;flex:none;accent-color:var(--ac)"> <b>اربطي كل رسالة مثل هذي</b></label>' +
+      (L.ask ? '<div class="mut">أتذكّر اختيارك الأخير لهذا الربط.</div>' : '<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="smlkup" style="width:22px;height:22px;min-height:22px;padding:0;margin:0;flex:none;accent-color:var(--ac)"> <span>تحديث الربط على اختيارك الحالي</span></label>') +
+      '<div class="rw"><button class="bt g" id="smlkdel">فك الربط</button></div></div>';
+    else lkBox = '<div class="card" id="smlkc" style="margin:10px 0 0"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="smlkon" style="width:22px;height:22px;min-height:22px;padding:0;margin:0;flex:none;accent-color:var(--ac)"> <b>ربط كل رسالة مثل هذي</b></label>' +
       '<div id="smlkb" style="display:none"><label>الكلمة اللي تميّز الرسالة (اسم الشخص أو الشركة)</label><input id="smlkw" value="' + esc(smsLinkWord(p)) + '" autocomplete="off">' +
       '<label>لما توصل رسالة مثلها</label><select id="smlkm"><option value="auto">أسوّيها بنفسي (لو شغّلتي «أضيفها بنفسي»)</option><option value="ask">أسألك وأقترح اختيارك</option></select>' +
       '<div class="mut" id="smlkn" style="margin-top:6px"></div></div></div>';
   }
   var nOwn = isOwn ? P.filter(function (q) { return q.kind === 'own'; }).length : 0;
   $('shb').innerHTML = head + body + lkBox + '<div class="rw"><button class="bt" id="smok">' + (isOwn ? 'تجاهل' : isOut ? 'حفظ' : 'تأكيد') + '</button>' + (isOwn ? '' : '<button class="bt g" id="smskip">تجاهل</button>') + '<button class="bt g" id="smcl">لاحقاً</button></div>' +
-    (nOwn > 1 ? '<div class="rw"><button class="bt g" id="smown">تجاهلي كل التحويلات بين حساباتك (' + nOwn + ')</button></div>' : '') +
-    '<div class="rw">' + (p.src ? '<button class="bt g" id="smns">وقّفي متابعة «' + esc(p.src) + '»</button>' : '') + (P.length > 2 ? '<button class="bt g" id="smbulk">إضافة الكل دفعة وحدة…</button>' : '') + '</div>';
+    (nOwn > 1 ? '<div class="rw"><button class="bt g" id="smown">تجاهل كل التحويلات بين حساباتك (' + nOwn + ')</button></div>' : '') +
+    '<div class="rw">' + (p.src ? '<button class="bt g" id="smns">إيقاف متابعة «' + esc(p.src) + '»</button>' : '') + (P.length > 2 ? '<button class="bt g" id="smbulk">إضافة الكل دفعة وحدة…</button>' : '') + '</div>';
   openSh();
   if ($('sm6')) $('sm6').onchange = function () {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.value);
@@ -1919,7 +1919,7 @@ function smsReview(i) {
       if (x.checked && mrowBy[k]) { ks.push(k); sum += mrowBy[k].a; }
     });
     sum = smsRound(sum); c = smsMultiCheck(sum, am);
-    tx = c.k === 'bad' ? 'اكتبي مبلغ الرسالة فوق.' : c.k === 'none' ? 'اختاري الأقساط والبنود اللي دفعتيها. مبلغ الرسالة ' + fm(am) + '.' :
+    tx = c.k === 'bad' ? 'مبلغ الرسالة مطلوب في الحقل فوق.' : c.k === 'none' ? 'اختاري الأقساط والبنود اللي دفعتيها. مبلغ الرسالة ' + fm(am) + '.' :
       c.k === 'ok' ? 'المجموع ' + fm(sum) + ' يطابق مبلغ الرسالة ✓' : 'المجموع ' + fm(sum) + ' من ' + fm(am) + ': ' + (c.k === 'less' ? 'ناقص ' : 'زايد ') + fm(c.diff);
     $('smmt').textContent = tx;
     return { keys: ks, n: ks.length, ok: c.k === 'ok' && ks.length > 0 };
@@ -1957,7 +1957,7 @@ function smsReview(i) {
       $('smpw').style.display = v === 'pay' ? 'block' : 'none';
       $('smmulti').style.display = isM ? 'block' : 'none';
       if ($('smwhy')) $('smwhy').style.display = isM && pre !== 'multi' ? 'none' : '';   /* the reason belongs to the choice that was made for her */
-      $('smok').textContent = isM ? 'علّميها مدفوعة (' + ms.n + ')' : isD ? 'علّميها مسجّلة' : isA ? (paidAdds(paidOf(v)) ? 'زيديها على البند' : 'عدّلي مبلغ البند') : isI || isP ? 'علّميه مدفوع' : v === 'pay' ? 'سجّلي السداد' : v === 'skip' ? 'تجاهل' : 'حفظ';
+      $('smok').textContent = isM ? 'تعليمها مدفوعة (' + ms.n + ')' : isD ? 'تعليمها مسجّلة' : isA ? (paidAdds(paidOf(v)) ? 'زيادتها على البند' : 'تعديل مبلغ البند') : isI || isP ? 'تعليمه مدفوع' : v === 'pay' ? 'تسجيل السداد' : v === 'skip' ? 'تجاهل' : 'حفظ';
       $('smok').disabled = isM && !ms.ok;
       var am = +$('sm2').value || 0, cell = isI ? cellAmt(v, am) : 0, ex = smsRound(am - cell), kl = isI ? kidsLine(v, am) : isA ? paidLine(v, am) : '';
       $('smcarry').style.display = isI && cell > 0 && ex > 0.01 ? 'block' : 'none';
@@ -1973,7 +1973,7 @@ function smsReview(i) {
         var nm = v === 'sale' ? 'بيع أصل' : v === 'incit' ? 'دخل لبند: ' + ($('smit').selectedOptions[0] ? $('smit').selectedOptions[0].textContent : '') : v === 'loan' ? ((L && (L.who || L.nm)) || p.mer || '') : nameVal;
         if (v === 'inc' || v === 'sale' || v === 'incit' || v === 'loan') $('sm1').value = nm;
       }
-      $('smok').textContent = v === 'skip' ? 'تجاهل' : v === 'loan' ? 'سجّلي السلفة' : 'تأكيد';
+      $('smok').textContent = v === 'skip' ? 'تجاهل' : v === 'loan' ? 'تسجيل السلفة' : 'تأكيد';
     }
     var on = $('smlkon');
     if ($('smlkc')) $('smlkc').style.display = isOut && v === 'multi' ? 'none' : '';
@@ -2038,7 +2038,7 @@ function smsReview(i) {
     if (isOwn) { P.splice(i, 1); smsDone(i, 'تم التجاهل'); return; }
     var name = ($('sm1').value || '').trim() || SMS_LABEL[p.sub] || 'عملية', amt = +$('sm2').value, v = sel.value;
     if (noYear) { fxToast('هذي السنة مو في التطبيق، تجاهليها.'); return; }
-    if (!(amt > 0) && v !== 'skip') { fxToast('اكتبي المبلغ بالريال'); return; }
+    if (!(amt > 0) && v !== 'skip') { fxToast('المبلغ بالريال مطلوب'); return; }
     var o = { v: v, name: name, amt: amt, c: isOut && $('sm4') ? +$('sm4').value : 1, g: isOut && $('sm5') ? $('sm5').value : 'other' };
     if (!isOut) {
       if (v === 'sale' || v === 'incit') o.v = 'inc';
@@ -2084,7 +2084,7 @@ function smsBulk() {
   if (sk.inc) skipLines.push(sk.inc + ' إيداع أو استرداد');
   if (sk.noyr) skipLines.push(sk.noyr + ' من سنة مو في التطبيق');
   if (sk.own) skipLines.push(sk.own + ' تحويل بين حساباتك');
-  if (sk.lk) skipLines.push(sk.lk + ' مربوطة برابط (زر «طبّقي الروابط» تحت يطبّقها)');
+  if (sk.lk) skipLines.push(sk.lk + ' مربوطة برابط (زر «تطبيق الروابط» تحت يطبّقها)');
   if (sk.name) skipLines.push(sk.name + ' ' + smsMsgWord(sk.name) + ' باسم بند مدفوع عندك، وتحتاج اختيارك');
   if (sk.multi) skipLines.push(sk.multi + ' ' + smsMsgWord(sk.multi) + ' تدفع أكثر من قسط مرة وحدة، وتحتاج اختيارك');
   $('shb').innerHTML = '<h3>' + ic('chat') + ' إضافة دفعة وحدة</h3>' +
@@ -2092,7 +2092,7 @@ function smsBulk() {
       : '<p class="mut">ما فيه عمليات تنفع للإضافة الجماعية. راجعيها وحدة وحدة.</p>') +
     (skipLines.length ? '<p class="mut" style="margin-top:10px">بتبقى في المراجعة عشان تشوفينها بنفسك:<br>• ' + skipLines.join('<br>• ') + '</p>' : '') +
     (anyLock ? '<p class="mut">' + ic('lock', 's') + ' الأشهر المقفلة تنضاف لها مصروفات جديدة بس، ولا تقدرين تحذفينها بعدين.</p>' : '') +
-    '<div class="rw">' + (ok.length ? '<button class="bt" id="smbgo">أضيفي ' + ok.length + (' ' + smsOpsWord(ok.length)) + '</button>' : '') + (sk.lk ? '<button class="bt' + (ok.length ? ' g' : '') + '" id="smblk">طبّقي الروابط (' + sk.lk + ')</button>' : '') + '<button class="bt g" id="smbno">رجوع للمراجعة</button></div>';
+    '<div class="rw">' + (ok.length ? '<button class="bt" id="smbgo">إضافة ' + ok.length + (' ' + smsOpsWord(ok.length)) + '</button>' : '') + (sk.lk ? '<button class="bt' + (ok.length ? ' g' : '') + '" id="smblk">تطبيق الروابط (' + sk.lk + ')</button>' : '') + '<button class="bt g" id="smbno">رجوع للمراجعة</button></div>';
   openSh();
   $('smbno').onclick = function () { smsReview(0); };
   if ($('smblk')) $('smblk').onclick = function () {
@@ -2158,21 +2158,21 @@ function smsSettingsHtml() {
       : 'مفعّلة ✓ تتابع كل البنوك والتطبيقات اللي ترسل عمليات مالية' + (s.skip.length ? '، ما عدا: ' + s.skip.map(esc).join('، ') : ''))
       : 'ما فيه إذن لقراءة الرسائل.';
   var btns = '';
-  if (NAT.ok && st !== 'granted' && !noPerm) btns = '<div class="rw"><button class="bt" id="smask">فعّلي قراءة الرسائل</button></div>';
+  if (NAT.ok && st !== 'granted' && !noPerm) btns = '<div class="rw"><button class="bt" id="smask">تفعيل قراءة الرسائل</button></div>';
   if (NAT.ok && st === 'granted') btns = '<label>وش أتابع؟</label><select id="smmode"><option value="all"' + (pick ? '' : ' selected') + '>كل البنوك (أسهل: يتابع كل مرسل ترسل عمليات مالية)</option><option value="pick"' + (pick ? ' selected' : '') + '>بنوك أختارها بنفسي</option></select>' +
-    '<div class="rw">' + (pick ? '<button class="bt g" id="smpick">اختاري البنوك</button>' : '') + (!pick && s.skip.length ? '<button class="bt g" id="smunskip">رجّعي المستبعدين</button>' : '') + '<button class="bt g" id="smgo">افحصي الحين</button></div>' +
-    '<label>الفحص يبدأ من (للأشهر السابقة اختاري مدة أطول)</label><select id="smrng">' + SMS_RNG.map(function (r) { return '<option value="' + r[0] + '"' + (s.rng === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>' +
+    '<div class="rw">' + (pick ? '<button class="bt g" id="smpick">اختيار البنوك</button>' : '') + (!pick && s.skip.length ? '<button class="bt g" id="smunskip">إرجاع المستبعدين</button>' : '') + '<button class="bt g" id="smgo">فحص الحين</button></div>' +
+    '<label>الفحص يبدأ من (مدة أطول للأشهر السابقة)</label><select id="smrng">' + SMS_RNG.map(function (r) { return '<option value="' + r[0] + '"' + (s.rng === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>' +
       '<label>العمليات الواضحة</label><select id="smauto"><option value="0"' + (s.auto ? '' : ' selected') + '>أنتظر موافقتك على كل وحدة</option><option value="1"' + (s.auto ? ' selected' : '') + '>أضيفها بنفسي (وتقدرين تتراجعين)</option></select>' +
-      '<p class="mut">الواضحة: شراء بالريال من متجر له اسم، ما يتعدّى ' + fm(SMS_AUTO_MAX) + ' ريال، في شهر مفتوح، وما يشبه شي مسجّل ولا قسط ولا بند. وأي رسالة ربطتيها برابط («اربطي كل رسالة مثل هذي» في المراجعة) تنعامل حسب رابطها: راتب، سلفة، سداد، دخل أو بند، بشرط يكون المبلغ بالريال والشهر مفتوح. وأي تحويل بين حساباتك يتجاهله التطبيق. تنطبق على الرسائل اللي توصل بعد ما تفعّلينها فقط. غيرها، وكل اللي قبلها، ينتظر مراجعتك.</p>' +
+      '<p class="mut">الواضحة: شراء بالريال من متجر له اسم، ما يتعدّى ' + fm(SMS_AUTO_MAX) + ' ريال، في شهر مفتوح، وما يشبه شي مسجّل ولا قسط ولا بند. وأي رسالة ربطتيها برابط («ربط كل رسالة مثل هذي» في المراجعة) تنعامل حسب رابطها: راتب، سلفة، سداد، دخل أو بند، بشرط يكون المبلغ بالريال والشهر مفتوح. وأي تحويل بين حساباتك يتجاهله التطبيق. تنطبق على الرسائل اللي توصل بعد ما تفعّلينها فقط. غيرها، وكل اللي قبلها، ينتظر مراجعتك.</p>' +
       ((s.links || []).length ? '<div class="rw"><button class="bt g" id="smlk">روابط الرسائل (' + s.links.length + ') ←</button></div>' : '') +
       ((s.alog || []).length ? '<div class="rw"><button class="bt g" id="smal">اللي أضفته بنفسي (' + s.alog.length + ') ←</button></div>' : '') +
       smsMineHtml(s);   /* 1.17.1: only where the phone's messages are read: the list is for what the reader ignores by itself */
-  var help = noPerm ? '<ol class="mut" style="line-height:1.9;padding-inline-start:20px;margin:8px 0"><li>في تطبيق الرسائل: اضغطي على رسالة البنك مطوّلاً ← «مشاركة» ← «فيّاض». أو حدّدي نص الرسالة وافتحي ⋮ ← «فيّاض».</li><li>أو انسخي الرسالة والصقيها في الخانة تحت.</li></ol><p class="mut">تطلع لك العملية في المراجعة، وتقدرين تعدّلين تاريخها لو الرسالة ما فيها تاريخ.</p>' : NAT.ok && st !== 'granted' ? '<p class="mut">لو ما ظهرت نافذة الإذن أو كان الخيار رمادي: أندرويد يمنع التطبيقات اللي تنزل من خارج المتجر. افتحي «معلومات التطبيق» ← النقاط الثلاث ⋮ ← «السماح بالإعدادات المقيّدة»، وبعدها فعّلي الإذن من «الأذونات ← الرسائل».</p><div class="rw"><button class="bt g" id="smopen">افتحي معلومات التطبيق</button></div>' : '';
+  var help = noPerm ? '<ol class="mut" style="line-height:1.9;padding-inline-start:20px;margin:8px 0"><li>في تطبيق الرسائل: اضغطي على رسالة البنك مطوّلاً ← «مشاركة» ← «فيّاض». أو حدّدي نص الرسالة وافتحي ⋮ ← «فيّاض».</li><li>أو انسخي الرسالة والصقيها في الخانة تحت.</li></ol><p class="mut">تطلع لك العملية في المراجعة، وتقدرين تعدّلين تاريخها لو الرسالة ما فيها تاريخ.</p>' : NAT.ok && st !== 'granted' ? '<p class="mut">لو ما ظهرت نافذة الإذن أو كان الخيار رمادي: أندرويد يمنع التطبيقات اللي تنزل من خارج المتجر. افتحي «معلومات التطبيق» ← النقاط الثلاث ⋮ ← «السماح بالإعدادات المقيّدة»، وبعدها فعّلي الإذن من «الأذونات ← الرسائل».</p><div class="rw"><button class="bt g" id="smopen">فتح معلومات التطبيق</button></div>' : '';
   return '<h3 style="margin-top:14px">' + ic('chat') + ' رسائل البنك</h3><p class="mut">' + (noPerm ? 'يوصل التطبيق رسائل البنك لما تشاركينها له أو تلصقينها، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ.' : 'يقرا التطبيق رسائل المرسلين اللي أسماءهم حروف (البنوك والتطبيقات) أو أرقامهم القصيرة (3 إلى 6 أرقام مثل 900 حق STC)، على جوالك، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ. رسائل أرقام الجوالات العادية ما تنقرا أبداً.') + ' ما يرسل شي لأي مكان، وكل عملية تنتظر موافقتك قبل ما تنضاف لشهرها' + (s.auto ? '، إلا الواضحة اللي اخترتي إضافتها بنفسي (الخيار تحت).' : '.') + '</p>' +
     '<div class="mut" id="smst">' + perm + '</div>' + btns + help +
     (n ? '<div class="rw"><button class="bt" id="smrev">' + n + ' ' + smsOpsWord(n) + ' تنتظر المراجعة ←</button></div>' : '') +
-    '<label>الصقي رسالة بنك (تجربة أو إضافة يدوية). افصلي بين الرسائل بسطر فاضي</label><textarea id="smpt" rows="4" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)"></textarea>' +
-    '<div class="rw"><button class="bt g" id="smpa">حلّلي</button></div><div id="smout"></div>';
+    '<label>لصق رسالة بنك (تجربة أو إضافة يدوية). بين الرسائل سطر فاضي</label><textarea id="smpt" rows="4" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)"></textarea>' +
+    '<div class="rw"><button class="bt g" id="smpa">تحليل</button></div><div id="smout"></div>';
 }
 function smsWireSettings() {
   var q = function (id) { return $(id); };
@@ -2219,7 +2219,7 @@ function smsWireSettings() {
 }
 function smsAnalyze() {
   var out = $('smout'), msgs = smsSplit($('smpt').value);
-  if (!msgs.length) { out.innerHTML = '<div class="mut">الصقي الرسالة أول.</div>'; return; }
+  if (!msgs.length) { out.innerHTML = '<div class="mut">الرسالة مطلوبة.</div>'; return; }
   SMSTMP = [];
   var h = msgs.map(function (m) {
     var p = smsParse(m, 0, Date.now());
@@ -2228,7 +2228,7 @@ function smsAnalyze() {
     var b = smsBlock(p.ts);
     return '<div class="ln"><span>✓ ' + (p.kind === 'out' ? '↓ ' : '↑ ') + SMS_LABEL[p.sub] + (p.mer ? ' • ' + esc(p.mer) : '') + (p.card ? ' • بطاقة ' + esc(p.card) : '') + '<br><span class="mut">' + smsFmtDate(p.ts) + ' • تنحسب في ' + smsCover(b) + '</span></span><b>' + fm(p.amt) + ' ' + esc(p.cur) + '</b></div>';
   }).join('');
-  if (SMSTMP.length) h += '<div class="rw"><button class="bt" id="smadd">أضيفي ' + SMSTMP.length + (SMSTMP.length === 1 ? ' للمراجعة' : ' للمراجعة') + '</button></div>';
+  if (SMSTMP.length) h += '<div class="rw"><button class="bt" id="smadd">إضافة ' + SMSTMP.length + (SMSTMP.length === 1 ? ' للمراجعة' : ' للمراجعة') + '</button></div>';
   out.innerHTML = h;
   if ($('smadd')) $('smadd').onclick = function () {
     var n = smsIngest(SMSTMP.map(function (m) { return { a: '', b: m, d: 0 }; }), true).n;
@@ -2250,7 +2250,7 @@ function smsPickSheet(all) {
   }).join('');
   $('shb').innerHTML = '<h3>' + ic('chat') + ' أي بنوك أتابع؟</h3><p class="mut">هذي المرسلين اللي لقيتهم في آخر 90 يوم. اختاري بنوكك بس. رسائل الأشخاص ما أقراها أبداً.</p>' +
     (rows || '<div class="mut" style="padding:8px 0">ما لقيت رسائل بنكية بآخر 90 يوم. لو بنكك يرسل من رقم مو اسم، الصقي رسائله في خانة اللصق في الإعدادات.</div>') +
-    '<div class="rw">' + (rows ? '<button class="bt" id="smsv">حفظ وابدأي الفحص</button>' : '') + (all ? '' : '<button class="bt g" id="small">عرض كل المرسلين</button>') + '<button class="bt g" id="smcl">إلغاء</button></div>';
+    '<div class="rw">' + (rows ? '<button class="bt" id="smsv">حفظ وبدء الفحص</button>' : '') + (all ? '' : '<button class="bt g" id="small">عرض كل المرسلين</button>') + '<button class="bt g" id="smcl">إلغاء</button></div>';
   openSh();
   $('smcl').onclick = closeSh;
   if ($('small')) $('small').onclick = function () { smsPickSheet(true); };

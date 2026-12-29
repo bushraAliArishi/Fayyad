@@ -126,7 +126,7 @@
         if (!d || typeof d !== 'object') return '';
         var amt = num(d.amt), r = owedLeft(d), pd = amt - r, c = counted(d), st = '', b;
         if (c) st = '<div class="mut" style="margin-top:4px">' + ic('check', 's') + ' محسوب في متبقي ' + esc(per(c.k)) + ' (' + sg(c.a) + ')</div>';
-        else if ((b = blockOf(d.date, D.pay)) && !closed(b.y, b.m)) st = '<div class="rw" style="margin-top:6px"><button class="bt g" data-dc="' + i + '">سجّليه في متبقي ' + esc(covName(b.m)) + '</button></div>';
+        else if ((b = blockOf(d.date, D.pay)) && !closed(b.y, b.m)) st = '<div class="rw" style="margin-top:6px"><button class="bt g" data-dc="' + i + '">تسجيله في متبقي ' + esc(covName(b.m)) + '</button></div>';
         return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><div style="min-width:0"><b>' + esc(t(d.who)) + ' • ' + esc(t(d.what)) + '</b>' +
           '<div class="mut">' + (d.dir === 'owe' ? 'عليّ' : 'لي') + ' • ' + esc(t(d.date)) + (d.why ? ' • السبب: ' + esc(d.why) : '') + '</div></div><b>' + fm(amt) + '</b></div>' +
           '<div class="bar"><i data-w="' + (amt ? pd / amt * 100 : 0) + '"></i></div>' +
@@ -188,7 +188,7 @@
     var d = D.debts[i], r = owedLeft(d), owe = d.dir === 'owe';
     if (!Array.isArray(d.pays)) d.pays = [];
     $('shb').innerHTML = '<h3>' + (owe ? 'سداد دفعة' : 'استلام دفعة') + ' — ' + esc(d.who) + '</h3><p class="mut">المتبقي ' + fm(r) + '</p><label>المبلغ</label>' +
-      '<input id="z1" type="number" inputmode="decimal" value="' + r + '"><label>' + (owe ? 'سجّليها كمصروف في الفترة الحالية؟' : 'سجّليها كدخل في الفترة الحالية؟') + '</label>' +
+      '<input id="z1" type="number" inputmode="decimal" value="' + r + '"><label>' + (owe ? 'تسجيلها كمصروف في الفترة الحالية؟' : 'تسجيلها كدخل في الفترة الحالية؟') + '</label>' +
       '<select id="z2"><option value="1">نعم</option><option value="0">لا</option></select><div class="rw"><button class="bt" id="zs">حفظ</button><button class="bt g" id="zc">إلغاء</button></div>';
     openSh(); $('zc').onclick = closeSh;
     $('zs').onclick = function () {

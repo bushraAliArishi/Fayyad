@@ -41,13 +41,12 @@ ok(O.parseForm('0', '25').err === O.MSG.zero, 'zero is not a salary');
 
 /* ---------- 2) the sentences ---------- */
 const FEM = /اكتبي|تأكدي|تبين|تحطينه|اضغطي|ابدئي|اختاري|تقدرين|حطي/;
-['empty', 'zero', 'big'].forEach(k => {
+['zero', 'big'].forEach(k => {
   ok(FEM.test(O.MSG[k]), 'message "' + k + '" is written in the feminine in the file (the converter handles the masculine)');
   const m = G.text(O.MSG[k]);
   ok(m !== O.MSG[k] && !FEM.test(m), 'message "' + k + '" becomes masculine with nothing feminine left  [got "' + m + '"]');
 });
-['shape', 'day'].forEach(k => eq(G.text(O.MSG[k]), O.MSG[k], 'message "' + k + '" says the same to everyone'));
-eq(G.text(O.MSG.empty), 'اكتب راتبك بالأرقام، مثل 8000.', 'empty, masculine');
+['empty', 'shape', 'day'].forEach(k => eq(G.text(O.MSG[k]), O.MSG[k], 'message "' + k + '" says the same to everyone'));
 eq(G.text(O.MSG.big), 'الرقم كبير مرة، تأكد من الراتب.', 'big, masculine');
 eq(G.text(O.MSG.zero), 'الراتب لازم يكون أكبر من صفر. وإذا ما تبي تحطه الحين اضغط «أضبطها بعدين».', 'zero, masculine');
 ok(O.MSG.zero.indexOf('«أضبطها بعدين»') >= 0, 'the zero message names the button that really exists ("أضبطها بعدين")');

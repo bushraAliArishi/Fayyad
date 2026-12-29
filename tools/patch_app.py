@@ -33,10 +33,10 @@ rep('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preco
 rep('<script>\nconst CATS=', '<script src="native.js"></script>\n<script src="icons.js"></script>\n<script src="events.js"></script>\n<script src="fixed.js"></script>\n<script src="sms.js"></script>\n<script src="tools.js"></script>\n<script src="markets.js"></script>\n<script src="motion.js"></script>\n<script>\nconst CATS=')
 
 # ---- nav: Events tab ----
-rep('<button data-v="o">الأهداف</button>', '<button data-v="o">الأهداف</button><button data-v="e">المناسبات</button>')
-rep('<button data-v="m">الشهر</button>', '<button data-v="m">الشهر</button><button data-v="f">الثوابت</button>')
-rep('<button data-v="g">الإعدادات</button>', '')
-rep('<div style="display:flex;gap:8px;align-items:center"><button id="eye"', '<div style="display:flex;gap:8px;align-items:center;flex:none"><button id="mk" aria-label="الذهب والفضة" style="border:0;border-radius:99px;min-height:36px;min-width:36px;background:rgba(255,255,255,.22);font-size:16px;color:#fff"></button><button id="gear" aria-label="الإعدادات" style="border:0;border-radius:99px;min-height:36px;min-width:36px;background:rgba(255,255,255,.22);font-size:16px;color:#fff"></button><button id="eye"')
+# 1.18.0: five places in the bar. الالتزامات (ثوابت + أقساط) and الخطة (أهداف + مناسبات) each hold two screens, switched at the top of the screen (more.js)
+rep('<button data-v="m">الشهر</button><button data-v="p">الأقساط</button><button data-v="o">الأهداف</button><button data-v="s">التحليل</button><button data-v="g">الإعدادات</button>',
+    '<button data-v="m">الشهر</button><button data-v="f">الالتزامات</button><button data-v="o">الخطة</button><button data-v="s">التحليل</button><button data-v="g">الإعدادات</button>')
+rep('<div style="display:flex;gap:8px;align-items:center"><button id="eye"', '<div style="display:flex;gap:8px;align-items:center;flex:none"><button id="mk" aria-label="الذهب والفضة" style="border:0;border-radius:99px;min-height:36px;min-width:36px;background:rgba(255,255,255,.22);font-size:16px;color:#fff"></button><button id="eye"')
 
 # ---- database: her sheet data on the first run, empty only after "start over" ----
 rep("let D;try{D=JSON.parse(localStorage.getItem('sp26v2'))}catch(e){}\n"
@@ -71,7 +71,7 @@ rep('<label>قسط السيارة (ضمن تحويل بابا)</label><input id=
 rep("S.car=+$('s2').value||0;", '')
 rep('<label>الراتب الشهري (${D.cur})</label><input id="s1" type="number" inputmode="decimal" value="${S.s}">', '<div class="rw" style="margin-top:0"><button class="bt g" data-go="f">الراتب والثوابت الشهرية ←</button></div>')
 rep("S.s=+$('s1').value||0;", '')
-rep('<div class="rw"><button class="bt g" id="ny">ابدئي سنة ${ny}</button></div>', '')
+rep('<div class="rw"><button class="bt g" id="ny">بدء سنة ${ny}</button></div>', '')
 rep(" $('ny').onclick=()=>{newYear(ny);setYear(ny);save();go('m',1)};\n", '')
 rep('value="${S.goal}"', 'value="${S.goal||\'\'}"')
 rep('value="${D.base||0}"', 'value="${D.base||\'\'}"')
@@ -79,18 +79,18 @@ rep('ادخار سابق قبل 2026 (يدخل في حساب الأهداف)', '
 rep('القفل في نسخة الويب حاجز بسيط وما يغني عن حماية جوالك؛ القفل بالبصمة الحقيقي في تطبيق الجوال. إخفاء الأرقام لا يشمل خانات الإدخال.',
     'القفل هنا حاجز بسيط داخل التطبيق وما يغني عن قفل الجوال نفسه. إخفاء الأرقام لا يشمل خانات الإدخال.')
 rep('<h3 style="margin-top:14px">النسخ الاحتياطي والحفظ السحابي</h3><div class="mut" id="cst">${CS||(CL?\'متصل بالسحابة ✓\':\'السحابة غير متاحة، البيانات على هذا الجهاز فقط\')}</div>'
-    '<div class="rw"><button class="bt g" id="cp">احفظي الحين</button><button class="bt g" id="cr">استرجعي</button><button class="bt g" id="ce">تصدير</button></div>'
-    '<label>استيراد نسخة (الصقي النص)</label><textarea id="ci" rows="3" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)"></textarea>'
+    '<div class="rw"><button class="bt g" id="cp">حفظ الحين</button><button class="bt g" id="cr">استرجاع</button><button class="bt g" id="ce">تصدير</button></div>'
+    '<label>استيراد نسخة (لصق النص)</label><textarea id="ci" rows="3" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)"></textarea>'
     '<div class="rw"><button class="bt g" id="cim">استيراد</button></div><div class="rw"><button class="bt d" id="rs">إرجاع بيانات الشييت الأصلية</button></div>',
     '${evSettingsHtml()}${smsSettingsHtml()}<h3 style="margin-top:14px">${ic(\'backup\')} النسخ الاحتياطي</h3>'
     '<p class="mut">بياناتك محفوظة في قاعدة بيانات على هذا الجوال فقط، بدون حساب وبدون إنترنت. لو انحذف التطبيق أو ضاع الجوال ما فيه نسخة غير اللي تحفظينها بنفسك.</p>'
-    '<div class="mut" id="cst">${CS||\'\'}</div><div class="rw"><button class="bt g" id="ce">احفظي نسخة</button><button class="bt g" id="cim">استوردي نسخة</button></div><div id="cokw" class="rw"></div>'
+    '<div class="mut" id="cst">${CS||\'\'}</div><div class="rw"><button class="bt g" id="ce">حفظ نسخة</button><button class="bt g" id="cim">استيراد نسخة</button></div><div id="cokw" class="rw"></div>'
     '<div class="rw"><button class="bt g" id="rh">إرجاع بيانات الشييت (يستبدل كل شي)</button></div><div class="rw"><button class="bt d" id="rs">مسح كل البيانات والبدء من جديد</button></div>')
 rep("$('mo').onclick=()=>{const was=D.mo!==0;D.mo=was?0:1;save();render();swPlay('mo',was)};", "$('mo').onclick=()=>{const was=D.mo!==0;D.mo=was?0:1;save();render();swPlay('mo',was)};evWireSettings();smsWireSettings();if(window.mkWireSettings)mkWireSettings();")
 rx(r"\n \$\('cp'\)\.onclick=.*?go\('m',M\)\}\}(?=\nfunction sheet\()",
    "\n $('ce').onclick=async()=>{$('cst').textContent=await exportData()};\n"
    " $('cim').onclick=evImportPick;\n"
-   " let c2=0;$('rh').onclick=function(){if(!c2){c2=1;this.textContent='اضغطي مرة ثانية للتأكيد (يستبدل كل بياناتك الحالية)';return}D=herState();fxBoot();M=curBlock().m;save();evSync();go('m',M)};\n let c=0;$('rs').onclick=function(){if(!c){c=1;this.textContent='اضغطي مرة ثانية للتأكيد (يمسح كل شي)';return}D=freshState();fxBoot();M=curBlock().m;save();evSync();go('m',M)}}")
+   " let c2=0;$('rh').onclick=function(){if(!c2){c2=1;this.textContent='ضغطة ثانية للتأكيد (يستبدل كل بياناتك الحالية)';return}D=herState();fxBoot();M=curBlock().m;save();evSync();go('m',M)};\n let c=0;$('rs').onclick=function(){if(!c){c=1;this.textContent='ضغطة ثانية للتأكيد (يمسح كل شي)';return}D=freshState();fxBoot();M=curBlock().m;save();evSync();go('m',M)}}")
 rx(r"async function exportData\(\)\{.*?\}\n(?=const PRE=)",
    "async function exportData(){const j=JSON.stringify(D,null,1);return NAT.exportBackup('budget-backup-'+isoToday()+'.json',j)}\n")
 
@@ -106,7 +106,17 @@ rep("$('fab').style.display=V=='m'||V=='o'||V=='p'?'block':'none';",
     "$('fab').style.display=V=='m'||V=='o'||V=='p'||V=='e'||V=='f'?'block':'none';$('fab').setAttribute('aria-label',V=='f'?'إضافة ثابت':V=='e'?'إضافة مناسبة':V=='o'?'إضافة هدف':V=='p'?'إضافة قسط':'إضافة بند');")
 rep("({m:month,s:analysis,p:instPg,o:goalsPg,g:sets})[V]();", "$('app').classList.remove('noan');({m:month,s:analysis,p:instPg,o:goalsPg,e:evPage,f:fxPage,k:window.mkPage||month,g:sets})[V]();")
 rep("const ORD={m:0,p:1,o:2,s:3,y:3,g:4};", "const ORD={m:0,f:1,p:2,o:3,e:4,s:5,y:5,g:6,k:7};")
-rep("else if(h&&'psgo'.includes(h))V=h;", "else if(h&&'psgoefk'.includes(h))V=h;")
+rep("else if(h&&'psgo'.includes(h))V=h;", "else if(h.length==1&&'psgoefk'.includes(h))V=h;else if(window.MORE&&/^g-[a-z]+$/.test(h)){V='g';SG=MORE.valid(h.slice(2))?h.slice(2):''}")
+rep("function ph(){const h=location.hash.slice(1),x=/^m-(\\d+)$/.exec(h);", "function ph(){const h=location.hash.slice(1),x=/^m-(\\d+)$/.exec(h);SG='';")
+rep("let V='m',M=curBlock().m;", "let V='m',M=curBlock().m,SG='';")
+rep("const NK=()=>V+'|'+(V=='m'?M:'')+'|'+D.cur;", "const NK=()=>V+'|'+(V=='m'?M:V=='g'?SG:'')+'|'+D.cur;")
+rep("function slide(same){const k=ORD[V]*20+(V=='m'?M:0),", "function slide(same){const k=ORD[V]*20+(V=='m'?M:V=='g'&&SG?1:0),")
+# the bar lights the place a screen belongs to; two-way switch on top of the screens that share a place; settings start at the top
+rep("document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==V));", "document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==(window.MORE&&MORE.NAVG[V]||V)));")
+rep("})[V]();memC();slide(same);", "})[V]();if(window.MORE){const sg=MORE.seg(V);if(sg)$('app').insertAdjacentHTML('afterbegin',sg);if(V!='m')MORE.leave()}if(V=='g'&&!same)scrollTo(0,0);memC();slide(same);")
+rep("k:'الذهب والفضة',g:'الإعدادات'},SB={", "k:'الذهب والفضة',g:'الإعدادات'},SB={")
+rep("k:'أسعار مباشرة بالريال والأخبار',g:'الإعدادات'};", "k:'أسعار مباشرة بالريال والأخبار',g:'المظهر والتنبيهات والنسخ الاحتياطي'};")
+
 rep("{const gb=$('gear');if(gb)gb.innerHTML=ic('gear')}", "{const gb=$('gear');if(gb)gb.innerHTML=ic('gear')}if(window.mkHdr)mkHdr();")
 rep("ph();initCloud();showLock();", "if(window.IDN)IDN.apply();ph();initCloud();showLock();evInit();fxInit();smsInit();")
 rep("function render(){\n const nk=NK()", "function render(){\n if(window.IDN)IDN.apply();\n const nk=NK()")
@@ -155,6 +165,13 @@ rep("else{S.items=S.items.filter(i=>i.id!=k);S.items.forEach(i=>{if(i.pa==k)i.pa
     "else fxDelItem(k)")
 rep("function moveInd(){const b=document.querySelector('nav button.on'),i=document.querySelector('nav .ind');if(b&&i){",
     "function moveInd(){const b=document.querySelector('nav button.on'),i=document.querySelector('nav .ind');if(i)i.style.opacity=b?1:0;if(b&&i){")
+# 1.18.0: the leaf under the bar keeps its place in the individual `translate` property. motion.js turns it with the individual `rotate` property, and the order of the
+# individual properties is translate, rotate, scale, transform: with the place in `transform` the turn came first and carried the slide along with it, so for a moment the
+# leaf swelled to three times its width and swung out of the screen. An engine without `translate` has no `rotate` either (nothing turns there), so it keeps `transform`.
+rep("transition:transform .5s cubic-bezier(.3,1.4,.5,1),width .5s;z-index:0}",
+    "transition:translate .5s cubic-bezier(.3,1.4,.5,1),transform .5s cubic-bezier(.3,1.4,.5,1),width .5s;z-index:0}")
+rep("i.style.width=b.offsetWidth+'px';i.style.transform='translateX('+b.offsetLeft+'px)'}}",
+    "i.style.width=b.offsetWidth+'px';if(window.CSS&&CSS.supports&&CSS.supports('translate','1px')){i.style.translate=b.offsetLeft+'px';i.style.transform=''}else i.style.transform='translateX('+b.offsetLeft+'px)'}}")
 
 # ---- closed months: every month before the current pay period can't be edited or deleted; adding stays possible ----
 rep("const b=e.target.closest('button');if(!b)return;\n if(b.dataset.m)go('m',+b.dataset.m)",
@@ -402,6 +419,49 @@ rep("async function exportData(){const j=JSON.stringify(D,null,1);return NAT.exp
     "async function exportData(){const o=Object.assign({},D);delete o.pin;delete o.pinf;const j=JSON.stringify(o,null,1);return NAT.exportBackup(")
 # a restored backup never switches the automatic adding of bank messages back on: an old backup would otherwise replay every message that came after it (sms.js, "the switch")
 rep("function applyState(o){D=o;migrate();", "function applyState(o){const lock={pin:D.pin,pinf:D.pinf};D=o;delete D.pin;delete D.pinf;if(lock.pin)D.pin=lock.pin;if(lock.pinf)D.pinf=lock.pinf;if(D.sms&&typeof D.sms==='object'){D.sms.auto=0;delete D.sms.autoFrom}migrate();")
+
+# 1.18.0 looks (skins): skin.css («مرسوم») and skin-glass.css («زجاج») load after look.css and act only under <html data-skin>, which skin.js sets from D.skin.
+# Classic (no D.skin) keeps its own colours and shapes. more.js (same release) arranges the screens: a five-place bar, a two-way switch inside
+# الالتزامات and الخطة, and Settings as a short list whose rows open one page each. Every control keeps its id and its wiring.
+rep('</style><link rel="stylesheet" href="look.css"></head><body>', '</style><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="skin.css"><link rel="stylesheet" href="skin-glass.css"></head><body>')
+rep('<script src="identity.js"></script>', '<script src="identity.js"></script>\n<script src="skin.js"></script>\n<script src="more.js"></script>')
+rep("if(window.IDN)IDN.apply();", "if(window.IDN)IDN.apply();if(window.SKIN)SKIN.apply();", n=2)
+rep("if(window.IDN)IDN.wire();if(window.GEN)GEN.wire();", "if(window.IDN)IDN.wire();if(window.SKIN)SKIN.wire();if(window.GEN)GEN.wire();")
+# the gold and silver switch adds its own card right after the first child of the page; it moves to sit after the messages group
+rep("if(window.mkWireSettings)mkWireSettings();", "if(window.mkWireSettings)mkWireSettings();{const mk=$('mka'),c=mk&&mk.closest('.card'),t=$('sg-mk');if(c&&t){const sw=c.querySelector('.swr');if(sw)t.appendChild(sw);c.remove()}}")
+
+# 1.18.0 arrangement of the Month screen: the percent strip and the type donut leave it (the strip repeats the salary-split card of Analysis, the donut moves there),
+# and the groups fold: the header is the toggle, a small pencil next to the amounts opens the monthly cap, paid-up groups start folded (more.js).
+rep("+liveCards(t,rem)+(window.AI?AI.card():'')+splitMini(t);", "+liveCards(t,rem)+(window.AI?AI.card():'');")
+rep(" if(t.paid>0){const ca=[0,0,0,0,0];t.r.forEach(o=>{if(o.p&&!isW(o))ca[o.c]+=o.a});h+=`<div class=\"card\"><h3>توزيع المصروف حسب النوع</h3>${donut(ca)}</div>`}\n", "")
+rep("function analysis(){summ();const a=$('app').innerHTML;yrs();$('app').innerHTML=splitHtml()+",
+    "function monthDonutHtml(){const t=tot(M);if(!(t.paid>0))return'';const ca=[0,0,0,0,0];t.r.forEach(o=>{if(o.p&&!isW(o))ca[o.c]+=o.a});return `<div class=\"card\"><h3>${ic('chart')} توزيع المصروف حسب النوع (${covName(M)})</h3>${donut(ca)}</div>`}\n"
+    "function analysis(){summ();const a=$('app').innerHTML;yrs();$('app').innerHTML=monthDonutHtml()+splitHtml()+")
+rep("return `<button class=\"gh gb\" data-cap=\"${g[0]}\"><span><i class=\"ico\">${ic(g[2])}</i>${g[1]}</span><span class=\"gn\"><b>${fm(pd)}</b> <span class=\"mut\">${cap?'من سقف '+fm(cap):'من '+fm(pl)}</span></span><i class=\"gp\">",
+    "return `<div class=\"gh gb\" data-cap=\"${g[0]}\" data-done=\"${rs.some(o=>o.a>0)&&rs.every(o=>o.p||!o.a||o.lp)?1:0}\"><span><i class=\"ico\">${ic(g[2])}</i>${g[1]}<i class=\"gcv\" aria-hidden=\"true\"></i></span><span class=\"gn\"><b>${fm(pd)}</b> <span class=\"mut\">${cap?'من سقف '+fm(cap):'من '+fm(pl)}</span><button type=\"button\" class=\"gc\" data-cap=\"${g[0]}\" aria-label=\"سقف ${g[1]}\">${ic('pen','s')}</button></span><i class=\"gp\">")
+rep("${cap?` style=\"background:${rt>=1?'var(--bad)':rt>=.8?'#f5a623':'var(--ac)'}\"`:''}></i></i></button>`+(window.wkStripsHtml",
+    "${cap?` style=\"background:${rt>=1?'var(--bad)':rt>=.8?'#f5a623':'var(--ac)'}\"`:''}></i></i><button type=\"button\" class=\"gt\" data-gt=\"${g[0]}\" aria-expanded=\"true\" aria-label=\"${g[1]}\"></button></div>`+(window.wkStripsHtml")
+rep("h=smsBanner(fxLockWrap(h));$('app').innerHTML=h}", "h=smsBanner(fxLockWrap(h));$('app').innerHTML=h;if(window.MORE)MORE.fold()}")
+rep("\n if(b.dataset.m)go('m',+b.dataset.m)\n else if(b.dataset.v)", "\n if(b.dataset.gt&&window.MORE)MORE.toggle(b.dataset.gt)\n else if(b.dataset.gta&&window.MORE)MORE.toggleAll()\n else if(b.dataset.m)go('m',+b.dataset.m)\n else if(b.dataset.v)")
+
+SETS_NEW = r"""function sets(){const ny=Math.max(...Object.keys(D.yrs).map(Number))+1;const aiH=window.AI?AI.settingsHtml():'';const H=id=>' data-sgs="'+id+'"'+(SG===id?'':' hidden');const strip=h=>String(h||'').replace(/^<h3[^>]*>[\s\S]*?<\/h3>/,'');const evH=strip(evSettingsHtml()),smH=strip(smsSettingsHtml());$('app').innerHTML=`${window.MORE?(SG?MORE.bar():MORE.hub()):''}
+<section class="card sg2" id="sg-pay"${H('pay')}><h2 class="sgh">${ic('banknote')} الراتب والتوفير</h2><div class="rw" style="margin-top:0"><button class="bt g" data-go="f">الراتب والثوابت الشهرية ←</button></div><label>هدف حساب المستقبل السنوي</label><input id="s3" type="number" inputmode="decimal" value="${S.goal||''}"><label>ادخار سابق قبل بدء التطبيق (يدخل في إجمالي الادخار)</label><input id="s5" type="number" inputmode="decimal" value="${D.base||''}"><label>يوم نزول الراتب (من كل شهر)</label><input id="s6" type="number" inputmode="numeric" min="${MIN_PAY_DAY}" max="${MAX_PAY_DAY}" value="${payD()}"><p class="mut">من 1 إلى 15 يتسمّى الشهر باسمه، ومن 16 وطالع يتسمّى باسم الشهر اللي بعده. مثال: راتب ${payD()} ${AM[11]} يغطي ${covName(12)}.</p><label>ملاحظة ${covName(M)}</label><input id="s4" value="${esc(S.m[M].note||'')}"><div class="rw"><button class="bt" id="ss">حفظ</button></div></section>
+<section class="card sg2" id="sg-look"${H('look')}><h2 class="sgh">${ic('sparkle')} المظهر والحركة</h2>${window.SKIN?SKIN.settingsHtml():''}${window.IDN?IDN.settingsHtml():''}<h3 style="margin-top:14px">${ic('refresh')} الحركة</h3><div class="swr"><span><b id="mol">الحركات</b><small class="mut">حركة الدفع والأرقام والإشعارات</small></span><button class="bloom" id="mo" type="button" role="switch" aria-checked="${D.mo!==0}" aria-labelledby="mol">${[0,1,2,3,4,5].map(i=>`<i style="--r:${i*60}deg;--i:${i}"></i>`).join('')}</button></div>${D.mo!==0&&matchMedia('(prefers-reduced-motion:reduce)').matches?'<p class="mut">الجوال مفعّل عليه خيار تقليل الحركة: الموج والورد واقفين، وحركات الضغط تشتغل إلا إذا أُوقف خيار «الحركات» أعلاه.</p>':''}${petSettingsHtml()}</section>
+${window.GEN?'<section class="sg2" id="sg-voice"'+H('voice')+'>'+GEN.settingsHtml().replace('<h3>','<h2 class="sgh">').replace('</h3>','</h2>')+'</section>':''}
+<section class="card sg2" id="sg-priv"${H('priv')}><h2 class="sgh">${ic('lock')} الخصوصية والقفل</h2><div class="swr"><span><b id="hdl">إخفاء الأرقام</b><small class="mut">تظهر نقاط بدل المبالغ</small></span><button class="ink" id="hd" type="button" role="switch" aria-checked="${!!D.hide}" aria-labelledby="hdl"><span class="ink-fill"></span><span class="ink-knob"></span></button></div><label>رمز قفل (4 أرقام)</label><input id="pn" type="password" inputmode="numeric" maxlength="4"><div class="rw"><button class="bt g" id="pset">تعيين الرمز</button>${D.pin?'<button class="bt g" id="prm">إلغاء القفل</button>':''}</div><p class="mut">القفل هنا حاجز بسيط داخل التطبيق وما يغني عن قفل الجوال نفسه. إخفاء الأرقام لا يشمل خانات الإدخال.</p></section>
+${evH?`<section class="card sg2" id="sg-ev"${H('ev')}><h2 class="sgh">${ic('bell')} تنبيهات المناسبات</h2>${evH}</section>`:''}
+${smH?`<section class="card sg2" id="sg-sms"${H('sms')}><h2 class="sgh">${ic('receipt')} رسائل البنك</h2>${smH}</section>`:''}
+${aiH?`<section class="card sg2" id="sg-ai"${H('ai')}><h2 class="sgh">${ic('sparkle')} المساعد الذكي</h2>${strip(aiH)}</section>`:''}
+${window.NAT&&NAT.ok&&window.mkWireSettings?`<section class="card sg2" id="sg-mk"${H('mk')}><h2 class="sgh">${ic('gold')} الذهب والفضة</h2></section>`:''}
+<section class="card sg2" id="sg-data"${H('data')}><h2 class="sgh">${ic('backup')} النسخ الاحتياطي والبيانات</h2><p class="mut">بياناتك محفوظة في قاعدة بيانات على هذا الجوال فقط، بدون حساب وبدون إنترنت. لو انحذف التطبيق أو ضاع الجوال ما تبقى إلا النسخة المحفوظة يدويًا.</p><div class="mut" id="cst">${CS||''}</div><div class="rw"><button class="bt g" id="ce">حفظ نسخة</button><button class="bt g" id="cim">استيراد نسخة</button></div><div id="cokw" class="rw"></div><div class="rw"><button class="bt g" id="rh">إرجاع بيانات الشييت (يستبدل كل شي)</button></div></section>
+<section class="card sg2 sgdz" id="sg-danger"${H('danger')}><h2 class="sgh">${ic('warn')} مسح البيانات</h2><p class="mut">يحذف كل البيانات من هذا الجوال ويبدأ من جديد. الأفضل حفظ نسخة قبله.</p><div class="rw"><button class="bt d" id="rs">مسح كل البيانات والبدء من جديد</button></div></section>`;"""
+A = "function sets(){const ny=Math.max(...Object.keys(D.yrs).map(Number))+1;$('app').innerHTML=`${window.GEN?GEN.settingsHtml():''}<div class=\"card\">"
+B = "</div></div>`;\n $('ss').onclick="
+assert s.count(A)==1, 'sets() start not found exactly once'
+i = s.index(A)
+j = s.index(B, i)
+assert s.count(B)==1 or j-i < 9000, 'sets() end not where expected'
+s = s[:i] + SETS_NEW + "\n $('ss').onclick=" + s[j+len(B):]
 
 open(OUT, 'w', encoding='utf-8').write(s)
 # the content security policy goes in last: it carries the hash of the page's one inline script, so nothing may change the page after this

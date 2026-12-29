@@ -124,7 +124,7 @@ function petCard(t, rem) {
     var al = x.free < 0 ? 'ينقصك ' + fm(-x.free) + ' ريال للالتزامات' : 'المسموح اليوم ' + fm(x.free / x.left) + ' ريال';
     var nm = esc(c.name);
     return '<div class="card pet' + petCls(c.st) + '" data-n="' + n + '" data-ch="' + c.ch + '">' +
-      '<button type="button" class="pet-art" data-pet="1" aria-label="' + petT('اضغطي', 'اضغط') + ' على ' + nm + ' ليسولف">' + petArt(n, c, { uid: 'c' }) + '</button>' +
+      '<button type="button" class="pet-art" data-pet="1" aria-label="الضغط على ' + nm + ' ليسولف">' + petArt(n, c, { uid: 'c' }) + '</button>' +
       '<div class="pet-body"><div class="pet-hd"><b class="pet-nm">' + nm + '</b></div>' +
       '<p class="pet-say" aria-live="polite">' + esc(petLine(c.ch, n, petK(), g)) + '</p>' +
       '<div class="pet-bars" aria-hidden="true">' + bars + '</div><div class="pet-al">' + al + '</div></div></div>';
@@ -179,7 +179,7 @@ function petCurName(c) { var l = PET.chars(); for (var i = 0; i < l.length; i++)
 function petPickHtml() {
   var c = petCfg(), n = petPv || 3, chars = petChars(), h = '';
   var g = petG(), vh = PET.vhas && PET.vhas(c.ch);
-  h += '<div class="pet-prev' + petCls(c.st) + '"><button type="button" id="ptpv" title="' + petT('اضغطي لتتغير حالتها', 'اضغط لتتغير حالته') + '" aria-label="' + petT('شوفي مزاجها: اضغطي لتتغير', 'شوف مزاجه: اضغط لتتغير') + '">' + petArt(n, c, { uid: 'v' }) + '</button>' +
+  h += '<div class="pet-prev' + petCls(c.st) + '"><button type="button" id="ptpv" title="' + petT('تغيير حالتها بالضغط', 'تغيير حالته بالضغط') + '" aria-label="' + petT('معاينة مزاجها، والضغط يغيّر الحالة', 'معاينة مزاجه، والضغط يغيّر الحالة') + '">' + petArt(n, c, { uid: 'v' }) + '</button>' +
     '<p><b id="ptpvn">' + esc(c.name) + '</b>' + (vh ? '<span class="pet-tr" id="ptpvt">' + esc(PET.vtrait(c.ch, g)) + '</span>' : '') + '<q id="ptpvq" aria-live="polite">' + esc(petLine(c.ch, n, petK(), g)) + '</q></p></div>';
   h += '<div class="pet-chips" role="group" aria-label="التصنيف">' + PET_CATS.map(function (k) { return '<button type="button" data-cat="' + k[0] + '" aria-pressed="' + (petCat === k[0]) + '">' + k[1] + '</button>'; }).join('') + '</div>';
   h += '<div class="pet-grid" id="ptgrid">' + chars.filter(function (x) { return petCat === 'all' || x.cat === petCat; }).map(function (x) {
@@ -235,7 +235,7 @@ function petSettingsHtml() {
   try {
     var c = petCfg(), g = petG(), n3 = [PET.name(3, true, g), PET.name(9, true, g), PET.name(11, true, g)].join('، ');
     return '<h3 style="margin-top:14px"><span class="pet-hico' + petCls(c.st) + '" aria-hidden="true">' + petArt(4, c, { stage: false, uid: 'h' }) + '</span>' + petT('الرفيقة الصغيرة', 'الرفيق الصغير') + '</h3>' +
-      '<div class="swr"><span><b id="ptl">' + petT('أظهري الرفيقة', 'أظهر الرفيق') + '</b><small class="mut">كارد صغير في صفحة الشهر يتغيّر ' + petT('مزاجها', 'مزاجه') + ' حسب المتبقي</small></span>' +
+      '<div class="swr"><span><b id="ptl">' + petT('إظهار الرفيقة', 'إظهار الرفيق') + '</b><small class="mut">كارد صغير في صفحة الشهر يتغيّر ' + petT('مزاجها', 'مزاجه') + ' حسب المتبقي</small></span>' +
       '<button class="ink" id="pton" type="button" role="switch" aria-checked="' + c.on + '" aria-labelledby="ptl"><span class="ink-fill"></span><span class="ink-knob"></span></button></div>' +
       '<label for="ptn">' + petT('اسمها', 'اسمه') + '</label><input id="ptn" maxlength="14" value="' + esc(c.name) + '">' +
       '<details class="pet-pick" id="ptpick"><summary>الشخصية والشكل<span class="pet-cur" id="ptcur">' + esc(petCurName(c)) + '</span></summary><div class="pet-pk" id="ptpk"></div></details>' +

@@ -87,8 +87,8 @@ edit('markets.js', [
     rep("الأسعار المباشرة والأخبار تشتغل داخل تطبيق الجوال.", "الأسعار المباشرة تشتغل داخل تطبيق الجوال."),
 ])
 edit('ai.js', [
-    rep("var TABS = [['chat', 'محادثة', 'chat'], ['learn', 'تعلّمي', 'learn'], ['news', 'الأخبار', 'news']];",
-        "var TABS = [['chat', 'محادثة', 'chat'], ['learn', 'تعلّمي', 'learn']];"),
+    rep("var TABS = [['chat', 'محادثة', 'chat'], ['learn', 'التعلّم', 'learn'], ['news', 'الأخبار', 'news']];",
+        "var TABS = [['chat', 'محادثة', 'chat'], ['learn', 'التعلّم', 'learn']];"),
     rep("var VIEWS = ['chat', 'learn', 'news'];", "var VIEWS = ['chat', 'learn'];"),
     rep("'اسألي عن صرفك، تعلّمي، أو اعرفي أخبار اليوم.'", "'اسألي عن صرفك أو تعلّمي.'"),
     rep("'مساعد ذكي يشرح لك صرفك ويعلّمك ويلخّص الأخبار. يشتغل بمفتاحك أنتِ من Claude أو ChatGPT أو Gemini.'", "'مساعد ذكي يشرح لك صرفك ويعلّمك. يشتغل بمفتاحك أنتِ من Claude أو ChatGPT أو Gemini.'"),
@@ -96,8 +96,8 @@ edit('ai.js', [
 
 # the empty month page: once the salary is set, the first step is the fixed items
 edit('events.js', [
-    rep("1. حطي راتبك وثوابتك</button>",
-        "' + ((D.fxs && D.fxs.length) ? '1. أضيفي ثوابتك الشهرية (إيجار، فواتير، اشتراكات)' : '1. حطي راتبك وثوابتك') + '</button>"),
+    rep("1. إضافة راتبك وثوابتك</button>",
+        "' + ((D.fxs && D.fxs.length) ? '1. إضافة ثوابتك الشهرية (إيجار، فواتير، اشتراكات)' : '1. إضافة راتبك وثوابتك') + '</button>"),
 ])
 
 shutil.copy(os.path.join(ROOT, 'tools', 'share', 'onboard.js'), os.path.join(WWW, 'onboard.js'))

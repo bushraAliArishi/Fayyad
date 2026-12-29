@@ -448,7 +448,7 @@ function evNotifCard() {
   EVN = NAT.notif();
   if (!NAT.ok) return '<div class="card"><b>التنبيهات تشتغل داخل تطبيق الأندرويد</b><p class="mut">هنا تقدرين تجهزين المناسبات وتشوفينها.</p></div>';
   if (EVN === 'granted') return '';
-  return '<div class="card" style="border-inline-start:4px solid #f5a623"><b><i class="ico">' + ic('bell') + '</i>فعّلي الإشعارات</b><p class="mut">بدونها ما يوصلك أي تنبيه قبل المناسبات.</p><div class="rw"><button class="bt" data-ev-perm="1">فعّلي الإشعارات</button></div></div>';
+  return '<div class="card" style="border-inline-start:4px solid #f5a623"><b><i class="ico">' + ic('bell') + '</i>تفعيل الإشعارات</b><p class="mut">بدونها ما يوصلك أي تنبيه قبل المناسبات.</p><div class="rw"><button class="bt" data-ev-perm="1">تفعيل الإشعارات</button></div></div>';
 }
 
 function evNextCard() {
@@ -458,7 +458,7 @@ function evNextCard() {
   list = list.slice(0, 4);
   var h = '<div class="card"><h3>القادم عليك</h3>';
   if (!list.length) {
-    h += '<p class="mut">ما تابعتي أي مناسبة بعد. اضغطي ' + ic('bell', 's') + ' جنب أي مناسبة تحت وراح ينبهك قبلها بشهر، وتقدرين تغيّرين المدة من داخلها.</p><div class="rw"><button class="bt" data-ev-basic="1">تابعي المناسبات الأساسية</button></div><p class="mut" style="margin-top:8px">الأساسية: رمضان، العيدين، يوم التأسيس، اليوم الوطني، الجمعة البيضاء، معرض الكتاب.</p>';
+    h += '<p class="mut">ما تابعتي أي مناسبة بعد. اضغطي ' + ic('bell', 's') + ' جنب أي مناسبة تحت وراح ينبهك قبلها بشهر، وتقدرين تغيّرين المدة من داخلها.</p><div class="rw"><button class="bt" data-ev-basic="1">متابعة المناسبات الأساسية</button></div><p class="mut" style="margin-top:8px">الأساسية: رمضان، العيدين، يوم التأسيس، اليوم الوطني، الجمعة البيضاء، معرض الكتاب.</p>';
   } else {
     h += list.map(function (o) {
       var m = evMeta(o.key), na = evNextAlert(o);
@@ -508,7 +508,7 @@ function evListCard() {
     h = '<div class="card"><h3>مناسبات ' + AM[m - 1] + '</h3>';
   }
   h += rows.map(evRow).join('') || '<div class="mut">ما فيه مناسبات ' + (EVS.sel ? 'في هذا اليوم' : 'هذا الشهر') + '.</div>';
-  if (EVS.sel) h += '<div class="rw"><button class="bt" data-ev-new="' + EVS.sel + '">+ أضيفي مناسبة في هذا اليوم</button></div>';
+  if (EVS.sel) h += '<div class="rw"><button class="bt" data-ev-new="' + EVS.sel + '">+ إضافة مناسبة في هذا اليوم</button></div>';
   return h + '</div>';
 }
 
@@ -519,7 +519,7 @@ function evCatList() {
   var h = '';
   if (EVS.cat !== 'all' && EVS.cat !== 'me' && items.length && !q) {
     var allOn = items.every(function (m) { return evFol(m.key).on; });
-    if (!allOn) h += '<div class="rw" style="margin:0 0 10px"><button class="bt g" data-ev-all="' + EVS.cat + '">تابعي كل مناسبات هذا القسم</button></div>';
+    if (!allOn) h += '<div class="rw" style="margin:0 0 10px"><button class="bt g" data-ev-all="' + EVS.cat + '">متابعة كل مناسبات هذا القسم</button></div>';
   }
   h += items.map(function (m) {
     var o = evNext(m.key), f = evFol(m.key);
@@ -530,13 +530,13 @@ function evCatList() {
     return '<div class="evr"><button class="evb" data-ev-open="' + esc(m.key + '|' + (o ? o.cid : '')) + '"><i class="evi" style="--c:' + EVCOL[m.cat] + '">' + icx(m.ic) + '</i><span style="min-width:0"><b>' + esc(m.n) + '</b><span class="mut" style="display:block">' + sub + evBoxTag(m.key) + '</span>' + (f.on ? '<span class="mut" style="display:block;color:var(--ac)">' + evLeadSum(f.lead) + '</span>' : '') + '</span></button>' + act + '</div>';
   }).join('');
   if (!items.length) {
-    h += '<div class="mut" style="margin-bottom:8px">' + (q ? 'ما لقيت «' + esc(EVS.q.trim()) + '» في القائمة.' : 'ما فيه مناسبات في هذا القسم بعد.') + '</div><div class="rw">' + (q ? '<button class="bt g" data-ev-web="' + esc(EVS.q.trim()) + '">ابحثي عنها في الإنترنت</button><button class="bt" data-ev-new="" data-ev-name="' + esc(EVS.q.trim()) + '">أضيفيها بنفسك</button>' : '<button class="bt" data-ev-new="">+ أضيفي مناسبة</button>') + '</div>';
+    h += '<div class="mut" style="margin-bottom:8px">' + (q ? 'ما لقيت «' + esc(EVS.q.trim()) + '» في القائمة.' : 'ما فيه مناسبات في هذا القسم بعد.') + '</div><div class="rw">' + (q ? '<button class="bt g" data-ev-web="' + esc(EVS.q.trim()) + '">بحث عنها في الإنترنت</button><button class="bt" data-ev-new="" data-ev-name="' + esc(EVS.q.trim()) + '">إضافتها يدويًا</button>' : '<button class="bt" data-ev-new="">+ إضافة مناسبة</button>') + '</div>';
   }
   return h;
 }
 
 function evCatalogCard() {
-  return '<div class="card"><h3>اختاري المناسبات اللي تبين تنبيه لها</h3><input id="evq" type="search" placeholder="ابحثي: رمضان، الجمعة البيضاء، معرض…" value="' + esc(EVS.q) + '" aria-label="بحث في المناسبات" autocomplete="off"><div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">' + EVCAT.map(function (c) { return '<button class="bt evc ' + (EVS.cat === c[0] ? '' : 'g') + '" data-ev-cat="' + c[0] + '" aria-pressed="' + (EVS.cat === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div><div id="evcl">' + evCatList() + '</div></div>';
+  return '<div class="card"><h3>المناسبات اللي تبين تنبيه لها</h3><input id="evq" type="search" placeholder="بحث: رمضان، الجمعة البيضاء، معرض…" value="' + esc(EVS.q) + '" aria-label="بحث في المناسبات" autocomplete="off"><div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">' + EVCAT.map(function (c) { return '<button class="bt evc ' + (EVS.cat === c[0] ? '' : 'g') + '" data-ev-cat="' + c[0] + '" aria-pressed="' + (EVS.cat === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div><div id="evcl">' + evCatList() + '</div></div>';
 }
 
 function evUpdateCard() {
@@ -544,8 +544,8 @@ function evUpdateCard() {
   return '<div class="card"><h3>' + ic('refresh') + ' تحديث المواعيد</h3><p class="mut">رمضان والأعياد وعرفة والإسراء والمعراج تتحدث من تقويم قوقل للمناسبات الإسلامية والسعودية، نفس اللي تشوفينه في تقويمك. تظهر «متوقع» لين يتأكد الموعد بعد رؤية الهلال.</p>' +
     '<div class="ln"><span>آخر تحديث</span><b>' + (last || 'ما تم بعد') + '</b></div>' +
     (EVU.msg ? '<div class="pv">' + esc(EVU.msg) + '</div>' : '') +
-    '<div class="rw"><button class="bt" data-ev-upd="1"' + (EVU.busy ? ' disabled style="opacity:.55"' : '') + '>' + (EVU.busy ? 'جاري التحديث…' : 'حدّثي المواعيد الحين') + '</button></div>' +
-    '<p class="mut" style="margin-top:10px">معرض الكتاب وموسم الرياض ما لهم مصدر رسمي يتحدث لحاله: المواعيد الحالية من الإعلانات، ولما ينعلن موعد جديد افتحي المناسبة وحطي التاريخ أو اضغطي «ابحثي عن الموعد».</p></div>';
+    '<div class="rw"><button class="bt" data-ev-upd="1"' + (EVU.busy ? ' disabled style="opacity:.55"' : '') + '>' + (EVU.busy ? 'جاري التحديث…' : 'تحديث المواعيد الحين') + '</button></div>' +
+    '<p class="mut" style="margin-top:10px">معرض الكتاب وموسم الرياض ما لهم مصدر رسمي يتحدث لحاله: المواعيد الحالية من الإعلانات، ولما ينعلن موعد جديد افتحي المناسبة وحطي التاريخ أو اضغطي «بحث عن الموعد».</p></div>';
 }
 
 function evPage() {
@@ -609,14 +609,14 @@ function evSheet(key, cid) {
     ? '<div class="pv"><b>' + evDatesTxt(o) + '</b><br>' + (hj ? hj + ' • ' : '') + evWhen(o) + ' ' + evTag(o) + (m.note ? '<br><span class="mut">' + esc(m.note) + '</span>' : '') + '</div>'
     : '<div class="pv bad">الموعد القادم غير معلن بعد.' + (m.note ? '<br><span class="mut">' + esc(m.note) + '</span>' : '') + '</div>';
   var dateInput = isList
-    ? '<label>حطي موعد جديد (من)</label><input id="evd1" type="date" value="' + esc((f0.add && f0.add[0] && f0.add[0].s) || '') + '"><label>إلى (اختياري)</label><input id="evd2" type="date" value="' + esc((f0.add && f0.add[0] && f0.add[0].e) || '') + '">'
-    : (o ? '<label>تغيير الموعد (لو يختلف عن اللي تعرفينه)</label><input id="evd1" type="date" value="' + o.date + '">' + (o.over ? '<div class="rw" style="margin-top:6px"><button class="bt g" id="evrs">رجّعي الموعد التلقائي</button></div>' : '') : '');
+    ? '<label>موعد جديد (من)</label><input id="evd1" type="date" value="' + esc((f0.add && f0.add[0] && f0.add[0].s) || '') + '"><label>إلى (اختياري)</label><input id="evd2" type="date" value="' + esc((f0.add && f0.add[0] && f0.add[0].e) || '') + '">'
+    : (o ? '<label>تغيير الموعد (لو يختلف عن اللي تعرفينه)</label><input id="evd1" type="date" value="' + o.date + '">' + (o.over ? '<div class="rw" style="margin-top:6px"><button class="bt g" id="evrs">إرجاع الموعد التلقائي</button></div>' : '') : '');
   $('shb').innerHTML = '<h3>' + icx(m.ic) + ' ' + esc(m.n) + '</h3><div class="mut">' + cat + '</div>' + dateBlock +
     '<div class="rw"><button class="bt ' + (st.on ? '' : 'g') + '" id="evf" aria-pressed="' + st.on + '">' + (st.on ? ic('bell') + ' أتابعها' : ic('bell-off') + ' ما أتابعها') + '</button></div>' +
-    '<label>ذكّريني</label>' + evChips(st.lead) + '<div class="mut" id="evlw" style="margin-top:6px"></div>' + dateInput +
-    '<label>أبي أدخر لها (ريال، اختياري)</label><input id="evt" type="number" inputmode="decimal" min="0" value="' + (st.t || '') + '"><div class="pv" id="evpv" style="display:none"></div><div class="rw" id="evsvw" style="display:none"><button class="bt g" id="evsv">ضيفيه كبند ادخار في الميزانية</button></div>' +
+    '<label>التذكير</label>' + evChips(st.lead) + '<div class="mut" id="evlw" style="margin-top:6px"></div>' + dateInput +
+    '<label>أبي أدخر لها (ريال، اختياري)</label><input id="evt" type="number" inputmode="decimal" min="0" value="' + (st.t || '') + '"><div class="pv" id="evpv" style="display:none"></div><div class="rw" id="evsvw" style="display:none"><button class="bt g" id="evsv">إضافته كبند ادخار في الميزانية</button></div>' +
     evBoxSection(key) +
-    (isList || m.cat === 'fair' ? '<div class="rw"><button class="bt g" id="evsr">ابحثي عن الموعد في الإنترنت</button></div>' : '') +
+    (isList || m.cat === 'fair' ? '<div class="rw"><button class="bt g" id="evsr">بحث عن الموعد في الإنترنت</button></div>' : '') +
     '<div class="rw"><button class="bt" id="evok">حفظ</button><button class="bt g" id="evcl2">إغلاق</button></div><div id="evsh" data-d="' + (o ? o.date : '') + '" hidden></div>';
   openSh();
   evBindChips(st.lead);
@@ -673,10 +673,10 @@ function evCustomSheet(id, pre) {
     '<label>التاريخ</label><input id="evdt" type="date" value="' + esc(d0) + '">' +
     '<label>تتكرر؟</label><select id="evrp"><option value="0"' + (rep === '0' ? ' selected' : '') + '>لا، مرة وحدة</option><option value="w"' + (rep === 'w' ? ' selected' : '') + '>كل أسبوع</option><option value="m"' + (rep === 'm' ? ' selected' : '') + '>كل شهر</option><option value="y"' + (rep === 'y' ? ' selected' : '') + '>كل سنة</option></select>' +
     '<div class="mut" id="evrn" style="margin-top:4px"></div>' +
-    '<label>ذكّريني</label>' + evChips(st.lead) + '<div class="mut" id="evlw" style="margin-top:6px"></div>' +
+    '<label>التذكير</label>' + evChips(st.lead) + '<div class="mut" id="evlw" style="margin-top:6px"></div>' +
     '<label>الرمز</label><div style="display:flex;flex-wrap:wrap;gap:6px" id="evic">' + EVICONS.map(function (x) { return '<button class="bt evc ' + (x === icn ? '' : 'g') + '" data-ev-ic="' + x + '" aria-pressed="' + (x === icn) + '" aria-label="' + EVICN[x] + '" style="font-size:18px">' + ic(x) + '</button>'; }).join('') + '</div>' +
     '<label>مبلغ الهدية أو المصروف (ريال، اختياري)</label><input id="evt" type="number" inputmode="decimal" min="0" value="' + ((c && c.t) || '') + '">' +
-    '<div class="pv" id="evpv" style="display:none"></div><div class="rw" id="evsvw" style="display:none"><button class="bt g" id="evsv">ضيفيه كبند ادخار في الميزانية</button></div>' +
+    '<div class="pv" id="evpv" style="display:none"></div><div class="rw" id="evsvw" style="display:none"><button class="bt g" id="evsv">إضافته كبند ادخار في الميزانية</button></div>' +
     (add ? '<div class="mut" style="margin-top:10px">' + ic('box', 's') + ' بعد ما تحفظين المناسبة تقدرين تجمعين لها في صندوق بدون حد.</div>' : evBoxSection('c:' + c.id)) +
     '<label>ملاحظة (اختياري)</label><input id="evnt" value="' + esc((c && c.note) || '') + '">' +
     '<div class="rw"><button class="bt" id="evok">حفظ</button>' + (add ? '' : '<button class="bt d" id="evdel">حذف</button>') + '<button class="bt g" id="evcl2">إلغاء</button></div><div class="mut" id="evdn" style="margin-top:6px" aria-live="polite"></div><div id="evsh" data-d="' + esc(nx ? nx.date : d0) + '" hidden></div>';
@@ -711,7 +711,7 @@ function evCustomSheet(id, pre) {
   info();
   function read() {
     var d = $('evdt').value;
-    if (!d) { $('evrn').textContent = 'اختاري التاريخ أول.'; $('evdt').focus(); return null; }
+    if (!d) { $('evrn').textContent = 'التاريخ مطلوب.'; $('evdt').focus(); return null; }
     return { id: c ? c.id : 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: $('evn').value.trim() || 'مناسبة', d: d, rep: $('evrp').value, lead: st.lead.slice().sort(function (a, b) { return b - a; }), ic: icn, t: +$('evt').value || 0, note: $('evnt').value.trim(), sv: c ? c.sv : undefined };
   }
   $('evok').onclick = function () {
@@ -745,7 +745,7 @@ function evSettingsHtml() {
   var e = EV(), st = NAT.notif(), hrs = '';
   for (var h = 6; h <= 22; h++) hrs += '<option value="' + h + '"' + (h === e.hr ? ' selected' : '') + '>' + evHourTxt(h) + '</option>';
   var stTxt = !NAT.ok ? 'التنبيهات تشتغل داخل تطبيق الأندرويد.' : st === 'granted' ? 'الإشعارات شغّالة ' + ic('check', 's') : 'الإشعارات مقفلة، فعّليها عشان توصلك التنبيهات.';
-  return '<h3 style="margin-top:14px">' + ic('bell') + ' تنبيهات المناسبات</h3><label>وقت وصول التنبيه</label><select id="evhr">' + hrs + '</select><div class="mut" id="evns" style="margin-top:6px">' + stTxt + '</div><div class="rw"><button class="bt g" id="evtst">اختبري التنبيه الحين</button>' + (NAT.ok && st !== 'granted' ? '<button class="bt g" id="evperm">فعّلي الإشعارات</button>' : '') + '</div><p class="mut">لو ما وصلك التنبيه: افتحي إعدادات الجوال وخلّي «فيّاض» بدون قيود على البطارية، لأن بعض الجوالات توقف التنبيهات عن التطبيقات المقفلة.</p>';
+  return '<h3 style="margin-top:14px">' + ic('bell') + ' تنبيهات المناسبات</h3><label>وقت وصول التنبيه</label><select id="evhr">' + hrs + '</select><div class="mut" id="evns" style="margin-top:6px">' + stTxt + '</div><div class="rw"><button class="bt g" id="evtst">تجربة التنبيه الحين</button>' + (NAT.ok && st !== 'granted' ? '<button class="bt g" id="evperm">تفعيل الإشعارات</button>' : '') + '</div><p class="mut">لو ما وصلك التنبيه: افتحي إعدادات الجوال وخلّي «فيّاض» بدون قيود على البطارية، لأن بعض الجوالات توقف التنبيهات عن التطبيقات المقفلة.</p>';
 }
 function evWireSettings() {
   var hr = $('evhr');
@@ -826,5 +826,5 @@ function evInit() { EV(); evInitView(); evSync(); evAutoUpdate(); }
 
 /* first-run guidance shown on the month page while the database is still empty */
 function evEmptyHtml() {
-  return '<div class="card"><h3>' + ic('sparkle') + ' ابدئي من الصفر</h3><p class="mut">كل شي فاضي ومحفوظ على جوالك بس. السنة تبدأ لحالها، وراتبك وثوابتك ينضافون لكل شهر تلقائياً.</p><div class="rw"><button class="bt" data-go="f">1. حطي راتبك وثوابتك</button></div><div class="rw"><button class="bt g" data-add="1">2. أضيفي بند لهذا الشهر</button></div></div>';
+  return '<div class="card"><h3>' + ic('sparkle') + ' البدء من الصفر</h3><p class="mut">كل شي فاضي ومحفوظ على جوالك بس. السنة تبدأ لحالها، وراتبك وثوابتك ينضافون لكل شهر تلقائياً.</p><div class="rw"><button class="bt" data-go="f">1. إضافة راتبك وثوابتك</button></div><div class="rw"><button class="bt g" data-add="1">2. إضافة بند لهذا الشهر</button></div></div>';
 }
