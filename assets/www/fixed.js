@@ -128,6 +128,7 @@ function fxBoot() {
     for (var y = first; y <= last; y++) { if (!D.yrs[y]) newYear(y); }
     D.cur = cb.y; S = D.yrs[cb.y];
   }
+  if (window.DB && typeof DB.migrate === 'function') DB.migrate(D, D.pay);   /* 1.14.0: the loans she took (in a period that is not over) start to count in the remaining, once */
   fxApply();
   if (typeof wkApply === 'function') wkApply();
   return cb;

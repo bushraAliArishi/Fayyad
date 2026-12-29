@@ -310,5 +310,17 @@ rep('<button class="nm" data-e="${o.x}|${o.k}"><b>${kid?\'↳ \':\'\'}${o.fx?ic(
 rep(" else if(b.dataset.t){const[x,k]=b.dataset.t.split('|'),R=b.getBoundingClientRect(),on=toggle(+x,k,S.m[M]);",
     " else if((b.dataset.t||b.dataset.e||'').slice(0,2)=='b|')gbOpen((b.dataset.t||b.dataset.e).slice(2),fxSY(),M)\n else if(b.dataset.t){const[x,k]=b.dataset.t.split('|'),R=b.getBoundingClientRect(),on=toggle(+x,k,S.m[M]);")
 
+
+# 1.14.0: money you borrowed or lent (debts.js) moves the remaining of the pay period it is counted in. tot() adds that flow (fl) to the remaining and to
+# the "if everything planned is paid" figure; the income (msal) is left alone so the ratios stay clean. The debts card, the loan sheet and the payment sheet
+# come from debts.js, so the page's own three functions go (rem_ stays, it is a one-line helper).
+rep("function tot(m){const r=rows(m);const paid=r.reduce((t,o)=>t+(o.p&&!isW(o)?o.a:0),0),plan=r.reduce((t,o)=>t+(isW(o)?0:o.a),0);return{paid,plan,rem:msal(m)-paid,all:msal(m)-plan,r}}",
+    "function tot(m){const r=rows(m);const paid=r.reduce((t,o)=>t+(o.p&&!isW(o)?o.a:0),0),plan=r.reduce((t,o)=>t+(isW(o)?0:o.a),0),fl=window.DB?DB.flow(D,fxSY(),m):0;return{paid,plan,fl,rem:msal(m)-paid+fl,all:msal(m)-plan+fl,r}}")
+cut("function debtsHtml(){", "d.what,'','','','debt',0])}save();closeSh();render();burst(innerWidth/2,innerHeight/2,18)}}")
+rep('<script src="goals.js"></script>\n<script src="motion.js"></script>', '<script src="goals.js"></script>\n<script src="debts.js"></script>\n<script src="motion.js"></script>')
+# the Month card says how much of this period's remaining comes from loans (a tap opens the installments page where the loans are)
+rep("<b class=\"${t.all+cr<0?'neg':''}\">${fm(t.all+cr)}</b></div></div>${d.note?",
+    "<b class=\"${t.all+cr<0?'neg':''}\">${fm(t.all+cr)}</b></div></div>${t.fl?`<button class=\"gb\" data-dbgo=\"1\" style=\"text-align:start;margin-top:10px\"><div class=\"mut\">${ic('swap','s')} سلف وديون هذي الفترة</div><b class=\"${t.fl<0?'neg':''}\">${t.fl>0?'+':''}${fm(t.fl)}</b></button>`:''}${d.note?")
+
 open(OUT, 'w', encoding='utf-8').write(s)
 print('index.html written:', len(s), 'bytes')

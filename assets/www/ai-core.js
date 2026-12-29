@@ -91,6 +91,7 @@
     L.push('Paid so far: ' + n2(s.paid));
     L.push('Remaining now (income minus paid, with any carry-over): ' + n2(s.rem));
     if (num(s.carry)) L.push('Carried over from the previous period: ' + n2(s.carry));
+    if (num(s.loans)) L.push('Loans and debts counted in this period (money borrowed in, minus money lent out; already inside the remaining): ' + n2(s.loans));
     if (s.live) {
       L.push('Still to pay in commitments and savings: ' + n2(s.unpaid));
       L.push('Free after those: ' + n2(s.free));

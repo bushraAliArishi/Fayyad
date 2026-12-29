@@ -32,7 +32,7 @@
     var t = tot(M), d = S.m[M], cr = +d.cr || 0, rem = t.rem + cr, live = inPeriod(D.cur, M), det = level === 'detailed', m;
     var o = {
       label: 'راتب ' + payName(M) + ' ' + D.cur + ' (يغطي ' + covName(M) + (covYear(D.cur, M) !== D.cur ? ' ' + covYear(D.cur, M) : '') + ')',
-      live: live, payDay: D.pay || 26, income: msal(M), planned: t.plan, paid: t.paid, rem: rem, carry: cr
+      live: live, payDay: D.pay || 26, income: msal(M), planned: t.plan, paid: t.paid, rem: rem, carry: cr, loans: t.fl || 0
     };
     if (live) {
       var res = 0, e = pend(D.cur, M)[1];
