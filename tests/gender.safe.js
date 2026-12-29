@@ -33,7 +33,9 @@ const SAFE = new Set(('أبقيه أبني أبنيه أسئلتي أساسي أ
   /* 1.18.0, more.js: "turned off" (مطفي, a participle that describes the gold-price switch in the settings list; the app speaks about the switch, not to her) */
   'مطفي ' +
   /* 1.22.0, games.js: "record" (قياسي, an adjective of the noun رقم, «رقم قياسي جديد» on the end card of a game); it is not a command to "you" */
-  'قياسي').split(/\s+/));
+  'قياسي ' +
+  /* 1.23.0, games-pairs.js: "hexagonal" (سداسي, the name of one of the twelve card pictures, an adjective for a six-sided shape like مربع and مثلث); the app names the picture, it does not speak to her */
+  'سداسي').split(/\s+/));
 const PRE = '(?:وب|ول|فب|فل|[وفلبك])?';
 const LOOKS = [
   new RegExp('^' + PRE + '(?!ال)[\\u0621-\\u064A]{3,}ي$'),

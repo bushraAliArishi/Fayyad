@@ -1,10 +1,15 @@
-/* games.js (1.22.0): the two small games behind الإعدادات → ألعاب, drawn on a canvas in chunky pixels.
+/* games.js (1.23.0): the small games behind الإعدادات → ألعاب. This file holds the page of the games in the settings, the list the games register in,
+   and the two first games, drawn on a canvas in chunky pixels:
    «القافلة»      a camel leads a line of camels over a 16 x 22 field and collects dates (rules in games-core.js: GAMEC.snake)
    «صناديق التمر»  a woven mat bounces a date up at rows of crates, three tries, a new pattern every level (GAMEC.crates)
-   Both are our own games: own names, own rules, own pictures drawn from the app's colours and its pixel camel.
-   What this file does: the page of the two games in the settings, the full-screen game with its buttons, swipe and keys, the loop, a few effects and
-   optional short tones (off until switched on). What it does not do: read or change anything of the budget, reach the network, or run any text.
-   The only thing written is D.gm = { s: best of the first game, c: best of the second, snd: 1 when the tones are on }; a missing or damaged value counts as 0.
+   Both are our own games: own names, own rules, own pictures drawn from the app's colours and its pixel camel. Since 1.23.0 a switch («شكل اللعب») lets them
+   wear the plain look the newer games have (flat, quiet colours that ignore the app's looks).
+   Newer games add themselves with GAMES.define({...}) (games-host.js holds the screen they share). What this file does: the page of the games in the settings,
+   the full-screen game with its buttons, swipe and keys, the loop, a few effects and optional short tones (off until switched on). What it does not do: read or
+   change anything of the budget, reach the network, or run any text.
+   The only thing written is D.gm = { s: best of the first game, c: best of the second, snd: 1 when the tones are on,
+   b: { small numbers kept by the newer games: bests and last choices }, lk: 1 when the old games wear the plain look }. b and lk are left out while they are empty or 0,
+   so the value looks as before until they are used. A missing or damaged value counts as 0; keys of b that are not a short lower-case word are dropped.
    While a game is open the phone's back key stops it (first press pauses, the next one leaves), and the game pauses by itself when the page is hidden.
    Every entry point is wrapped; without this file (or without games-core.js) the settings simply have no «ألعاب» row. */
 (function (W) {
@@ -42,17 +47,61 @@
 
   /* ---------- what is kept: D.gm ---------- */
   var MAXV = 999999;
+  var BKEY = /^[a-z][a-z0-9]{0,15}$/, BMAX = 64;
   function num(v) { v = Math.floor(Number(v)); return v > 0 ? Math.min(v, MAXV) : 0; }
+  function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  /* b: a fresh plain object holding only short lower-case keys with whole numbers; anything else (a list, text, a key such as __proto__) is dropped */
+  function cleanB(b) {
+    var out = {}, k, n = 0, v;
+    if (!b || typeof b !== 'object' || Array.isArray(b)) return out;
+    for (k in b) {
+      if (!own(b, k) || !BKEY.test(k) || n >= BMAX) continue;
+      v = num(b[k]);
+      if (v > 0) { out[k] = v; n++; }
+    }
+    return out;
+  }
   function gm() {
     var g = null;
     try { g = typeof D === 'object' && D && D.gm && typeof D.gm === 'object' ? D.gm : null; } catch (e) { g = null; }
-    return { s: num(g && g.s), c: num(g && g.c), snd: g && g.snd === 1 ? 1 : 0 };
+    return { s: num(g && g.s), c: num(g && g.c), snd: g && g.snd === 1 ? 1 : 0, b: cleanB(g && g.b), lk: g && g.lk === 1 ? 1 : 0 };
   }
+  /* put({...}) changes only the fields it names (s, c, snd, b, lk); the others stay as they are. The saved value leaves out an empty b and a zero lk. */
   function put(o) {
     try {
-      D.gm = { s: num(o.s), c: num(o.c), snd: o.snd === 1 ? 1 : 0 };
+      var cur = gm(), n = { s: cur.s, c: cur.c, snd: cur.snd, b: cur.b, lk: cur.lk }, k, out;
+      for (k in o) if (own(o, k) && own(n, k)) n[k] = o[k];
+      out = { s: num(n.s), c: num(n.c), snd: n.snd === 1 ? 1 : 0 };
+      n.b = cleanB(n.b);
+      if (Object.keys(n.b).length) out.b = n.b;
+      if (n.lk === 1) out.lk = 1;
+      D.gm = out;
       if (typeof save === 'function') save();
     } catch (e) { }
+  }
+  /* a small number kept by a newer game: its best (low = fewer is better) or its last choice */
+  function setBest(key, v, low) {
+    try {
+      if (!BKEY.test(key)) return false;
+      var cur = gm(), old = cur.b[key] || 0, nv = num(v), b, ok;
+      if (!nv) return false;
+      ok = low ? (!old || nv < old) : nv > old;
+      if (ok) { b = cur.b; b[key] = nv; put({ b: b }); }
+      return ok;
+    } catch (e) { return false; }
+  }
+  /* a last choice (0, 1, 2 ...) is kept one higher than it is, so that a choice of 0 can be told from a choice never made */
+  function setPref(key, v) {
+    try {
+      if (!BKEY.test(key)) return false;
+      var b = gm().b;
+      b[key] = num(num(v) + 1);
+      put({ b: b });
+      return true;
+    } catch (e) { return false; }
+  }
+  function getPref(key, def) {
+    try { var v = BKEY.test(key) ? gm().b[key] : 0; return v ? v - 1 : def; } catch (e) { return def; }
   }
 
   /* ---------- the pictures: 8 x 8 pixel sprites written as rows of letters ---------- */
@@ -89,8 +138,22 @@
     hard: { X: '#150C33', G: '#F2B33D', M: '#A89BE8', m: '#7C6BCB', d: '#5A4AA3', c: '#150C33' },
     mat: { T: '#F7E3B5', F: '#8A5A2B', d: '#8A5A2B', P: '#E5568B', A: '#F2B33D', Q: '#2FC4B2' }
   };
-  function bodyPal(k) { var b = PAL.blanket[k % 4]; return { S: SAND, s: '#C99B55', B: b[0], A: b[1], F: mix(b[0], '#000000', 0.25) }; }
-  function cratePal(r) { var b = PAL.row[r % 6]; return { K: mix(b, '#000000', 0.5), L: mix(b, '#FFFFFF', 0.4), B: b, n: mix(b, '#000000', 0.35), d: mix(b, '#000000', 0.2) }; }
+  /* the plain look (1.23.0): the same pictures in flat, quiet colours that belong to no look of the app (no sand, gold or indigo) */
+  var PPAL = {
+    head: { S: '#E8EAF0', s: '#B6BDCB', n: '#B6BDCB', D: '#181C24', R: '#4DD0E1' },
+    blanket: [['#4DD0E1', '#B3EEF5'], ['#FFB74D', '#FFE0B2'], ['#7BE0A1', '#CDF5DC'], ['#8E98AA', '#D5DAE3']],
+    date: { D: '#FFB74D', h: '#FFE0B2', d: '#C98A2E', k: '#7A5418' },
+    gold: { D: '#7BE0A1', h: '#E1F9EA', d: '#3FA66E', k: '#2B7A4F', w: '#FFFFFF' },
+    ball: { W: '#FFFFFF', Y: '#E8EAF0', y: '#B6BDCB' },
+    row: ['#4DD0E1', '#7BE0A1', '#FFB74D', '#FF8A80', '#8E98AA', '#E8EAF0'],
+    hard: { X: '#0B0D11', G: '#E8EAF0', M: '#8E98AA', m: '#6B7588', d: '#4A5366', c: '#0B0D11' },
+    mat: { T: '#E8EAF0', F: '#6B7588', d: '#6B7588', P: '#4DD0E1', A: '#FFB74D', Q: '#7BE0A1' }
+  };
+  function bodyPal(k, pl) {
+    var b = (pl ? PPAL : PAL).blanket[k % 4];
+    return { S: pl ? PPAL.head.S : SAND, s: pl ? PPAL.head.s : '#C99B55', B: b[0], A: b[1], F: mix(b[0], '#000000', 0.25) };
+  }
+  function cratePal(r, pl) { var b = (pl ? PPAL : PAL).row[r % 6]; return { K: mix(b, '#000000', 0.5), L: mix(b, '#FFFFFF', 0.4), B: b, n: mix(b, '#000000', 0.35), d: mix(b, '#000000', 0.2) }; }
   function matRows() {
     var a = '..', b = 'F', c = 'F', x, k = 'PAQ';
     for (x = 0; x < 22; x++) a += 'T';
@@ -102,16 +165,17 @@
     return [a, b, c, e + 'F.'];
   }
   var MAT = matRows();
-  /* the picture behind a name: { rows, pal } */
-  function def(name, a, b) {
+  /* the picture behind a name: { rows, pal }; pl = true gives the plain look */
+  function def(name, a, b, pl) {
+    var P = pl ? PPAL : PAL;
     switch (name) {
-      case 'head': { var r = HEAD, i; for (i = 0; i < a; i++) r = rot(r); return { rows: r, pal: PAL.head }; }
-      case 'body': return { rows: b === 1 ? LONG : b === 2 ? rot(LONG) : BEAD, pal: bodyPal(a) };
-      case 'date': return { rows: DATE, pal: PAL.date };
-      case 'gold': return { rows: GOLD[a ? 1 : 0], pal: PAL.gold };
-      case 'ball': return { rows: BALL, pal: PAL.ball };
-      case 'mat': return { rows: MAT, pal: PAL.mat };
-      case 'crate': return a ? { rows: b ? HARDC : HARD, pal: PAL.hard } : { rows: CRATE, pal: cratePal(b) };
+      case 'head': { var r = HEAD, i; for (i = 0; i < a; i++) r = rot(r); return { rows: r, pal: P.head }; }
+      case 'body': return { rows: b === 1 ? LONG : b === 2 ? rot(LONG) : BEAD, pal: bodyPal(a, pl) };
+      case 'date': return { rows: DATE, pal: P.date };
+      case 'gold': return { rows: GOLD[a ? 1 : 0], pal: P.gold };
+      case 'ball': return { rows: BALL, pal: P.ball };
+      case 'mat': return { rows: MAT, pal: P.mat };
+      case 'crate': return a ? { rows: b ? HARDC : HARD, pal: P.hard } : { rows: CRATE, pal: cratePal(b, pl) };
     }
     return { rows: ['.'], pal: {} };
   }
@@ -131,43 +195,81 @@
     }
     return out;
   }
-  function pic(name, a, b, ox, oy) { var d = def(name, a, b); return rects(d.rows, d.pal, ox || 0, oy || 0); }
+  function pic(name, a, b, ox, oy, pl) { var d = def(name, a, b, pl); return rects(d.rows, d.pal, ox || 0, oy || 0); }
   function svgBox(w, h, inner, cls) {
     return '<svg class="' + (cls || '') + '" viewBox="0 0 ' + w + ' ' + h + '" shape-rendering="crispEdges" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">' + inner + '</svg>';
   }
   /* the small scenes on the tiles of the settings page */
-  function preview(id) {
-    var s = '<rect width="64" height="48" fill="#1D1245"/>', i, x, y;
+  function preview(id, pl) {
+    var s = '<rect width="64" height="48" fill="' + (pl ? '#181C24' : '#1D1245') + '"/>', i, x, y;
     if (id === 'snake') {
-      for (y = 0; y < 6; y++) for (x = 0; x < 8; x++) if ((x + y) % 2) s += '<rect x="' + x * 8 + '" y="' + y * 8 + '" width="8" height="8" fill="#22164F"/>';
-      s += pic('date', 0, 0, 56, 24) + pic('body', 0, 1, 8, 32) + pic('body', 1, 1, 16, 32) + pic('body', 2, 0, 24, 32) + pic('body', 3, 2, 24, 24) + pic('body', 0, 0, 24, 16) + pic('body', 1, 1, 32, 16) + pic('head', 1, 0, 40, 16) + pic('gold', 0, 0, 40, 4);
+      for (y = 0; y < 6; y++) for (x = 0; x < 8; x++) if ((x + y) % 2) s += '<rect x="' + x * 8 + '" y="' + y * 8 + '" width="8" height="8" fill="' + (pl ? '#1B202A' : '#22164F') + '"/>';
+      s += pic('date', 0, 0, 56, 24, pl) + pic('body', 0, 1, 8, 32, pl) + pic('body', 1, 1, 16, 32, pl) + pic('body', 2, 0, 24, 32, pl) + pic('body', 3, 2, 24, 24, pl) + pic('body', 0, 0, 24, 16, pl) + pic('body', 1, 1, 32, 16, pl) + pic('head', 1, 0, 40, 16, pl) + pic('gold', 0, 0, 40, 4, pl);
     } else {
-      for (i = 0; i < 4; i++) { s += pic('crate', 0, 0, 4 + i * 15, 5) + pic('crate', 0, 1, 4 + i * 15, 13) + pic('crate', 0, 3, 4 + i * 15, 21); }
-      s += pic('crate', 1, 0, 19, 5) + pic('ball', 0, 0, 36, 31) + pic('mat', 0, 0, 22, 40);
+      for (i = 0; i < 4; i++) { s += pic('crate', 0, 0, 4 + i * 15, 5, pl) + pic('crate', 0, 1, 4 + i * 15, 13, pl) + pic('crate', 0, 3, 4 + i * 15, 21, pl); }
+      s += pic('crate', 1, 0, 19, 5, pl) + pic('ball', 0, 0, 36, 31, pl) + pic('mat', 0, 0, 22, 40, pl);
     }
     return svgBox(64, 48, s, 'gm-svg');
   }
 
+  /* ---------- the list of games: every game registers here (the two old ones at the end of this file, newer ones with GAMES.define) ---------- */
+  var REG = [];
+  var IDRE = /^[a-z][a-z0-9]{0,11}$/;
+  var HOOKS = ['close', 'live', 'advance', 'start', 'pause', 'resume'];
+  function find(id) { var i; for (i = 0; i < REG.length; i++) if (REG[i].id === id) return REG[i]; return null; }
+  /* look: 'plain' = always the plain look (the newer games); anything else follows the switch «شكل اللعب» */
+  function plainOf(d, g) { return d.look === 'plain' || g.lk === 1; }
+  function define(d) {
+    try {
+      if (!d || typeof d !== 'object' || !IDRE.test(d.id) || typeof d.open !== 'function' || typeof d.preview !== 'function') return false;
+      if (typeof d.name !== 'string' || typeof d.blurb !== 'string' || !d.name || /[<>&"]/.test(d.name + d.blurb)) return false;
+      var o = {
+        id: d.id, name: d.name, blurb: d.blurb, look: d.look === 'plain' ? 'plain' : 'opt', preview: d.preview, open: d.open,
+        bestText: typeof d.bestText === 'function' ? d.bestText : function () { return ''; },
+        score: typeof d.score === 'function' ? d.score : function () { return 0; },
+        sum: typeof d.sum === 'function' ? d.sum : null
+      }, i, k;
+      for (i = 0; i < HOOKS.length; i++) { k = HOOKS[i]; if (typeof d[k] === 'function') o[k] = d[k]; }
+      for (i = 0; i < REG.length; i++) if (REG[i].id === o.id) { REG[i] = o; return true; }
+      REG.push(o);
+      return true;
+    } catch (e) { return false; }
+  }
+
   /* ---------- the page of the games in the settings ---------- */
-  function tile(id, best) {
-    return '<button type="button" class="gm-tile" data-gm="' + id + '"><span class="gm-pv" aria-hidden="true">' + preview(id) + '</span>' +
-      '<span class="gm-tx"><b>' + NAME[id] + '</b><small>' + BLURB[id] + '</small><em data-gmb="' + id + '">' + bestTxt(best) + '</em></span>' +
+  function tile(d, g) {
+    var pl = plainOf(d, g);
+    return '<button type="button" class="gm-tile" data-gm="' + d.id + '"><span class="gm-pv' + (pl ? ' gmp' : '') + '" data-pl="' + (pl ? 1 : 0) + '" aria-hidden="true">' + d.preview(pl) + '</span>' +
+      '<span class="gm-tx"><b>' + d.name + '</b><small>' + d.blurb + '</small><em data-gmb="' + d.id + '">' + d.bestText(g) + '</em></span>' +
       '<span class="bt gm-go" aria-hidden="true">بدء</span></button>';
   }
   function bestTxt(v) { return v > 0 ? 'أعلى نتيجة ' + v : 'لم تُلعب بعد'; }
   function settingsHtml() {
-    var s = gm();
-    return '<p class="mut gm-in">لعبتان صغيرتان بنقاط بكسلية، تشتغلان بدون إنترنت.</p>' +
-      '<div class="gm-list">' + tile('snake', s.s) + tile('crates', s.c) + '</div>' +
+    var s = gm(), h = '', i;
+    for (i = 0; i < REG.length; i++) h += tile(REG[i], s);
+    return '<p class="mut gm-in">ألعاب صغيرة تشتغل بدون إنترنت.</p>' +
+      '<div class="gm-list">' + h + '</div>' +
+      '<div class="swr"><span><b id="gmll">شكل اللعب</b><small class="mut">تشغيله يعطي القافلة وصناديق التمر الشكل البسيط نفسه: ألوان هادئة وخلفية سادة.</small></span>' +
+      '<button class="ink" id="gmlk" type="button" role="switch" aria-checked="' + (s.lk === 1) + '" aria-labelledby="gmll"><span class="ink-fill"></span><span class="ink-knob"></span></button></div>' +
       '<div class="swr"><span><b id="gmsl">الأصوات</b><small class="mut">نغمات قصيرة أثناء اللعب. مطفية في البداية.</small></span>' +
       '<button class="ink" id="gmsnd" type="button" role="switch" aria-checked="' + (s.snd === 1) + '" aria-labelledby="gmsl"><span class="ink-fill"></span><span class="ink-knob"></span></button></div>';
   }
   function refresh() {
     try {
-      var s = gm(), a = DC.querySelector('[data-gmb="snake"]'), b = DC.querySelector('[data-gmb="crates"]'), sw = DC.getElementById('gmsnd');
-      if (a) a.textContent = bestTxt(s.s);
-      if (b) b.textContent = bestTxt(s.c);
-      if (sw) sw.setAttribute('aria-checked', s.snd === 1 ? 'true' : 'false');
+      var s = gm(), i, d, el, pv, pl, sw;
+      for (i = 0; i < REG.length; i++) {
+        d = REG[i];
+        el = DC.querySelector('[data-gmb="' + d.id + '"]');
+        if (el) el.textContent = d.bestText(s);
+        pv = DC.querySelector('[data-gm="' + d.id + '"] .gm-pv');
+        pl = plainOf(d, s);
+        if (pv && pv.getAttribute('data-pl') !== (pl ? '1' : '0')) {
+          pv.innerHTML = d.preview(pl); pv.setAttribute('data-pl', pl ? '1' : '0');
+          if (pl) pv.classList.add('gmp'); else pv.classList.remove('gmp');
+        }
+      }
+      sw = DC.getElementById('gmsnd'); if (sw) sw.setAttribute('aria-checked', s.snd === 1 ? 'true' : 'false');
+      sw = DC.getElementById('gmlk'); if (sw) sw.setAttribute('aria-checked', s.lk === 1 ? 'true' : 'false');
     } catch (e) { }
   }
   function wire() {
@@ -176,16 +278,17 @@
       Array.prototype.forEach.call(root.querySelectorAll('[data-gm]'), function (t) {
         t.onclick = function () { try { open(t.getAttribute('data-gm')); } catch (e) { } };
       });
-      var sw = DC.getElementById('gmsnd');
-      if (sw) sw.onclick = function () { var s = gm(); put({ s: s.s, c: s.c, snd: s.snd ? 0 : 1 }); refresh(); if (V) sndBtn(); if (!s.snd) { audio(); sfx('eat'); } };
+      var sw = DC.getElementById('gmsnd'), lk = DC.getElementById('gmlk');
+      if (sw) sw.onclick = function () { var s = gm(); put({ snd: s.snd ? 0 : 1 }); refresh(); if (V) sndBtn(); if (!s.snd) { audio(); sfx('eat'); } };
+      if (lk) lk.onclick = function () { put({ lk: gm().lk ? 0 : 1 }); refresh(); };
     } catch (e) { }
   }
+  /* the line under «ألعاب» in the settings list: the best of the first two games that have one */
   function summary() {
     try {
-      var s = gm(), p = [];
-      if (s.s) p.push(NAME.snake + ' ' + s.s);
-      if (s.c) p.push(NAME.crates + ' ' + s.c);
-      return p.length ? p.join(' · ') : 'لعبتان صغيرتان بدون إنترنت';
+      var s = gm(), p = [], i, d, v;
+      for (i = 0; i < REG.length && p.length < 2; i++) { d = REG[i]; v = d.score(s); if (v) p.push(d.sum ? d.sum(s) : d.name + ' ' + v); }
+      return p.length ? p.join(' · ') : 'ألعاب صغيرة بدون إنترنت';
     } catch (e) { return ''; }
   }
 
@@ -232,13 +335,20 @@
   }
   function spr(name, a, b) {
     var k = name + ':' + a + ':' + b, c = V.sp[k], d;
-    if (!c) { d = def(name, a, b); c = V.sp[k] = bake(d.rows, d.pal, V.ps); }
+    if (!c) { d = def(name, a, b, V.pl); c = V.sp[k] = bake(d.rows, d.pal, V.ps); }
     return c;
   }
   function bakeBg() {
     var ps = V.ps, cv = DC.createElement('canvas'), g, x, y, r;
     cv.width = 128 * ps; cv.height = 176 * ps; g = cv.getContext('2d');
-    if (V.id === 'snake') {
+    if (V.pl) {
+      /* the plain look: a flat field (the snake field a little chequered), a few quiet dots */
+      for (y = 0; y < 22; y++) for (x = 0; x < 16; x++) { g.fillStyle = V.id === 'snake' && (x + y) % 2 ? '#1B202A' : '#181C24'; g.fillRect(x * 8 * ps, y * 8 * ps, 8 * ps, 8 * ps); }
+      if (V.id !== 'snake') {
+        r = C.rng(99); g.fillStyle = '#262C38';
+        for (x = 0; x < 26; x++) g.fillRect(Math.floor(r() * 126) * ps, (66 + Math.floor(r() * 80)) * ps, ps, ps);
+      }
+    } else if (V.id === 'snake') {
       for (y = 0; y < 22; y++) for (x = 0; x < 16; x++) { g.fillStyle = (x + y) % 2 ? '#22164F' : '#1D1245'; g.fillRect(x * 8 * ps, y * 8 * ps, 8 * ps, 8 * ps); }
     } else {
       for (y = 0; y < 22; y++) { g.fillStyle = mix('#150C38', '#2B1B68', y / 21); g.fillRect(0, y * 8 * ps, 128 * ps, 8 * ps); }
@@ -252,9 +362,9 @@
 
   /* the screen: the page of the game */
   function stat(k, label) { return '<div class="gmv-s"><i>' + label + '</i><b data-gmv-k="' + k + '">0</b></div>'; }
-  function shell(id) {
+  function shell(id, pl) {
     var isS = id === 'snake', i, lives = '', ctl;
-    if (!isS) { for (i = 0; i < 3; i++) lives += '<i class="on">' + svgBox(8, 8, pic('gold', 0, 0, 0, 0), 'gmv-di') + '</i>'; }
+    if (!isS) { for (i = 0; i < 3; i++) lives += '<i class="on">' + svgBox(8, 8, pic('gold', 0, 0, 0, 0, pl), 'gmv-di') + '</i>'; }
     if (isS) {
       ctl = '<div class="gmv-dp"><button type="button" class="gmv-k gmv-ku" data-gmv-t="u" aria-label="أعلى">' + svg(PATH.u, 30) + '</button>' +
         '<button type="button" class="gmv-k gmv-kl" data-gmv-t="l" aria-label="يسار">' + svg(PATH.l, 30) + '</button>' +
@@ -262,7 +372,7 @@
         '<button type="button" class="gmv-k gmv-kr" data-gmv-t="r" aria-label="يمين">' + svg(PATH.r, 30) + '</button></div>';
     } else {
       ctl = '<button type="button" class="gmv-k gmv-hl" data-gmv-h="-1" aria-label="يسار">' + svg(PATH.l, 30) + '</button>' +
-        '<div class="gmv-strip" aria-hidden="true"><i class="gmv-thumb">' + svgBox(26, 4, pic('mat', 0, 0, 0, 0), 'gmv-mt') + '</i></div>' +
+        '<div class="gmv-strip" aria-hidden="true"><i class="gmv-thumb">' + svgBox(26, 4, pic('mat', 0, 0, 0, 0, pl), 'gmv-mt') + '</i></div>' +
         '<button type="button" class="gmv-k gmv-hr" data-gmv-h="1" aria-label="يمين">' + svg(PATH.r, 30) + '</button>';
     }
     return '<div class="gmv-in">' +
@@ -277,16 +387,17 @@
       '<p class="gmv-sr" aria-live="polite"></p></div>';
   }
 
-  function open(id, opts) {
+  /* the two old games: open the full-screen game (pl: the plain look, from the switch «شكل اللعب») */
+  function openOld(id, opts) {
     if (id !== 'snake' && id !== 'crates') return null;
-    if (V) close(true);
+    if (V) closeOld(true);
     opts = opts || {};
-    var root = DC.createElement('div');
-    root.className = 'gmv gmv-' + id; root.id = 'gmv'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'gmv-t'); root.tabIndex = -1;
-    root.innerHTML = shell(id);
+    var s = gm(), pl = s.lk === 1, root = DC.createElement('div');
+    root.className = 'gmv gmv-' + id + (pl ? ' gmp' : ''); root.id = 'gmv'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'gmv-t'); root.tabIndex = -1;
+    root.innerHTML = shell(id, pl);
     DC.body.appendChild(root);
-    var s = gm();
     V = {
+      pl: pl,
       id: id, root: root, fld: root.querySelector('.gmv-fld'), cv: root.querySelector('.gmv-cv'), msg: root.querySelector('.gmv-msg'), ban: root.querySelector('.gmv-ban'), hint: root.querySelector('.gmv-hint'),
       sr: root.querySelector('.gmv-sr'), thumb: root.querySelector('.gmv-thumb'), strip: root.querySelector('.gmv-strip'),
       best: id === 'snake' ? s.s : s.c, st: 'ready', g: null, ps: 0, sp: {}, bg: null, cx: null, pt: [], h: {}, hl: -1, acc: 0, last: 0, raf: 0,
@@ -314,7 +425,7 @@
     return V;
   }
 
-  function close(quiet) {
+  function closeOld(quiet) {
     if (!V) return;
     var v = V;
     V = null;
@@ -488,20 +599,20 @@
 
   /* ---------- messages over the field ---------- */
   function showMsg(kind, d) {
-    var h = '', b;
+    var h = '', b, b1 = V.pl ? 'gmp-bt' : 'bt', b2 = V.pl ? 'gmp-bt gmp-g' : 'bt g';
     if (kind === 'ready') {
-      h = '<h3 id="gmv-mt">' + READY[V.id] + '</h3><p>' + HOW[V.id] + '</p><div class="gmv-bts"><button type="button" class="bt" data-gmv-a="start">بدء</button><button type="button" class="bt g" data-gmv-a="exit">خروج</button></div>';
+      h = '<h3 id="gmv-mt">' + READY[V.id] + '</h3><p>' + HOW[V.id] + '</p><div class="gmv-bts"><button type="button" class="' + b1 + '" data-gmv-a="start">بدء</button><button type="button" class="' + b2 + '" data-gmv-a="exit">خروج</button></div>';
     } else if (kind === 'pause') {
-      h = '<h3 id="gmv-mt">إيقاف مؤقت</h3><div class="gmv-bts gmv-col"><button type="button" class="bt" data-gmv-a="resume">استئناف</button><button type="button" class="bt g" data-gmv-a="again">إعادة</button><button type="button" class="bt g" data-gmv-a="exit">خروج</button></div>';
+      h = '<h3 id="gmv-mt">إيقاف مؤقت</h3><div class="gmv-bts gmv-col"><button type="button" class="' + b1 + '" data-gmv-a="resume">استئناف</button><button type="button" class="' + b2 + '" data-gmv-a="again">إعادة</button><button type="button" class="' + b2 + '" data-gmv-a="exit">خروج</button></div>';
     } else {
       h = '<h3 id="gmv-mt">' + (d.why === 'win' ? 'اكتمل الحقل' : 'انتهت الجولة') + '</h3>' +
         '<div class="gmv-res"><span><i>النتيجة</i><b>' + d.score + '</b></span><span><i>أعلى نتيجة</i><b>' + d.best + '</b></span></div>' +
         (d.rec ? '<p class="gmv-rec">رقم قياسي جديد</p>' : '') +
-        '<div class="gmv-bts"><button type="button" class="bt" data-gmv-a="again">إعادة</button><button type="button" class="bt g" data-gmv-a="exit">خروج</button></div>';
+        '<div class="gmv-bts"><button type="button" class="' + b1 + '" data-gmv-a="again">إعادة</button><button type="button" class="' + b2 + '" data-gmv-a="exit">خروج</button></div>';
     }
     V.msg.innerHTML = '<div class="gmv-card" role="group" aria-labelledby="gmv-mt">' + h + '</div>';
     V.msg.hidden = false;
-    b = V.msg.querySelector('.bt');
+    b = V.msg.querySelector('button');
     if (b) { try { b.focus({ preventScroll: true }); } catch (e) { } }
   }
   function hideMsg() { V.msg.hidden = true; V.msg.innerHTML = ''; try { V.root.focus({ preventScroll: true }); } catch (e) { } }
@@ -575,8 +686,8 @@
     var g = V.g, e = g.ev.splice(0, g.ev.length), i, h = g.snake[0], k;
     for (i = 0; i < e.length; i++) {
       k = e[i];
-      if (k === 'eat') { burst(h.x * 8 + 4, h.y * 8 + 4, 7, ['#F0A25C', '#EBCB8B', '#5BD08A'], 46); sfx('eat'); }
-      else if (k === 'bonus') { burst(h.x * 8 + 4, h.y * 8 + 4, 14, ['#FFD25E', '#FFF6C9', '#FFFFFF'], 70); V.flash = 0.2; sfx('bonus'); }
+      if (k === 'eat') { burst(h.x * 8 + 4, h.y * 8 + 4, 7, V.pl ? ['#FFB74D', '#E8EAF0', '#7BE0A1'] : ['#F0A25C', '#EBCB8B', '#5BD08A'], 46); sfx('eat'); }
+      else if (k === 'bonus') { burst(h.x * 8 + 4, h.y * 8 + 4, 14, V.pl ? ['#7BE0A1', '#E1F9EA', '#FFFFFF'] : ['#FFD25E', '#FFF6C9', '#FFFFFF'], 70); V.flash = 0.2; sfx('bonus'); }
       else if (k === 'bonusnew') sfx('bonusnew');
       else if (k === 'level') { banner('المستوى ' + g.lv); sfx('level'); }
     }
@@ -585,8 +696,8 @@
     var g = V.g, e = g.ev.splice(0, g.ev.length), i, b = g.ball, k;
     for (i = 0; i < e.length; i++) {
       k = e[i];
-      if (k === 'brick') { burst(b.x, b.y, 8, ['#FFE08A', '#E5568B', '#2FC4B2', '#FFFFFF'], 52); sfx('brick', g.broke); }
-      else if (k === 'tough') { burst(b.x, b.y, 4, ['#A89BE8', '#FFFFFF'], 30); sfx('tough'); }
+      if (k === 'brick') { burst(b.x, b.y, 8, V.pl ? ['#E8EAF0', '#4DD0E1', '#FFB74D', '#FFFFFF'] : ['#FFE08A', '#E5568B', '#2FC4B2', '#FFFFFF'], 52); sfx('brick', g.broke); }
+      else if (k === 'tough') { burst(b.x, b.y, 4, V.pl ? ['#8E98AA', '#FFFFFF'] : ['#A89BE8', '#FFFFFF'], 30); sfx('tough'); }
       else if (k === 'paddle') { V.sq = 0.09; sfx('paddle'); }
       else if (k === 'wall') sfx('wall');
       else if (k === 'launch') sfx('launch');
@@ -616,12 +727,12 @@
     t = t && t.closest ? t.closest('[data-gmv-a],[data-gmv-t],[data-gmv-h]') : null;
     if (!t) return;
     a = t.getAttribute('data-gmv-a');
-    if (a === 'exit') { close(); return; }
+    if (a === 'exit') { closeOld(); return; }
     if (a === 'start') { start(); return; }
     if (a === 'resume') { resume(); return; }
     if (a === 'again') { again(); return; }
     if (a === 'pause') { if (V.st === 'play') pause(); else if (V.st === 'pause') resume(); return; }
-    if (a === 'snd') { var s = gm(); put({ s: s.s, c: s.c, snd: s.snd ? 0 : 1 }); sndBtn(); if (!s.snd) { audio(); sfx('eat'); } return; }
+    if (a === 'snd') { var s = gm(); put({ snd: s.snd ? 0 : 1 }); sndBtn(); if (!s.snd) { audio(); sfx('eat'); } return; }
     /* the arrow buttons: a touch has already acted on pointerdown, a click with no pointer (a key on the button) acts here */
     if (e.detail === 0) {
       if (t.hasAttribute('data-gmv-t')) turn(TURN[t.getAttribute('data-gmv-t')][0], TURN[t.getAttribute('data-gmv-t')][1]);
@@ -685,7 +796,7 @@
     if (!V || e.ctrlKey || e.metaKey || e.altKey) return;
     var c = e.code || e.key, k = KEY[c], t = e.target, onBtn = t && t.tagName === 'BUTTON';
     if (e.key === 'Tab') { trap(e); return; }
-    if (c === 'Escape') { e.preventDefault(); e.stopPropagation(); if (V.st === 'play') pause(); else if (V.st === 'pause') resume(); else close(); return; }
+    if (c === 'Escape') { e.preventDefault(); e.stopPropagation(); if (V.st === 'play') pause(); else if (V.st === 'pause') resume(); else closeOld(); return; }
     if (k) {
       e.preventDefault(); e.stopPropagation();
       if (V.st !== 'play') return;
@@ -727,14 +838,65 @@
   W.spBack = function () {
     try {
       var lk = DC.getElementById('lk');
-      if (V && !(lk && lk.style.display === 'flex')) { if (V.st === 'play') pause(); else close(); return true; }
+      if (V && !(lk && lk.style.display === 'flex')) { if (V.st === 'play') pause(); else closeOld(); return true; }
     } catch (e) { }
     return typeof prevBack === 'function' ? prevBack.apply(this, arguments) : false;
   };
 
+  /* ---------- opening and closing any game of the list ---------- */
+  function closeAll(quiet) {
+    var i;
+    closeOld(quiet);
+    for (i = 0; i < REG.length; i++) if (typeof REG[i].close === 'function') { try { REG[i].close(quiet); } catch (e) { } }
+  }
+  /* the game that is open is closed first; an unknown id opens nothing */
+  function open(id, opts) {
+    var d = find(id);
+    if (!d) return null;
+    closeAll(true);
+    return d.open(opts || {});
+  }
+  /* what is open now (the two old games keep it in V, a newer game answers through its live hook) */
+  function live() {
+    var i, l;
+    if (V) return V;
+    for (i = 0; i < REG.length; i++) if (typeof REG[i].live === 'function') { l = REG[i].live(); if (l) return l; }
+    return null;
+  }
+  function viaLive(name) {
+    var i, d;
+    for (i = 0; i < REG.length; i++) { d = REG[i]; if (typeof d.live === 'function' && typeof d[name] === 'function' && d.live()) return d[name]; }
+    return null;
+  }
+
+  define({
+    id: 'snake', name: NAME.snake, blurb: BLURB.snake,
+    preview: function (pl) { return preview('snake', pl); },
+    bestText: function (g) { return bestTxt(g.s); },
+    score: function (g) { return g.s; },
+    open: function (o) { return openOld('snake', o); }
+  });
+  define({
+    id: 'crates', name: NAME.crates, blurb: BLURB.crates,
+    preview: function (pl) { return preview('crates', pl); },
+    bestText: function (g) { return bestTxt(g.c); },
+    score: function (g) { return g.c; },
+    open: function (o) { return openOld('crates', o); }
+  });
+
+  /* what the newer games use from this file (their screen is in games-host.js) */
+  var KIT = Object.freeze({
+    gm: gm, put: put, setBest: setBest, setPref: setPref, getPref: getPref, num: num,
+    reduced: reduced, svg: svg, svgBox: svgBox, PATH: PATH, tone: tone, audio: audio, refresh: refresh
+  });
+
   W.GAMES = {
-    settingsHtml: settingsHtml, wire: wire, summary: summary, open: open, close: function () { close(); },
-    live: function () { return V; }, advance: advance, best: gm, start: start, pause: pause, resume: resume,
-    art: { head: HEAD, body: BEAD, long: LONG, date: DATE, gold: GOLD, ball: BALL, crate: CRATE, hard: HARD, hardc: HARDC, mat: MAT, pal: PAL, rot: rot, mix: mix }
+    settingsHtml: settingsHtml, wire: wire, summary: summary, refresh: refresh, open: open, close: function (q) { closeAll(q); },
+    live: live, best: gm, define: define, kit: KIT,
+    advance: function (ms) { var f; if (V) advance(ms); else { f = viaLive('advance'); if (f) f(ms); } },
+    start: function () { var f; if (V) start(); else { f = viaLive('start'); if (f) f(); } },
+    pause: function () { var f; if (V) pause(); else { f = viaLive('pause'); if (f) f(); } },
+    resume: function () { var f; if (V) resume(); else { f = viaLive('resume'); if (f) f(); } },
+    art: { head: HEAD, body: BEAD, long: LONG, date: DATE, gold: GOLD, ball: BALL, crate: CRATE, hard: HARD, hardc: HARDC, mat: MAT, pal: PAL, plain: PPAL, rot: rot, mix: mix }
   };
 })(typeof window !== 'undefined' ? window : this);

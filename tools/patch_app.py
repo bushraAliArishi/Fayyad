@@ -455,8 +455,16 @@ rep("\n if(b.dataset.m)go('m',+b.dataset.m)\n else if(b.dataset.v)", "\n if(b.da
 # 1.22.0 two small games (Settings → ألعاب): games-core.js holds the rules (plain logic, tested in Node), games.js the page of the games, the full-screen game and its controls,
 # games.css the styles. They load right after debts.js (games.js wraps window.spBack, so the phone's back key stops an open game), the section is drawn by sets()
 # like the others, and GAMES.wire() joins the other wires. Nothing of the budget is read; the only value kept is D.gm (best scores and the tones switch).
-rep('<link rel="stylesheet" href="splash.css">', '<link rel="stylesheet" href="splash.css"><link rel="stylesheet" href="games.css">')
-rep('<script src="debts.js"></script>', '<script src="debts.js"></script>\n<script src="games-core.js"></script>\n<script src="games.js"></script>')
+# 1.23.0: more games on the same screen. games-duel-core.js and games-pairs-core.js hold the rules of «مضربان» and «أزواج» (plain logic, tested in Node), games.js got a registry
+# (GAMES.define) and the switch «شكل اللعب», games-host.js is the plain-look screen the newer games share, games-duel.js and games-pairs.js are the two games themselves and
+# games-plain.css is the plain look (fixed colours under every look of the app). The order matters: the cores and games.js first, then the host, then the games that join through it.
+# The rest of the 1.23.0 games join the same way, each as a pair (its rules in games-<id>-core.js, tested in Node; the game itself in games-<id>.js): the seeds, the tower, the waves, the cross, the rocks,
+# the tanks, the bounce, the channel and the soccer match. games-cv.js is the small set of helpers the canvas games share (the pixel canvas, the stick, the hold, the tap, the sliding strip).
+rep('<link rel="stylesheet" href="splash.css">', '<link rel="stylesheet" href="splash.css"><link rel="stylesheet" href="games.css"><link rel="stylesheet" href="games-plain.css">')
+# the lists below are the order the scripts load in: the rules (cores) first, then games.js and the host, then the shared canvas helpers (games-cv.js), then each game
+GAME_CORES = ['games-duel-core', 'games-pairs-core', 'games-seeds-core', 'games-tower-core', 'games-waves-core', 'games-cross-core', 'games-rocks-core', 'games-tanks-core', 'games-bounce-core', 'games-channel-core', 'games-soccer-core']
+GAME_MODS = ['games-duel', 'games-pairs', 'games-seeds', 'games-tower', 'games-waves', 'games-cross', 'games-rocks', 'games-tanks', 'games-bounce', 'games-channel', 'games-soccer']
+rep('<script src="debts.js"></script>', '<script src="debts.js"></script>\n<script src="games-core.js"></script>\n' + ''.join('<script src="%s.js"></script>\n' % n for n in GAME_CORES) + '<script src="games.js"></script>\n<script src="games-host.js"></script>\n<script src="games-cv.js"></script>\n' + '\n'.join('<script src="%s.js"></script>' % n for n in GAME_MODS))
 rep("if(window.GEN)GEN.wire();petWireSettings();", "if(window.GEN)GEN.wire();if(window.GAMES)GAMES.wire();petWireSettings();")
 
 SETS_NEW = r"""function sets(){const ny=Math.max(...Object.keys(D.yrs).map(Number))+1;const aiH=window.AI?AI.settingsHtml():'';const H=id=>' data-sgs="'+id+'"'+(SG===id?'':' hidden');const strip=h=>String(h||'').replace(/^<h3[^>]*>[\s\S]*?<\/h3>/,'');const evH=strip(evSettingsHtml()),smH=strip(smsSettingsHtml());$('app').innerHTML=`${window.MORE?(SG?MORE.bar():MORE.hub()):''}
