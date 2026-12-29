@@ -23,10 +23,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -44,10 +41,11 @@ final class Bridge {
     private static final Pattern HAS_LETTER = Pattern.compile(".*\\p{L}.*", Pattern.DOTALL);
     private static final Pattern REQ_ID = Pattern.compile("^[A-Za-z0-9_-]{1,40}$");
     private static final int MAX_VALUE = 1500000;
-    private static final int HTTP_MAX_BYTES = 1500000;
+    /** A backup file the page may hand over to be saved (the same limit as for reading one back in MainActivity). */
+    private static final int MAX_BACKUP_CHARS = 5000000;
     private static final int HTTP_MAX_HOPS = 3;
-    private static final int HTTP_MAX_PARALLEL = 6;
-    private static final long HTTP_DEADLINE_MS = 25000;
+    /** Prices and news (up to 5 at once) and the two occasion calendars share this limit. */
+    private static final int HTTP_MAX_PARALLEL = 8;
     private static final AtomicInteger HTTP_BUSY = new AtomicInteger();
     private static final int AI_MAX_PARALLEL = 2;
     private static final AtomicInteger AI_BUSY = new AtomicInteger();
@@ -56,7 +54,10 @@ final class Bridge {
     private final MainActivity a;
     private final Db db;
     private final AiKeyStore aiKeys;
-    private final String userAgent;
+    /** Prices and news: small JSON / RSS answers, 25 s in all. */
+    private final GuardedFetch.Rules priceRules;
+    /** The two public occasion calendars: bigger files, slower host, no special user agent. */
+    private final GuardedFetch.Rules calendarRules;
 
     Bridge(MainActivity activity, Db database) {
         this.a = activity;
@@ -69,7 +70,11 @@ final class Bridge {
         } catch (RuntimeException e) {
             // keep the plain one
         }
-        this.userAgent = ua.replace('\n', ' ').replace('\r', ' ');
+        String userAgent = ua.replace('\n', ' ').replace('\r', ' ');
+        this.priceRules = new GuardedFetch.Rules(1500000, HTTP_MAX_HOPS, 25000, 8000, 12000,
+                "application/json,application/rss+xml,application/xml,text/xml;q=0.9,*/*;q=0.5", userAgent, SecLog.NET);
+        this.calendarRules = new GuardedFetch.Rules(3000000, HTTP_MAX_HOPS, 35000, 12000, 20000,
+                "text/calendar,text/plain,*/*", null, SecLog.NET);
     }
 
     // ---- local database ----
@@ -89,6 +94,7 @@ final class Bridge {
     @JavascriptInterface
     public boolean dbSet(String k, String v) {
         if (k == null || v == null || !KEY.matcher(k).matches() || v.length() > MAX_VALUE) {
+            SecLog.warn("db-set-refused");
             return false;
         }
         try {
@@ -104,6 +110,7 @@ final class Bridge {
     @JavascriptInterface
     public void scheduleReminders(String json) {
         if (json == null || json.length() > 900000) {
+            SecLog.warn("reminders-refused");
             return;
         }
         Reminders.setList(a, json);
@@ -261,53 +268,57 @@ final class Bridge {
         return out.toString();
     }
 
-    // ---- online update (read-only, one allowed host) ----
+    // ---- outside addresses: read-only GET requests to a short list of addresses (see HttpPolicy and GuardedFetch) ----
 
-    @JavascriptInterface
-    public void fetchText(final String id, final String url) {
+    /** What to do with the answer of one guarded request (always called once, on the request's own thread). */
+    private interface FetchDone {
+        void finished(GuardedFetch.Result r);
+    }
+
+    /** Runs one request on its own thread under the shared limit on parallel requests. A refused start answers at once with status 0. */
+    private static void runGuarded(final URL first, final GuardedFetch.Rules rules, final FetchDone done) {
+        if (HTTP_BUSY.incrementAndGet() > HTTP_MAX_PARALLEL) {
+            HTTP_BUSY.decrementAndGet();
+            SecLog.warn("net-busy");
+            done.finished(GuardedFetch.REFUSED);
+            return;
+        }
         new Thread(new Runnable() {
             @Override
             public void run() {
-                boolean ok = false;
-                String text = "";
+                GuardedFetch.Result r;
                 try {
-                    URL u = new URL(url);
-                    if (!"https".equals(u.getProtocol()) || !"calendar.google.com".equals(u.getHost())
-                            || !u.getPath().startsWith("/calendar/ical/")) {
-                        throw new IllegalArgumentException("host not allowed");
-                    }
-                    HttpURLConnection c = (HttpURLConnection) u.openConnection();
-                    c.setConnectTimeout(12000);
-                    c.setReadTimeout(20000);
-                    c.setRequestProperty("Accept", "text/calendar,text/plain,*/*");
-                    if (c.getResponseCode() == 200) {
-                        InputStream in = c.getInputStream();
-                        ByteArrayOutputStream out = new ByteArrayOutputStream();
-                        byte[] buf = new byte[8192];
-                        int n;
-                        int total = 0;
-                        while ((n = in.read(buf)) > 0) {
-                            total += n;
-                            if (total > 3000000) {
-                                throw new IllegalStateException("too large");
-                            }
-                            out.write(buf, 0, n);
-                        }
-                        in.close();
-                        text = out.toString("UTF-8");
-                        ok = true;
-                    }
-                    c.disconnect();
-                } catch (Exception e) {
-                    ok = false;
-                    text = "";
+                    r = GuardedFetch.get(first, HttpPolicy.GATE, rules);
+                } finally {
+                    HTTP_BUSY.decrementAndGet();
                 }
-                a.runJs("window.__fetchDone&&window.__fetchDone(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(text) + ")");
+                done.finished(r);
             }
-        }).start();
+        }, "fayyad-http").start();
     }
 
-    // ---- live prices and news: read-only GET requests to a short list of addresses (see HttpPolicy) ----
+    /**
+     * Downloads one of the two public occasion calendars and answers through window.__fetchDone(id, ok, text).
+     * Only those two addresses pass (HttpPolicy); a redirect is checked again, and the size and the time are limited.
+     */
+    @JavascriptInterface
+    public void fetchText(final String id, final String url) {
+        if (id == null || !REQ_ID.matcher(id).matches()) {
+            return;
+        }
+        final URL first = HttpPolicy.parse(url);
+        if (first == null) {
+            SecLog.warn("net-address-refused");
+            fetchDone(id, GuardedFetch.REFUSED);
+            return;
+        }
+        runGuarded(first, calendarRules, new FetchDone() {
+            @Override
+            public void finished(GuardedFetch.Result r) {
+                fetchDone(id, r);
+            }
+        });
+    }
 
     /**
      * Fetches one address and answers through window.__httpDone(id, status, text).
@@ -321,91 +332,22 @@ final class Bridge {
         }
         final URL first = HttpPolicy.parse(url);
         if (first == null) {
+            SecLog.warn("net-address-refused");
             httpDone(id, 0, "");
             return;
         }
-        if (HTTP_BUSY.incrementAndGet() > HTTP_MAX_PARALLEL) {
-            HTTP_BUSY.decrementAndGet();
-            httpDone(id, 0, "");
-            return;
-        }
-        new Thread(new Runnable() {
+        runGuarded(first, priceRules, new FetchDone() {
             @Override
-            public void run() {
-                int status = 0;
-                String text = "";
-                long deadline = System.currentTimeMillis() + HTTP_DEADLINE_MS;
-                try {
-                    URL cur = first;
-                    for (int hop = 0; hop <= HTTP_MAX_HOPS; hop++) {
-                        HttpURLConnection c = (HttpURLConnection) cur.openConnection();
-                        try {
-                            c.setInstanceFollowRedirects(false);
-                            c.setConnectTimeout(8000);
-                            c.setReadTimeout(12000);
-                            c.setRequestProperty("Accept", "application/json,application/rss+xml,application/xml,text/xml;q=0.9,*/*;q=0.5");
-                            c.setRequestProperty("User-Agent", userAgent);
-                            int code = c.getResponseCode();
-                            if (code >= 300 && code < 400 && code != 304) {
-                                String loc = c.getHeaderField("Location");
-                                if (loc == null || hop == HTTP_MAX_HOPS || System.currentTimeMillis() > deadline) {
-                                    status = code;
-                                    break;
-                                }
-                                URL next = HttpPolicy.parse(new URL(cur, loc).toString());
-                                if (next == null) {
-                                    status = 0;
-                                    break;
-                                }
-                                cur = next;
-                                continue;
-                            }
-                            status = code;
-                            if (code == 200) {
-                                String body = readCapped(c.getInputStream(), deadline);
-                                if (body == null) {
-                                    status = 413;
-                                } else {
-                                    text = body;
-                                }
-                            }
-                            break;
-                        } finally {
-                            c.disconnect();
-                        }
-                    }
-                } catch (Exception e) {
-                    status = 0;
-                    text = "";
-                } finally {
-                    HTTP_BUSY.decrementAndGet();
-                }
-                httpDone(id, status, text);
+            public void finished(GuardedFetch.Result r) {
+                httpDone(id, r.status, r.text);
             }
-        }).start();
+        });
     }
 
-    /** The whole body as UTF-8 text, or null when it is bigger than the limit. Throws when the deadline passes. */
-    private static String readCapped(InputStream in, long deadline) throws java.io.IOException {
-        try {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            int n;
-            int total = 0;
-            while ((n = in.read(buf)) > 0) {
-                total += n;
-                if (total > HTTP_MAX_BYTES) {
-                    return null;
-                }
-                if (System.currentTimeMillis() > deadline) {
-                    throw new java.io.IOException("too slow");
-                }
-                out.write(buf, 0, n);
-            }
-            return out.toString("UTF-8");
-        } finally {
-            in.close();
-        }
+    private void fetchDone(String id, GuardedFetch.Result r) {
+        String ok = r.status == 200 ? "true" : "false";
+        String safe = r.status == 200 ? r.text.replace('\u2028', ' ').replace('\u2029', ' ') : "";
+        a.runJs("window.__fetchDone&&window.__fetchDone(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(safe) + ")");
     }
 
     private void httpDone(String id, int status, String text) {
@@ -439,6 +381,7 @@ final class Bridge {
         }
         try {
             aiKeys.set(key);
+            SecLog.info("ai-key-saved");
             return "ok";
         } catch (RuntimeException e) {
             return "failed";
@@ -449,6 +392,7 @@ final class Bridge {
     @JavascriptInterface
     public void aiClearKey() {
         cancelAllAi();
+        SecLog.info("ai-key-removed");
         try {
             aiKeys.clear();
         } catch (RuntimeException e) {
@@ -610,7 +554,8 @@ final class Bridge {
 
     @JavascriptInterface
     public void openUrl(final String url) {
-        if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) {
+        if (!HttpPolicy.openable(url)) {
+            SecLog.warn("open-refused");
             return;
         }
         a.runOnUiThread(new Runnable() {
@@ -626,6 +571,11 @@ final class Bridge {
     @JavascriptInterface
     public String exportBackup(String filename, String json) {
         if (filename == null || json == null || !FILE.matcher(filename).matches()) {
+            SecLog.warn("backup-refused name");
+            return "تعذر حفظ النسخة";
+        }
+        if (json.length() > MAX_BACKUP_CHARS) {
+            SecLog.warn("backup-refused size");
             return "تعذر حفظ النسخة";
         }
         try {
@@ -650,10 +600,16 @@ final class Bridge {
             a.runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    Intent s = new Intent(Intent.ACTION_SEND);
-                    s.setType("text/plain");
-                    s.putExtra(Intent.EXTRA_TEXT, text);
-                    a.startActivity(Intent.createChooser(s, "حفظ النسخة"));
+                    try {
+                        Intent s = new Intent(Intent.ACTION_SEND);
+                        s.setType("text/plain");
+                        s.putExtra(Intent.EXTRA_TEXT, text);
+                        a.startActivity(Intent.createChooser(s, "حفظ النسخة"));
+                    } catch (RuntimeException e) {
+                        // a very large copy cannot travel through the share sheet on Android 9 and older (binder limit): say so instead of closing the app.
+                        // This text is shown by the phone, not by the page, so it never goes through the page's feminine/masculine converter: it is worded without any "you" form.
+                        Toast.makeText(a, "النسخة كبيرة على المشاركة في هذا الجوال. الحفظ يحتاج جوال أحدث أو بيانات أقل.", Toast.LENGTH_LONG).show();
+                    }
                 }
             });
             return "اختاري مكان حفظ النسخة من القائمة";

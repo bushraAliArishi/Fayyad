@@ -74,3 +74,14 @@ This edition was tested in desktop Chromium acting as an iPhone (WebKit is not a
 - iOS may remove a web app's storage if the phone runs very low on space, or if the icon is deleted. Take a copy from Settings now and then.
 - Safari and the Home Screen app do not share data: what was typed inside a Safari tab (only possible with `#nogate`) is not in the icon's app.
 - Two phones do not sync. There is no account.
+
+## 7. Security of the hosted copy
+
+What is already in the files: the page carries its own content security policy (a `<meta>` tag): only its own scripts run, nothing is loaded from or sent to the web, and there are no frames or forms. There is no account, no key and no personal data in `site/`.
+
+What the host has to do:
+
+- **HTTPS only.** GitHub Pages: Settings -> Pages -> tick **Enforce HTTPS**. Netlify and Cloudflare Pages serve over HTTPS only.
+- **Headers.** `_headers` (read by Netlify and Cloudflare Pages) sends `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` with `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, a `Permissions-Policy` that turns off camera, microphone, location and similar, and the cross-origin policies. **GitHub Pages cannot send custom headers**, so there the page's own policy is what protects it, and another site could show the app inside a frame (clickjacking). The data stays in the visitor's own browser and the app has no account to act on, so the risk is small; use Netlify or Cloudflare Pages if you want the headers too.
+- **Check the folder before it goes up:** `python3 -I tools/secret_scan.py build/pwa/site --public build/pwa/site`. It refuses hidden files and folders (except `.nojekyll` and `.well-known`), source maps, notes, key files and any file type a static page does not need, and it looks for keys inside the files.
+- The repository can be public because it holds no data. Do not put the Android APKs, the signing key or anyone's backup file in the same repository.

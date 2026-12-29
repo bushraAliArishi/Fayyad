@@ -173,7 +173,7 @@
       }
     }
     return '<div class="card' + (ok ? ' gl' : '') + '"><div class="gb-top"><div style="min-width:0"><b>' + esc(g.n) + '</b><div class="mut">' + esc(g.b || 'بدون براند') +
-      (g.u ? ' • <a href="' + esc(g.u) + '" target="_blank" rel="noopener noreferrer">الرابط</a>' : '') + '</div></div><div class="gb-pr"><b>' + fm(p) + '</b>' +
+      (SAFE.link(g.u) ? ' • ' + SAFE.anchor(g.u, 'الرابط') : '') + '</div></div><div class="gb-pr"><b>' + fm(p) + '</b>' +
       (ov > 0 && !done ? '<span class="tag t1">زيادة ' + fm(ov) + '</span>' : '') + '</div></div>' +
       '<div class="bar' + (ok || done ? ' gold' : '') + '"><i data-w="' + pc + '"></i></div><div class="mut gb-sg">' + st + '</div>' + (ex ? '<div class="mut" style="margin-top:4px">' + ex + '</div>' : '') +
       (done ? '' : chipsHtml(g, 'g:' + i, cbk)) +
@@ -183,12 +183,12 @@
   function goalsPg() {
     css();
     var cbk = curBlock(), sv = savings(), bx = GB.sum(D.goals), v = 0, emg, h, k;
-    if (D.yrs[cbk.y]) { k = S; S = D.yrs[cbk.y]; v = rows(cbk.m).filter(function (o) { return o.c == 0 && !isW(o); }).reduce(function (q, o) { return q + o.a; }, 0); S = k; }
+    if (D.yrs[cbk.y]) { k = S; S = D.yrs[cbk.y]; v = rows(cbk.m).filter(function (o) { return o.c == 0 && !isW(o) && !o.lp; }).reduce(function (q, o) { return q + o.a; }, 0); S = k; }
     emg = 3 * v;
     h = '<div class="card"><div class="mut">' + ic('box', 's') + ' في صناديق أهدافك</div><div class="big"><span data-c="' + bx + '">0</span> <small class="mut">ريال</small></div>' +
       (D.goals.length ? '<div class="mut">ادخارك المسجّل ' + fm(sv) + (bx > sv ? ' • ' + ic('warn', 's') + ' صناديقك أكثر منه بـ ' + fm(bx - sv) : ' • غير موزّع على صناديق ' + fm(sv - bx)) + '</div>' : '') +
       '<div class="mut" style="margin-top:4px">كل شهر تعلّمينه ينضاف كبند ادخار في بنود ذاك الشهر، ويزيد الصندوق.</div></div>';
-    h += D.goals.map(function (g, i) { return cardHtml(g, i, cbk, sv, emg); }).join('') || '<div class="card mut">ما أضفتِ أهداف بعد. اضغطي + لإضافة أول هدف، وكل هدف له صندوق يتجمّع فيه شهرياً.</div>';
+    h += D.goals.map(function (g, i) { return cardHtml(g, i, cbk, sv, emg); }).join('') || '<div class="card empty"><i class="eic">' + ic('target') + '</i><b>ما فيه أهداف بعد</b><p class="mut">لكل هدف صندوق تجمعين فيه شهرياً.</p><button class="bt" data-empty-add="1">+ أضيفي هدفك الأول</button></div>';
     h += waitHtml(); $('app').innerHTML = h; GBL = '';
   }
 

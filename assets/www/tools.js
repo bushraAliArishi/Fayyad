@@ -7,7 +7,7 @@
    2. "Clean the month" (current month only): deletes the ordinary entries; fixed items, installments and weekly entries stay.
       Items are deleted the way the item sheet deletes them (fxDelItem: gone from this month on, closed months keep their figures);
       one-off entries of the month are removed.
-   Loaded after fixed.js; uses its globals (D, S, M, $, esc, fm, save, render, openSh, closeSh, CATS, GR, covName, curBlock, fxLocked,
+   Loaded after fixed.js; uses its globals (D, S, M, $, esc, fm, save, render, openSh, closeSh, CATS, GR, covName, payD, curBlock, fxLocked,
    fxLockedM, fxNow, fxK, fxSY, fxId, fxTl, fxStop, fxClearFrom, fxLabel, fxToast). */
 
 var WK_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -17,12 +17,12 @@ function wkFind(id) { return wkRules().filter(function (r) { return r.id === id;
 function wkIso(d) { var m = d.getMonth() + 1, x = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (x < 10 ? '0' : '') + x; }
 function wkParse(s) { var a = String(s).split('-'); return new Date(+a[0], +a[1] - 1, +a[2]); }
 function wkFmt(iso) { var a = iso.split('-'); return a[2] + '/' + a[1] + '/' + a[0]; }
-function wkBlock(d) { var p = D.pay || 26, y = d.getFullYear(), m = d.getMonth() + 1; if (d.getDate() < p) { m--; if (m < 1) { m = 12; y--; } } return { y: y, m: m }; }
-function wkFirstDay() { var ys = Object.keys(D.yrs).map(Number); return wkIso(new Date(Math.min.apply(null, ys), 0, D.pay || 26)); }
-function wkLastDay() { var ys = Object.keys(D.yrs).map(Number); return wkIso(new Date(Math.max.apply(null, ys) + 1, 0, (D.pay || 26) - 1)); }
+function wkBlock(d) { var p = payD(), y = d.getFullYear(), m = d.getMonth() + 1; if (d.getDate() < p) { m--; if (m < 1) { m = 12; y--; } } return { y: y, m: m }; }
+function wkFirstDay() { var ys = Object.keys(D.yrs).map(Number); return wkIso(new Date(Math.min.apply(null, ys), 0, payD())); }
+function wkLastDay() { var ys = Object.keys(D.yrs).map(Number); return wkIso(new Date(Math.max.apply(null, ys) + 1, 0, (payD()) - 1)); }
 /* how many dates with this weekday the pay period (y, m) holds from date f on */
 function wkWeeks(dow, f, y, m) {
-  var p = D.pay || 26, d = new Date(y, m - 1, p), end = new Date(y, m, p), n = 0;
+  var p = payD(), d = new Date(y, m - 1, p), end = new Date(y, m, p), n = 0;
   for (; d < end; d.setDate(d.getDate() + 1)) { if (d.getDay() === dow && wkIso(d) >= f) n++; }
   return n;
 }
@@ -62,8 +62,9 @@ function wkEntries(r) {
 function wkTotals(r) {
   var by = {};
   wkEntries(r).forEach(function (e) {
-    var k = fxK(e[0], e[1]), t = by[k] || (by[k] = { k: k, n: 0, paid: 0, all: 0 });
-    t.n++; t.all += e[2][1]; if (e[2][2]) t.paid += e[2][1];
+    var k = fxK(e[0], e[1]), t = by[k] || (by[k] = { k: k, n: 0, paid: 0, all: 0, lap: 0 });
+    t.n++; if (wkLapsed(e[2])) t.lap++; else t.all += e[2][1];   /* "all" is the plan of the month: a lapsed week is not part of it */
+    if (e[2][2]) t.paid += e[2][1];
   });
   return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.k - b.k; });
 }
@@ -71,7 +72,7 @@ function wkEach(r, fn) { wkEntries(r).forEach(function (e) { fn(e[0], e[1], e[2]
 
 /* ---------- the card on the Fixed page ---------- */
 function wkCardHtml() {
-  var rs = wkRules(), now = fxNow(), h = '<div class="card"><h3>' + ic('fuel') + ' المصروف الأسبوعي</h3><p class="mut">مبلغ يتكرر كل أسبوع، مثل البنزين. ينضاف لحاله في اليوم اللي تحددينه، وتشوفين تحت كم صرفتي في كل شهر.</p>';
+  var rs = wkRules(), now = fxNow(), h = '<div class="card"><h3>' + ic('fuel') + ' المصروف الأسبوعي</h3><p class="mut">مبلغ يتكرر كل أسبوع، مثل البنزين. ينضاف لحاله في اليوم اللي تحددينه، وتشوفين تحت كم صرفتي في كل شهر. الأسابيع الجاية محجوزة من راتبك، والأسبوع اللي يفوت بدون ما تعلّمينه مدفوع ينتهي: ما ينحسب وما ينتقل للشهر اللي بعده.</p>';
   if (!rs.length) h += '<div class="mut">ما فيه مصروف أسبوعي بعد.</div>';
   rs.forEach(function (r) {
     var t = wkTotals(r).filter(function (x) { return x.k <= now; }), sum = 0;
@@ -79,11 +80,55 @@ function wkCardHtml() {
     if (t.length) {
       h += '<div style="margin:4px 0 12px">' + t.map(function (x) {
         sum += x.paid;
-        return '<div class="ln"><span>' + fxLabel(x.k) + ' <span class="mut">• ' + x.n + (x.n === 1 ? ' أسبوع' : x.n === 2 ? ' أسبوعين' : x.n < 11 ? ' أسابيع' : ' أسبوع') + '</span></span><span><b>' + fm(x.paid) + '</b>' + (x.paid !== x.all ? ' <span class="mut">من ' + fm(x.all) + '</span>' : '') + '</span></div>';
+        return '<div class="ln"><span>' + fxLabel(x.k) + ' <span class="mut">• ' + x.n + (x.n === 1 ? ' أسبوع' : x.n === 2 ? ' أسبوعين' : x.n < 11 ? ' أسابيع' : ' أسبوع') + '</span></span><span><b>' + fm(x.paid) + '</b>' + (x.paid !== x.all ? ' <span class="mut">من ' + fm(x.all) + '</span>' : '') + (x.lap ? ' <span class="mut">• ' + (x.lap === 1 ? 'أسبوع فات' : x.lap === 2 ? 'أسبوعين فاتوا' : x.lap + (x.lap < 11 ? ' أسابيع فاتت' : ' أسبوع فات')) + '</span>' : '') + '</span></div>';
       }).join('') + '<div class="ln"><span>المجموع المدفوع</span><b>' + fm(sum) + '</b></div></div>';
     }
   });
   return h + '<div class="rw"><button class="bt" data-wk-new="1">+ أضيفي مصروف أسبوعي</button></div></div>';
+}
+
+/* ---------- lapse: a week that passes without being ticked ----------
+   An unpaid weekly entry whose date is already behind us has lapsed: it is not money set aside any more, it is not part of the plan of the
+   month, and it never moves to the next month. Nothing is deleted: the entry stays in the month, drawn muted, and a tick (she paid late)
+   brings it back as an ordinary paid entry. Entries of a closed month follow the same rule, so a closed month keeps what was paid. */
+function wkLapsed(q) { return q[12] && q[13] && !q[2] && String(q[13]) < wkIso(new Date()) ? 1 : 0; }
+/* the money an entry sets aside from what is still free: unpaid, not a withdrawal from savings, a positive amount, not a lapsed week, and either a commitment (c 0),
+   a saving (c 2) or a week of a weekly rule. The Month card, the pet and the assistant all ask this one function, so they can never disagree about what is free. */
+function isReserved(o) { return !o.p && !isW(o) && o.a > 0 && !o.lp && (o.c == 0 || o.c == 2 || !!o.wr); }
+
+/* ---------- the week strip on the month page ----------
+   The weeks of one rule in one group of the month are drawn as ONE card: the name, what was paid out of what is planned, and one chip per week
+   (paid / reserved / today / lapsed). A chip ticks the week. The header opens the rule; a small button unfolds the ordinary rows of the weeks
+   (to change one amount, or to select and delete one week). WKX remembers which strips are unfolded. */
+var WKX = {};
+function wkChipState(o, today) { return o.p ? 'p' : o.lp ? 'lp' : o.wd === today ? 'td' : 'up'; }
+function wkChipWord(st) { return st === 'p' ? 'مدفوع' : st === 'lp' ? 'فاتت' : st === 'td' ? 'اليوم' : 'محجوز'; }
+function wkStripsHtml(list, all, nx) {
+  var today = wkIso(new Date()), by = {}, order = [], out = '';
+  list.forEach(function (o) { if (!by[o.wr]) { by[o.wr] = []; order.push(o.wr); } by[o.wr].push(o); });
+  order.forEach(function (rid) {
+    var es = by[rid].slice().sort(function (a, b) { return a.wd < b.wd ? -1 : a.wd > b.wd ? 1 : 0; }), r = wkFind(rid), open = !!WKX[rid],
+      paid = 0, plan = 0, held = 0, lapsed = 0;
+    es.forEach(function (o) {
+      if (o.p) { paid += o.a; plan += o.a; } else if (o.lp) lapsed++; else { plan += o.a; held += o.a; }
+    });
+    var dow = r ? WK_DAYS[r.dow] : WK_DAYS[wkParse(es[0].wd).getDay()],
+      chips = es.map(function (o) {
+        var st = wkChipState(o, today), dd = o.wd.slice(8, 10), diff = r && o.a !== r.a;
+        return '<button class="wk ' + st + '" aria-pressed="' + (o.p ? 'true' : 'false') + '" data-t="1|' + o.k + '" aria-label="' + esc(o.n) + ' ' + dow + ' ' + o.wd.slice(8, 10) + '/' + o.wd.slice(5, 7) + ': ' + (o.p ? 'مدفوع' : o.lp ? 'فاتت بدون دفع' : 'لم يُدفع بعد، محجوز') + '">' +
+          '<b>' + dd + '</b><small>' + (diff ? fm(o.a) : wkChipWord(st)) + '</small>' + (o.p ? '<i class="wkc">' + TK + '</i>' : '') + '</button>';
+      }).join(''),
+      foot = (held ? '<span class="wkh">' + ic('shield', 's') + ' محجوز ' + fm(held) + '</span>' : '') +
+        (lapsed ? '<span class="wkl">' + (lapsed === 1 ? 'أسبوع فات وما انحسب' : lapsed === 2 ? 'أسبوعين فاتوا وما انحسبوا' : lapsed + (lapsed < 11 ? ' أسابيع فاتت وما انحسبت' : ' أسبوع فاتوا وما انحسبوا')) + '</span>' : '') +
+        (!held && !lapsed ? '<span class="wkh">' + ic('check', 's') + ' كل الأسابيع انحسبت</span>' : ''),
+      head = '<div class="wkt"><button class="wkn" ' + (r ? 'data-wk-open="' + esc(rid) + '"' : 'disabled') + '><i class="wki">' + ic('fuel') + '</i>' +
+        '<span><b>' + esc(es[0].n) + '</b><span class="mut" style="display:block">أسبوعي • ' + dow + ' • ' + es.length + (es.length === 1 ? ' أسبوع' : ' أسابيع') + '</span></span></button>' +
+        '<span class="wks"><b>' + fm(paid) + '</b><span class="mut">من ' + fm(plan) + '</span></span>' +
+        '<button class="wkx" data-wkx="' + esc(rid) + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-label="' + (open ? 'إخفاء الأسابيع' : 'عرض الأسابيع واحد واحد') + '">' + (open ? '▴' : '▾') + '</button></div>';
+    out += '<div class="wkc2' + (open ? ' open' : '') + '">' + head + '<div class="wkw">' + chips + '</div><div class="wkf mut">' + foot + '</div>' +
+      (open ? '<div class="wkr">' + es.map(function (o) { return row(o, nx(), all); }).join('') + '</div>' : '') + '</div>';
+  });
+  return out;
 }
 
 /* ---------- add / edit sheet ---------- */
@@ -207,6 +252,7 @@ document.addEventListener('click', function (e) {
   var d = b.dataset;
   if (d.wkNew !== undefined) wkSheet();
   else if (d.wkOpen) wkSheet(d.wkOpen);
+  else if (d.wkx) { WKX[d.wkx] = !WKX[d.wkx]; render(); }
   else if (d.clGo !== undefined) clAsk();
   else if (d.clYes !== undefined) clDo();
   else if (d.clNo !== undefined) render();

@@ -1,7 +1,7 @@
 /* pet.js: the little companion on the Month page, her picker and her settings.
    Mood = what she may spend per day (after the commitments) as a percent of her daily pay, in twelve states; the drawing is pet-art.js + pet-ch.js (soft 3D) or
    pet-px.js (pixels), the rule is pet-core.js. She speaks in the gender chosen in settings (D.gen, 'f' or 'm'). It reads the page's own globals at call time
-   (D, M, S, save, fm, esc, inPeriod, pend, sod, DAY, msal, isW, render, swPlay) and never writes anything except D.pet = { on, name, three, ch, st } (st = the look: p pixels, d soft, g gems, s sticker, t stitch, w weave, m mosaic, n glow; see pet-looks.js and pet-looks2.js).
+   (D, M, S, save, fm, esc, inPeriod, pend, sod, DAY, msal, isW, isReserved, render, swPlay) and never writes anything except D.pet = { on, name, three, ch, st } (st = the look: p pixels, d soft, g gems, s sticker, t stitch, w weave, m mosaic, n glow; see pet-looks.js and pet-looks2.js).
    Every entry point is wrapped so a mistake here can never break the Month page. */
 var petTaps = 0, petCat = 'all', petPv = 0;
 
@@ -108,11 +108,11 @@ function petInc() {
 /* the same arithmetic as liveCards(): money still free after the unpaid commitments and savings, the days left in this pay period, and the pay and length of the period */
 function petCtx(t, rem) {
   if (!inPeriod(D.cur, M) || !(msal(M) > 0)) return null;
-  var res = t.r.filter(function (o) { return !o.p && !isW(o) && o.a > 0 && (o.c == 0 || o.c == 2); }).reduce(function (q, o) { return q + o.a; }, 0);
+  var res = t.r.filter(isReserved).reduce(function (q, o) { return q + o.a; }, 0);
   var e = pend(D.cur, M)[1], today = sod(new Date()), pi = petInc();
   return { free: rem - res, left: Math.max(1, Math.round((sod(e) - today) / DAY) + 1), inc: pi.inc, days: pi.days };
 }
-function petK() { return Math.floor(Date.now() / 864e5) + petTaps; }   // a different line each day, and a new one on every tap
+function petK() { return Math.floor(Date.now() / DAY) + petTaps; }   // a different line each day, and a new one on every tap
 
 function petCard(t, rem) {
   try {

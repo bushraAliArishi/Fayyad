@@ -20,7 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'assets')
 OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(ROOT, 'build', 'share', 'assets')
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import share_check
+import share_check, csp
 
 if not (OUT + os.sep).startswith(os.path.join(ROOT, 'build') + os.sep):
     sys.exit('refusing to write outside build/: ' + OUT)
@@ -101,6 +101,8 @@ edit('events.js', [
 ])
 
 shutil.copy(os.path.join(ROOT, 'tools', 'share', 'onboard.js'), os.path.join(WWW, 'onboard.js'))
+# the policy carries the hash of the page's one inline script, and this edition changed that script: seal it again, last
+csp.seal(os.path.join(WWW, 'index.html'), 'app')
 
 n, hits = share_check.check(OUT)
 for h in hits[:20]:

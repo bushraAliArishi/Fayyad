@@ -14,10 +14,12 @@ import android.view.Window;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 
@@ -28,6 +30,9 @@ public class MainActivity extends Activity {
     private static final int REQ_PICK = 12;
     private static final int REQ_SMS = 13;
     private static final String HOME = "file:///android_asset/www/index.html";
+    /** The most text taken from another app's Share, and the biggest backup file read back in. */
+    private static final int MAX_SHARED_CHARS = 20000;
+    private static final int MAX_BACKUP_BYTES = 5000000;
 
     private WebView web;
     private Db db;
@@ -44,10 +49,12 @@ public class MainActivity extends Activity {
         setContentView(web);
         applyBars();
 
+        WebView.setWebContentsDebuggingEnabled(false);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(false);
-        s.setAllowFileAccess(true);
+        // the page is read from the app package (file:///android_asset), which stays reachable; the phone's own files are not
+        s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setAllowFileAccessFromFileURLs(false);
         s.setAllowUniversalAccessFromFileURLs(false);
@@ -55,6 +62,9 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setTextZoom(100);
         s.setGeolocationEnabled(false);
+        s.setJavaScriptCanOpenWindowsAutomatically(false);
+        s.setSupportMultipleWindows(false);
+        s.setMediaPlaybackRequiresUserGesture(true);
         if (Build.VERSION.SDK_INT >= 29 && Build.VERSION.SDK_INT < 33) {
             s.setForceDark(WebSettings.FORCE_DARK_OFF);
         }
@@ -63,15 +73,27 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                Uri u = r.getUrl();
-                String sc = u.getScheme();
-                if ("file".equals(sc) && u.toString().startsWith("file:///android_asset/www/")) {
+                String url = r.getUrl().toString();
+                if (PagePolicy.isOwnFile(url)) {
                     return false;
                 }
-                if ("https".equals(sc) || "http".equals(sc)) {
-                    openExternal(u.toString());
+                if (HttpPolicy.openable(url)) {
+                    openExternal(url);
+                } else {
+                    SecLog.warn("navigation-blocked scheme=" + PagePolicy.schemeOf(url));
                 }
                 return true;
+            }
+
+            /** The page never loads anything by itself except its own files and small inline data: any other request is answered with an empty 403. */
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                String url = r.getUrl().toString();
+                if (PagePolicy.allowsRequest(url)) {
+                    return null;
+                }
+                SecLog.warn("request-blocked scheme=" + PagePolicy.schemeOf(url));
+                return new WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", null, new ByteArrayInputStream(new byte[0]));
             }
         });
         web.addJavascriptInterface(new Bridge(this, db), "SPNative");
@@ -117,6 +139,10 @@ public class MainActivity extends Activity {
     }
 
     void openExternal(String url) {
+        if (!HttpPolicy.openable(url)) {
+            SecLog.warn("open-refused");
+            return;
+        }
         try {
             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             i.addCategory(Intent.CATEGORY_BROWSABLE);
@@ -213,7 +239,7 @@ public class MainActivity extends Activity {
                     boolean big = false;
                     while ((n = in.read(buf)) > 0) {
                         total += n;
-                        if (total > 5000000) {
+                        if (total > MAX_BACKUP_BYTES) {
                             big = true;
                             break;
                         }
@@ -250,8 +276,8 @@ public class MainActivity extends Activity {
             }
         }
         if (t != null && t.trim().length() > 0) {
-            if (t.length() > 20000) {
-                t = t.substring(0, 20000);
+            if (t.length() > MAX_SHARED_CHARS) {
+                t = t.substring(0, MAX_SHARED_CHARS);
             }
             synchronized (this) {
                 shared = t;

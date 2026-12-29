@@ -28,8 +28,8 @@ if [ "$SHARE" = "1" ]; then
   ASSETS="build/share/assets"
   EXTRA_LINK="--custom-package app.saveplan.budget"   # R.java stays in the original package, so the Java code is the same in both apps
 elif [ "$WITH_SMS" = "1" ]; then OUT="${OUT:-build/Fayyad-SMS.apk}"; else OUT="${OUT:-build/Fayyad.apk}"; fi
-VCODE="${VCODE:-19}"
-VNAME="${VNAME:-1.14.0}"
+VCODE="${VCODE:-20}"
+VNAME="${VNAME:-1.15.0}"
 
 [ -f "$ANDROID_JAR" ] || { echo "android.jar not found: $ANDROID_JAR" >&2; exit 1; }
 
@@ -45,6 +45,9 @@ if [ "$WITH_SMS" != "1" ]; then
   grep -v 'android.permission.READ_SMS' AndroidManifest.xml > build/AndroidManifest.nosms.xml
   MANIFEST=build/AndroidManifest.nosms.xml
 fi
+
+# gate 1: the page that goes into the app must carry its content security policy, sealed and unchanged since it was generated
+python3 -I tools/csp.py check "$ASSETS/www/index.html" app
 
 echo "1/6 resources"
 aapt2 compile --dir res -o build/res.zip
@@ -71,18 +74,32 @@ zipalign -f -p 4 build/unaligned.apk build/aligned.apk
 
 echo "6/6 sign"
 if [ ! -f "$KS" ]; then
-  head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 20 > "$KS_PASS_FILE"
-  keytool -genkeypair -keystore "$KS" -storepass "$(cat "$KS_PASS_FILE")" -keypass "$(cat "$KS_PASS_FILE")" \
+  # a new key would make every new build refuse to install over the old app, so it is created only on purpose
+  [ "${NEW_KEY:-0}" = "1" ] || { echo "STOP: the signing key $KS is missing. Restore it (a new key cannot update the installed app), or run with NEW_KEY=1 on purpose." >&2; exit 1; }
+  ( umask 077; head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 20 > "$KS_PASS_FILE" )
+  # the password is read from the file, never put on the command line (where any process on the machine can see it)
+  keytool -genkeypair -keystore "$KS" -storepass:file "$KS_PASS_FILE" -keypass:file "$KS_PASS_FILE" \
     -alias saveplan -keyalg RSA -keysize 3072 -validity 36500 \
     -dname "CN=SavePlan, O=Personal, C=SA" >/dev/null 2>&1
   echo "created a new signing key: $KS (password in $KS_PASS_FILE) - keep both"
 fi
-PASS="$(cat "$KS_PASS_FILE")"
-apksigner sign --ks "$KS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --ks-key-alias saveplan \
+# the signing key and its password: readable by the owner of the folder only
+chmod 700 "$(dirname "$KS")" 2>/dev/null || true
+chmod 600 "$KS" "$KS_PASS_FILE"
+# the key has the same password as the keystore (keytool above sets both from the one file), so apksigner is given it once: it reads one line of a
+# password file for every time the file is named, and a second reading of this one-line file would fail with "end of file reached"
+apksigner sign --ks "$KS" --ks-pass "file:$KS_PASS_FILE" --ks-key-alias saveplan \
   --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$OUT" build/aligned.apk
 apksigner verify --verbose "$OUT" | head -8
+# gate 2: the manifest of the signed file says what the release promises (permissions, exported parts, no debugging, no backups, no clear text)
+SMS_FLAG=""; [ "$WITH_SMS" = "1" ] && SMS_FLAG="--sms"
+if ! python3 -I tools/apk_audit.py "$OUT" --package "$APP_ID" --version-code "$VCODE" --version-name "$VNAME" $SMS_FLAG; then
+  rm -f "$OUT"; echo "STOP: the manifest does not match the release rules; the file was deleted" >&2; exit 1
+fi
+# gate 3: no key, token or key file inside the signed file
+if ! python3 -I tools/secret_scan.py "$OUT"; then rm -f "$OUT"; echo "STOP: a secret was found inside the app; the file was deleted" >&2; exit 1; fi
 if [ "$SHARE" = "1" ]; then
-  # the last gate: read the signed file itself (the page, the scripts, the dex, the resources) for anything of the owner's
+  # gate 4 (friends' edition only): read the signed file itself (the page, the scripts, the dex, the resources) for anything of the owner's
   if ! python3 -I tools/share_check.py "$OUT"; then rm -f "$OUT"; echo "STOP: the friends' app held something personal; it was deleted" >&2; exit 1; fi
 fi
 ls -l "$OUT"

@@ -16,7 +16,7 @@ function evToday() { var t = new Date(); return evISO(t.getFullYear(), t.getMont
 function evDow(s) { return new Date(evUTC(s)).getUTCDay(); }
 function evDim(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
 function evLocalMs(s) { var a = s.split('-'); return new Date(+a[0], +a[1] - 1, +a[2]).getTime(); }
-function evStartYear() { var t = new Date(), y = t.getFullYear(); if (t.getMonth() === 0 && t.getDate() < 26) y--; return y; }
+function evStartYear() { var t = new Date(), y = t.getFullYear(); if (t.getMonth() === 0 && t.getDate() < DEFAULT_PAY_DAY) y--; return y; }
 
 /* ---------- Hijri (Umm al-Qura through Intl; the same numbering Google Calendar shows) ---------- */
 var EVF = null;
@@ -312,7 +312,7 @@ function evNextAlert(o) {
 
 /* ---------- savings for an event (spread over the pay periods before it) ---------- */
 function evBlockOf(iso) {
-  var p = D.pay || 26, a = iso.split('-').map(Number), by = a[0], bm = a[1];
+  var p = payD(), a = iso.split('-').map(Number), by = a[0], bm = a[1];
   if (a[2] < p) { bm--; if (bm < 1) { bm = 12; by--; } }
   return [by, bm];
 }
@@ -761,8 +761,9 @@ function evImportPick() {
   NAT.pick(function (t) {
     if (t == null) { st.textContent = 'ما انقرى الملف.'; return; }
     try {
-      var o = JSON.parse(t);
-      if (!o || !o.yrs || !o.cur) throw 0;
+      var chk = SAFE.parseBackup(t);   // safety.js: no prototype keys, the shape the page relies on, size limits, saved links cleaned
+      if (!chk.ok) throw 0;
+      var o = chk.state;
       EVPEND = o;
       st.textContent = 'النسخة جاهزة. الاستيراد يستبدل كل بياناتك الحالية.';
       $('cokw').innerHTML = '<button class="bt d" id="cok">تأكيد الاستيراد</button><button class="bt g" id="cno">إلغاء</button>';

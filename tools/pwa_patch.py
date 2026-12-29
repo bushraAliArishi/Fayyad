@@ -21,7 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'build', 'share', 'assets', 'www')
 OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(ROOT, 'build', 'pwa', 'site')
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-import share_check
+import share_check, csp
 
 if not (OUT + os.sep).startswith(os.path.join(ROOT, 'build') + os.sep):
     sys.exit('refusing to write outside build/: ' + OUT)
@@ -49,6 +49,7 @@ def edit(name, steps):
 HEAD = (
     '<meta name="theme-color" content="#4B2F86">\n'
     '<meta name="robots" content="noindex,nofollow">\n'
+    '<meta name="referrer" content="no-referrer">\n'
     '<link rel="manifest" href="manifest.webmanifest">\n'
     '<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">\n'
     '<link rel="apple-touch-icon" href="apple-touch-icon.png">\n'
@@ -64,6 +65,9 @@ edit('index.html', [
     ('<meta name="theme-color" content="#4B2F86"><link rel="stylesheet" href="fonts.css">', HEAD, 1),
     ('<script src="onboard.js"></script>', '<script src="onboard.js"></script>\n<script src="web.js"></script>', 1),
 ])
+
+# the policy (hash of the inline script) is written after the page's last edit, here, and checked again at the end of this script
+csp.seal(os.path.join(OUT, 'index.html'), 'pwa')
 
 NO_REM = 'ما تتوفر في نسخة الآيفون'
 # The occasions tab is all about reminders (follow an occasion, "remind me", the next alert), and an iPhone web app cannot show a reminder
@@ -109,9 +113,24 @@ with open(os.path.join(OUT, 'manifest.webmanifest'), 'w', encoding='utf-8') as f
     json.dump(manifest, fh, ensure_ascii=False, indent=2)
     fh.write('\n')
 
-# Netlify and Cloudflare Pages read this; the other hosts just serve it as a file. The two pages that decide the version are never kept by the browser's own cache.
+# Netlify and Cloudflare Pages read this; the other hosts just serve it as a file (GitHub Pages cannot send headers: the page then relies on the policy
+# written into it, see tools/csp.py and HOSTING.md). The two pages that decide the version are never kept by the browser's own cache.
+# Security headers for every file: the same content security policy as the page (plus frame-ancestors, which only a header can carry), HTTPS only for a year,
+# no guessing of file types, no framing, no referrer, and none of the phone's sensors that this app never uses.
+_page = open(os.path.join(OUT, 'index.html'), encoding='utf-8').read()
+SECURITY_HEADERS = (
+    '  Content-Security-Policy: %s\n'
+    '  Strict-Transport-Security: max-age=31536000\n'
+    '  X-Content-Type-Options: nosniff\n'
+    '  X-Frame-Options: DENY\n'
+    '  Referrer-Policy: no-referrer\n'
+    '  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()\n'
+    '  Cross-Origin-Opener-Policy: same-origin\n'
+    '  Cross-Origin-Resource-Policy: same-origin\n'
+) % csp.header_value('pwa', csp.inline_hashes(_page))
 with open(os.path.join(OUT, '_headers'), 'w', encoding='utf-8') as fh:
-    fh.write('/sw.js\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/\n  Cache-Control: no-cache\n'
+    fh.write('/*\n' + SECURITY_HEADERS +
+             '/sw.js\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/\n  Cache-Control: no-cache\n'
              '/manifest.webmanifest\n  Content-Type: application/manifest+json\n')
 
 # ---- the service worker (last, so that its name is the hash of everything else)
@@ -163,6 +182,7 @@ hosting = open(os.path.join(TOOLS, 'HOSTING.md'), encoding='utf-8').read().repla
 with open(os.path.join(os.path.dirname(OUT), 'HOSTING.md'), 'w', encoding='utf-8') as fh:
     fh.write(hosting)
 
+csp.check(os.path.join(OUT, 'index.html'), 'pwa')   # the sealed page still matches its policy after everything above
 n, hits = share_check.check(OUT)
 if hits:
     shutil.rmtree(OUT)

@@ -1,5 +1,5 @@
 /* ai.js: the assistant: a card on the Month page, a full-screen panel (chat, lessons, news, setup) and a section in settings.
-   It reads the page's own globals at call time (D, S, M, tot, msal, CATS, gOf, gname, covName, payName, planStat, savings, inPeriod, pend, sod, DAY,
+   It reads the page's own globals at call time (D, S, M, tot, msal, CATS, gOf, gname, covName, payName, payD, planStat, savings, inPeriod, pend, sod, DAY,
    isW, curBlock, save, render, go, $) plus ai-core.js (AIC), native.js (NAT) and markets.js (MK). The only thing it writes is D.ai = {m, c, ok, card}.
    The key passes through here once, from the input box straight to NAT.aiSetKey, and is never kept. The chat lives in memory only.
    Every entry point is wrapped, so a mistake here can never break the page. */
@@ -32,16 +32,16 @@
     var t = tot(M), d = S.m[M], cr = +d.cr || 0, rem = t.rem + cr, live = inPeriod(D.cur, M), det = level === 'detailed', m;
     var o = {
       label: 'راتب ' + payName(M) + ' ' + D.cur + ' (يغطي ' + covName(M) + (covYear(D.cur, M) !== D.cur ? ' ' + covYear(D.cur, M) : '') + ')',
-      live: live, payDay: D.pay || 26, income: msal(M), planned: t.plan, paid: t.paid, rem: rem, carry: cr, loans: t.fl || 0
+      live: live, payDay: payD(), income: msal(M), planned: t.plan, paid: t.paid, rem: rem, carry: cr, loans: t.fl || 0
     };
     if (live) {
       var res = 0, e = pend(D.cur, M)[1];
-      t.r.forEach(function (x) { if (!x.p && !isW(x) && x.a > 0 && (x.c == 0 || x.c == 2)) res += x.a; });
+      t.r.forEach(function (x) { if (isReserved(x)) res += x.a; });
       o.left = Math.max(1, Math.round((sod(e) - sod(new Date())) / DAY) + 1);
       o.unpaid = res; o.free = rem - res;
     }
     var pc = [0, 0, 0, 0, 0], pl = [0, 0, 0, 0, 0];
-    t.r.forEach(function (x) { var c = x.c | 0; if (c >= 0 && c <= 4 && !isW(x)) { pl[c] += x.a; if (x.p) pc[c] += x.a; } });
+    t.r.forEach(function (x) { var c = x.c | 0; if (c >= 0 && c <= 4 && !isW(x) && !x.lp) { pl[c] += x.a; if (x.p) pc[c] += x.a; } });
     o.cats = CATS.map(function (n, k) { return { n: n, paid: pc[k], plan: pl[k] }; });
     o.save = { total: savings(), goal: +S.goal || 0 };
     o.plans = (D.plans || []).map(function (q) {

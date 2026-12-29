@@ -77,6 +77,14 @@
     var ck = {}, gw = {}, g = null, mw = 0, mp = 0;
     Array.prototype.forEach.call(app.children, function (el) {
       if (el.classList.contains('gh')) { g = el.getAttribute('data-cap') || ''; gw[g] = { w: 0, p: 0 }; return; }
+      if (el.classList.contains('wkc2')) { /* a week strip: its chips count like rows (a lapsed week is not waiting for anything) */
+        qa('.wk', el).forEach(function (c) {
+          ck[c.getAttribute('data-t')] = c.getAttribute('aria-pressed') === 'true';
+          if (g === null) return;
+          if (c.classList.contains('p')) { gw[g].p++; mp++; } else if (!c.classList.contains('lp')) { gw[g].w++; mw++; }
+        });
+        return;
+      }
       if (!el.classList.contains('it')) return;
       var b = q('.ck', el);
       if (b) ck[b.getAttribute('data-t')] = b.getAttribute('aria-pressed') === 'true';
@@ -86,7 +94,7 @@
     return { ck: ck, gw: gw, mw: mw, mp: mp };
   }
   window.addEventListener('click', function (e) {
-    if (e.target && e.target.closest && e.target.closest('.ck')) snap = { t: now(), s: readState() };
+    if (e.target && e.target.closest && e.target.closest('.ck,.wk')) snap = { t: now(), s: readState() };
   }, true);
 
   function sparks(x, y, n) {
@@ -131,7 +139,7 @@
     if (!fresh.length) return;
     if (!nomo()) {
       fresh.forEach(function (k) {
-        var b = q('#app .ck[data-t="' + k + '"]'), row = b && b.closest('.it');
+        var b = q('#app .ck[data-t="' + k + '"],#app .wk[data-t="' + k + '"]'), row = b && b.closest('.it');
         if (b) b.classList.add('drw');
         if (row) row.classList.add('pd');
       });

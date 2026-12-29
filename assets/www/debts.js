@@ -16,6 +16,7 @@
 
   /* ---------- the counting, as numbers ---------- */
   var DATE = /^(\d{4})-(\d{2})-(\d{2})$/, KEY = /^\d{4}-(?:[1-9]|1[0-2])$/;
+  var FALLBACK_PAY_DAY = 26;   // the page's DEFAULT_PAY_DAY; this file also loads alone (its node test), so it keeps its own copy for a missing or junk pay day
   function num(v) { v = +v; return isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0; }
   function r2(v) { return Math.round(v * 100) / 100; }
   function key(y, m) { return (y | 0) + '-' + (m | 0); }
@@ -25,7 +26,7 @@
 
   /* the pay period a date belongs to: the same rule as curBlock() of the page (a salary covers the days from its pay day on); null for a date that is not usable */
   function blockOf(date, pay) {
-    var a = DATE.exec(String(date || '')), p = (+pay) > 0 ? (+pay) | 0 : 26, y, m;
+    var a = DATE.exec(String(date || '')), p = (+pay) > 0 ? (+pay) | 0 : FALLBACK_PAY_DAY, y, m;
     if (!a) return null;
     y = +a[1]; m = +a[2];
     if (m < 1 || m > 12 || +a[3] < 1 || +a[3] > 31) return null;

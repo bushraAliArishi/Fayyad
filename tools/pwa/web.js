@@ -15,6 +15,15 @@
   'use strict';
   var DOC = W.document, NV = W.navigator, UA = NV.userAgent || '';
 
+  /* the app is served over HTTPS only (the host should also redirect and send HSTS, see HOSTING.md); if it was opened over plain http,
+     go to the https address at once. A computer testing on localhost is left alone. */
+  try {
+    if (W.location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(W.location.hostname)) {
+      W.location.replace('https:' + W.location.href.slice(5));
+      return;
+    }
+  } catch (e) { }
+
   var IOS = /iPad|iPhone|iPod/.test(UA) || (/Macintosh/.test(UA) && NV.maxTouchPoints > 1);
   function standalone() {
     try { return NV.standalone === true || (W.matchMedia && W.matchMedia('(display-mode: standalone)').matches); } catch (e) { return false; }

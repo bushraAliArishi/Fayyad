@@ -188,7 +188,7 @@ function smsD() {
 }
 function smsPend() { return smsD().pend; }
 function smsBlock(ts) {
-  var d = new Date(ts), p = D.pay || 26, y = d.getFullYear(), m = d.getMonth() + 1;
+  var d = new Date(ts), p = payD(), y = d.getFullYear(), m = d.getMonth() + 1;
   if (d.getDate() < p) { m--; if (m < 1) { m = 12; y--; } }
   return { y: y, m: m };
 }
@@ -197,13 +197,13 @@ function smsCover(b) { return covName(b.m) + ' ' + covYear(b.y, b.m); }
 var SMS_RNG = [['blk', 'بداية الفترة الحالية'], ['30', 'آخر 30 يوم'], ['90', 'آخر 90 يوم'], ['180', 'آخر 6 أشهر'], ['yr', 'من بداية السنة'], ['all', 'كل الرسائل اللي على الجوال']];
 function smsRangeStart(rng) {
   var now = Date.now();
-  if (rng === '30') return now - 30 * 864e5;
-  if (rng === '90') return now - 90 * 864e5;
-  if (rng === '180') return now - 180 * 864e5;
-  if (rng === 'yr') return new Date(D.cur, 0, D.pay || 26).getTime();
+  if (rng === '30') return now - 30 * DAY;
+  if (rng === '90') return now - 90 * DAY;
+  if (rng === '180') return now - 180 * DAY;
+  if (rng === 'yr') return new Date(D.cur, 0, payD()).getTime();
   if (rng === 'all') return 1;
   var cb = curBlock();
-  return new Date(cb.y, cb.m - 1, D.pay || 26).getTime();
+  return new Date(cb.y, cb.m - 1, payD()).getTime();
 }
 function smsIso(ts) { var d = new Date(ts); function z(n) { return (n < 10 ? '0' : '') + n; } return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
 function smsFmtDate(ts) {
@@ -491,7 +491,7 @@ function smsReview(i) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.value);
     if (!m) return;
     var o = new Date(p.ts), d = new Date(+m[1], +m[2] - 1, +m[3], o.getHours(), o.getMinutes());
-    if (isNaN(d.getTime()) || d.getTime() > Date.now() + 864e5) return;
+    if (isNaN(d.getTime()) || d.getTime() > Date.now() + DAY) return;
     var nm = $('sm1').value.trim(), am = +$('sm2').value;
     if (nm) p.nm = nm;
     if (am > 0) { if (p.cur === 'SAR') p.amt = am; else p.sa = am; }
@@ -626,7 +626,7 @@ function smsAnalyze() {
 }
 /* choose which senders to follow ("pick" mode): the ones whose last 90 days of messages contain money transactions come first */
 function smsPickSheet(all) {
-  var s = smsD(), list = NAT.readSms(Date.now() - 90 * 864e5, null, 1200), g = {};
+  var s = smsD(), list = NAT.readSms(Date.now() - 90 * DAY, null, 1200), g = {};
   list.forEach(function (m) {
     var o = g[m.a] || (g[m.a] = { n: 0, tx: 0 });
     o.n++; if (smsParse(m.b, m.d, Date.now())) o.tx++;

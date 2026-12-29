@@ -1,0 +1,166 @@
+/* look.css (1.15.0): the surface layer of Fayyad, loaded AFTER the page's own stylesheet. It only overrides: tokens, depth, shape, the grouped lists of the
+   month, the week strip, the floating bar, the + button and the sheets. Nothing here changes what the page says or does.
+   Idea: midnight violet and soft gold stay; every level of the page gets its own weight (one jewel card on top, quiet hairline lists below,
+   a floating glass bar underneath) instead of one radius and one shadow on everything. */
+
+/* ---------- tokens ---------- */
+:root{
+ --hair:rgba(75,47,134,.10);--hair2:rgba(75,47,134,.2);--sf2:#FBF9FE;
+ --gold:#D8B66A;--gold-ink:#7C5E17;--gold-w:rgba(216,182,106,.17);--gold-r:rgba(190,150,60,.55);
+ --sh1:0 1px 2px rgba(48,28,100,.05),0 8px 22px rgba(48,28,100,.08);
+ --sh2:0 2px 6px rgba(48,28,100,.07),0 18px 40px rgba(48,28,100,.15);
+ --sh3:0 6px 14px rgba(30,15,70,.16),0 24px 54px rgba(30,15,70,.3);
+ --glass:rgba(255,255,255,.8);--veil:rgba(20,12,44,.46);
+ --r1:28px;--r2:22px;--r3:16px;--r4:12px;
+ --ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.4,.5,1);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+ --hair:rgba(185,162,240,.12);--hair2:rgba(185,162,240,.24);--sf2:#231A3D;
+ --gold-ink:#E6C98A;--gold-w:rgba(216,182,106,.14);--gold-r:rgba(216,182,106,.5);
+ --sh1:0 1px 0 rgba(255,255,255,.03) inset,0 8px 22px rgba(0,0,0,.28);
+ --sh2:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px rgba(0,0,0,.42);
+ --sh3:0 1px 0 rgba(255,255,255,.06) inset,0 24px 54px rgba(0,0,0,.6);
+ --glass:rgba(27,20,50,.78);--veil:rgba(6,3,16,.6)}}
+:root[data-theme="dark"]{
+ --hair:rgba(185,162,240,.12);--hair2:rgba(185,162,240,.24);--sf2:#231A3D;
+ --gold-ink:#E6C98A;--gold-w:rgba(216,182,106,.14);--gold-r:rgba(216,182,106,.5);
+ --sh1:0 1px 0 rgba(255,255,255,.03) inset,0 8px 22px rgba(0,0,0,.28);
+ --sh2:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px rgba(0,0,0,.42);
+ --sh3:0 1px 0 rgba(255,255,255,.06) inset,0 24px 54px rgba(0,0,0,.6);
+ --glass:rgba(27,20,50,.78);--veil:rgba(6,3,16,.6)}
+
+/* ---------- cards: three weights ---------- */
+.card{border-radius:var(--r2);padding:16px;border:1px solid var(--hair);box-shadow:var(--sh1)}
+.card.hero{border-radius:var(--r1);padding:20px 18px 16px;border:1px solid transparent;box-shadow:var(--sh2);
+ background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(140deg,rgba(216,182,106,.95),rgba(122,85,201,.4) 52%,rgba(216,182,106,.55)) border-box}
+.hero .big{font-size:46px;line-height:1.05;letter-spacing:-1.5px}
+.hero .big small{font-size:14px;letter-spacing:0}
+.hero .row2{padding-top:14px;border-top:1px solid var(--hair)}
+.hero .row2 b{font-family:'Readex Pro','IBM Plex Sans Arabic',Tahoma,sans-serif;font-size:18px}
+.tl{border-radius:var(--r3);border:1px solid var(--hair);box-shadow:var(--sh1);padding:12px 8px}
+.tl b{font-family:'Readex Pro','IBM Plex Sans Arabic',Tahoma,sans-serif;font-size:17px}
+.tl.d{border:1px solid rgba(216,182,106,.55);box-shadow:0 10px 24px rgba(75,47,134,.34)}
+.sg{border-radius:var(--r3);padding:12px 14px}
+.pv,.ai-i{border-radius:var(--r3)}
+h3{font-size:16px}
+
+/* ---------- the lists of the month: one quiet surface per group ----------
+   The page keeps its flat markup (the motion pack reads #app's children), so a group is a header, its rows and a closing cap that are
+   drawn as one surface: header = top, rows = middle (hairlines between them), .ge = bottom. */
+#app .gh{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;margin:18px 0 0;padding:14px 16px 13px;
+ background:var(--card);border:1px solid var(--hair);border-bottom:0;border-radius:var(--r2) var(--r2) 0 0;font-size:15px;text-align:start}
+#app .gh>span:first-child{display:flex;align-items:center;min-width:0}
+#app .gh .ico{width:34px;height:34px;margin-inline-end:10px;background:var(--gold-w);flex:none}
+#app .gh .ico .ic{width:19px;height:19px}
+#app .gn{text-align:end;font-weight:700;white-space:nowrap}
+#app .gn b{font-family:'Readex Pro','IBM Plex Sans Arabic',Tahoma,sans-serif;font-size:16px}
+#app .gp{grid-column:1/-1;display:block;height:5px;margin-top:11px;border-radius:5px;background:var(--hair);overflow:hidden}
+#app .gp i{display:block;height:100%;width:100%;border-radius:5px;background:linear-gradient(90deg,var(--ac),var(--gold));transform:scaleX(0);transform-origin:100% 50%;transition:transform 1s var(--ease)}
+#app .ge{height:14px;margin:0 0 4px;background:var(--card);border:1px solid var(--hair);border-top:0;border-radius:0 0 var(--r2) var(--r2)}
+#app .it{margin:0;padding:12px 16px;gap:13px;border:0;border-top:1px solid var(--hair);border-inline:1px solid var(--hair);border-radius:0;background:var(--card)}
+#app .it.p,#app .it.w{background:var(--card)}
+#app .it.kid{margin-inline-start:0;padding-inline-start:30px;border-inline-start:1px solid var(--hair);box-shadow:inset 3px 0 0 var(--gold-w)}
+#app .it.sel{background-image:linear-gradient(var(--gold-w),var(--gold-w))}
+#app .ck{width:32px;height:32px;border-width:2px}
+#app .it.w .ck{box-shadow:0 0 0 4px var(--gold-w)}
+#app .nm b{font-size:15px;font-weight:700}
+#app .nm .mut{display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px 6px;margin-top:2px;line-height:1.7}
+#app .nm .mut[style]{display:block}
+#app .it.p .nm>b{color:var(--mut)}
+#app .am{font-family:'Readex Pro','IBM Plex Sans Arabic',Tahoma,sans-serif;font-size:16px;font-weight:700;letter-spacing:-.2px}
+#app .it.p .am{color:var(--ok)}
+#app .tag{font-size:10.5px;padding:1px 9px}
+
+/* ---------- the week strip (one card for the weeks of a weekly expense) ---------- */
+.wkc2{background:var(--card);border-top:1px solid var(--hair);border-inline:1px solid var(--hair);padding:14px 16px 12px;animation:up .45s both}
+.wkt{display:flex;align-items:center;gap:10px}
+.wkn{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;color:inherit;font:inherit;text-align:start;padding:0;min-height:44px}
+.wkn b{display:block;font-size:15px}
+.wki{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--gold-w);box-shadow:inset 0 0 0 1px var(--gold-r)}
+.wki .ic{width:22px;height:22px}
+.wks{text-align:end;line-height:1.35}
+.wks b{display:block;font-family:'Readex Pro','IBM Plex Sans Arabic',Tahoma,sans-serif;font-size:16px}
+.wkx{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--hair2);background:var(--sf2);color:var(--mut);font-size:12px;padding:0}
+.wkx::after{content:"";position:absolute;inset:-4px}
+.wkw{display:flex;gap:8px;margin-top:12px}
+.wk{position:relative;flex:1 1 0;min-width:0;max-width:86px;min-height:60px;padding:7px 2px 6px;border-radius:var(--r3);border:1.5px solid var(--gold-r);background:var(--gold-w);
+ color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .2s var(--spring),background-color .25s,border-color .25s}
+.wk b{font-family:'Readex Pro','IBM Plex Sans Arabic',Tahoma,sans-serif;font-size:18px;line-height:1}
+.wk small{font-size:10.5px;font-weight:700;color:var(--gold-ink)}
+.wk:active{transform:scale(.94)}
+.wk.td{border-color:var(--gold);box-shadow:0 0 0 4px var(--gold-w)}
+.wk.p{border-color:transparent;background:var(--ok);color:#fff}
+.wk.p small{color:rgba(255,255,255,.9)}
+.wk.lp{border-style:dashed;border-color:var(--hair2);background:transparent}
+.wk.lp b{text-decoration:line-through;color:var(--mut)}
+.wk.lp small{color:var(--mut)}
+.wkc{position:absolute;top:4px;inset-inline-end:5px;width:13px;height:13px}
+.wkc .tk{width:13px;height:13px}
+.wkf{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:11px;font-size:12px;line-height:1.7}
+.wkh{color:var(--gold-ink);font-weight:700}
+.wkh .ic,.wkl .ic{margin-inline-end:4px}
+.wkr{margin-top:12px;margin-inline:-16px;margin-bottom:-12px}
+.wkr .it:first-child{border-top:1px solid var(--hair)}
+.wkr .it{border-inline:0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wk.p{color:#1E1536}:root:not([data-theme="light"]) .wk.p small{color:rgba(30,21,54,.78)}}
+:root[data-theme="dark"] .wk.p{color:#1E1536}:root[data-theme="dark"] .wk.p small{color:rgba(30,21,54,.78)}
+.wk.drw{animation:mo-ckp .55s cubic-bezier(.3,1.7,.5,1)}
+
+/* ---------- buttons and fields ---------- */
+.bt{border-radius:var(--r3);min-height:48px;box-shadow:0 6px 14px rgba(75,47,134,.24),inset 0 1px 0 rgba(255,255,255,.18)}
+.bt.g{box-shadow:none;border:1px solid var(--hair);background:var(--sf2);color:var(--ink)}
+.bt.d{box-shadow:0 6px 14px rgba(180,35,58,.22)}
+input,select{border-radius:var(--r3);border:1.5px solid var(--hair2);background:var(--sf2);transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px var(--gold-w)}
+input:focus-visible,select:focus-visible{outline:none}
+
+/* ---------- the + button ---------- */
+.fab{width:58px;height:58px;font-size:30px;line-height:1;animation:none;
+ background:linear-gradient(145deg,#6A47B8,#3A2370);box-shadow:0 12px 26px rgba(75,47,134,.45),inset 0 1px 0 rgba(255,255,255,.28),0 0 0 3px var(--gold-r);
+ transition:transform .3s var(--spring),opacity .22s}
+.fab.away{transform:scale(.7);opacity:.3}
+.fab:active{transform:scale(.92)}
+:root[data-theme="dark"] .fab{box-shadow:0 12px 26px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.35),0 0 0 3px var(--gold-r)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .fab{box-shadow:0 12px 26px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.35),0 0 0 3px var(--gold-r)}}
+
+/* ---------- sheets: a grabber, a soft veil, round corners ---------- */
+.sh{background:var(--veil);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.sh>div{position:relative;border-radius:var(--r1) var(--r1) 0 0;padding-top:30px;box-shadow:var(--sh3);animation:sht .42s var(--ease) both}
+.sh>div::before{content:"";position:absolute;top:10px;inset-inline:0;margin-inline:auto;width:42px;height:5px;border-radius:5px;background:var(--hair2)}
+@keyframes sht{from{transform:translateY(46px);opacity:0}}
+.sh>div h3{font-size:19px;margin:2px 2px 12px}
+@media (min-width:640px){.sh>div{border-radius:var(--r1)}}
+
+/* ---------- the bottom bar floats (phones and narrow screens; the side rail of wide screens is left alone) ---------- */
+@media (max-width:839px) and (min-height:521px),(max-width:559px){
+ html nav{inset-inline:0;margin-inline:auto;width:min(var(--cw,680px),calc(100% - 24px));bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:6px;
+  border:1px solid var(--hair2);border-radius:28px;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:var(--sh3)}
+ html nav .ind{top:6px;bottom:6px;border-radius:20px 7px 20px 7px;box-shadow:0 6px 14px rgba(75,47,134,.35)}
+ html nav button{border-radius:20px}
+ .fab{bottom:calc(98px + env(safe-area-inset-bottom,0px));width:56px;height:56px}
+ .fxt{bottom:164px}
+ body{padding-bottom:190px}
+}
+/* the narrowest phones: a little less margin so that every tab keeps 44 px */
+@media (max-width:359px){
+ html nav{width:calc(100% - 16px);padding:6px 3px}
+}
+
+/* ---------- small things ---------- */
+.chip{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.fxm{border-radius:var(--r3)}
+.evr,.swr{border-radius:var(--r3)}
+@media (prefers-reduced-motion:reduce){.sh>div,.wkc2{animation:none}.fab,.wk{transition:none}}
+.wk.drw .tk path{animation:mo-tkd .38s .08s cubic-bezier(.45,.1,.2,1) both}
+
+/* ---------- an empty page is an invitation: a ringed icon, one line, one button ---------- */
+.card.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px 20px 22px;
+ background:radial-gradient(120% 90% at 50% 0%,var(--gold-w),transparent 62%),var(--card)}
+.card.empty .eic{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;margin-bottom:6px;color:var(--gold-ink);
+ background:var(--gold-w);box-shadow:0 0 0 1px var(--gold-r) inset,0 0 0 8px var(--gold-w)}
+.card.empty .eic .ic{width:30px;height:30px}
+.card.empty b{font-family:'Readex Pro','IBM Plex Sans Arabic',Tahoma,sans-serif;font-size:17px}
+.card.empty p{margin:0 0 10px;max-width:26ch}
+.card.empty .bt{width:auto;min-width:200px;padding-inline:26px}
+@media (prefers-reduced-motion:no-preference){.card.empty .eic{animation:lk-pop .6s var(--spring) both}}
+@keyframes lk-pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}

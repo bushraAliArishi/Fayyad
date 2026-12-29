@@ -313,14 +313,98 @@ rep(" else if(b.dataset.t){const[x,k]=b.dataset.t.split('|'),R=b.getBoundingClie
 
 # 1.14.0: money you borrowed or lent (debts.js) moves the remaining of the pay period it is counted in. tot() adds that flow (fl) to the remaining and to
 # the "if everything planned is paid" figure; the income (msal) is left alone so the ratios stay clean. The debts card, the loan sheet and the payment sheet
-# come from debts.js, so the page's own three functions go (rem_ stays, it is a one-line helper).
+# come from debts.js, so the page's own three functions go, and so does rem_, the one-line helper that only they used.
 rep("function tot(m){const r=rows(m);const paid=r.reduce((t,o)=>t+(o.p&&!isW(o)?o.a:0),0),plan=r.reduce((t,o)=>t+(isW(o)?0:o.a),0);return{paid,plan,rem:msal(m)-paid,all:msal(m)-plan,r}}",
     "function tot(m){const r=rows(m);const paid=r.reduce((t,o)=>t+(o.p&&!isW(o)?o.a:0),0),plan=r.reduce((t,o)=>t+(isW(o)?0:o.a),0),fl=window.DB?DB.flow(D,fxSY(),m):0;return{paid,plan,fl,rem:msal(m)-paid+fl,all:msal(m)-plan+fl,r}}")
 cut("function debtsHtml(){", "d.what,'','','','debt',0])}save();closeSh();render();burst(innerWidth/2,innerHeight/2,18)}}")
+rep('const rem_=d=>d.amt-d.pays.reduce((t,p)=>t+p.a,0);\n', '')
 rep('<script src="goals.js"></script>\n<script src="motion.js"></script>', '<script src="goals.js"></script>\n<script src="debts.js"></script>\n<script src="motion.js"></script>')
 # the Month card says how much of this period's remaining comes from loans (a tap opens the installments page where the loans are)
 rep("<b class=\"${t.all+cr<0?'neg':''}\">${fm(t.all+cr)}</b></div></div>${d.note?",
     "<b class=\"${t.all+cr<0?'neg':''}\">${fm(t.all+cr)}</b></div></div>${t.fl?`<button class=\"gb\" data-dbgo=\"1\" style=\"text-align:start;margin-top:10px\"><div class=\"mut\">${ic('swap','s')} سلف وديون هذي الفترة</div><b class=\"${t.fl<0?'neg':''}\">${t.fl>0?'+':''}${fm(t.fl)}</b></button>`:''}${d.note?")
 
+
+# 1.15.0: weekly expenses (tools.js). Every entry of a weekly rule carries wr (the rule), wd (its date) and lp (1 = the week lapsed: unpaid and its date
+# is behind us). A lapsed week is not counted in the plan of the month, does not set money aside, is not "due" and never moves to the next month; a tick
+# brings it back. The weeks of one rule in one group are drawn as ONE strip (wkStripsHtml) instead of one card per week.
+rep("ro:100+i,pa:e[10]||'',via:e[11]||0,x:1})),...(window.GB",
+    "ro:100+i,pa:e[10]||'',via:e[11]||0,x:1,wr:e[12]||'',wd:e[13]||'',lp:window.wkLapsed?wkLapsed(e):0})),...(window.GB")
+rep("plan=r.reduce((t,o)=>t+(isW(o)?0:o.a),0),fl=", "plan=r.reduce((t,o)=>t+(isW(o)||o.lp?0:o.a),0),fl=")
+rep("pl=rs.reduce((q,o)=>q+(isW(o)?0:o.a),0)", "pl=rs.reduce((q,o)=>q+(isW(o)||o.lp?0:o.a),0)")
+# money set aside: the unpaid commitments and savings as before, plus every upcoming week of a weekly rule whatever its kind
+rep("const unpaid=t.r.filter(o=>!o.p&&!isW(o)&&o.a>0&&(o.c==0||o.c==2)),res=unpaid.reduce((q,o)=>q+o.a,0),free=rem-res,",
+    "const unpaid=t.r.filter(isReserved),resW=unpaid.reduce((q,o)=>q+(o.wr?o.a:0),0),res=unpaid.reduce((q,o)=>q+o.a,0),free=rem-res,")
+rep("محجوز للالتزامات والادخار ${fm(res)}</div>", "محجوز للالتزامات والادخار ${fm(res-resW)}${resW?` • للمصروف الأسبوعي ${fm(resW)}`:''}</div>")
+rep("const dues=t.r.filter(o=>!o.p&&o.dd&&o.a>0)", "const dues=t.r.filter(o=>!o.p&&!o.lp&&o.dd&&o.a>0)")
+rep("t.r.forEach(o=>{if(isW(o)||o.a<=0)return;const i=o.c==0?0:o.c==2?2:1;b[i].plan+=o.a;", "t.r.forEach(o=>{if(isW(o)||o.a<=0||o.lp)return;const i=o.c==0?0:o.c==2?2:1;b[i].plan+=o.a;")
+rep("t.r.forEach(o=>{if(isW(o)||o.a<=0)return;v[o.c==0?0:o.c==2?2:1]+=o.a});", "t.r.forEach(o=>{if(isW(o)||o.a<=0||o.lp)return;v[o.c==0?0:o.c==2?2:1]+=o.a});")
+rep("const un=t.r.filter(o=>!o.p&&!isW(o)&&o.a>0).sort(", "const un=t.r.filter(o=>!o.p&&!isW(o)&&o.a>0&&!o.lp).sort(")
+rep("+arrange(rs,t.r).map(o=>row(o,i++,t.r)).join('')}).join('');",
+    "+(window.wkStripsHtml?wkStripsHtml(rs.filter(o=>o.wr),t.r,()=>i++):'')+arrange(window.wkStripsHtml?rs.filter(o=>!o.wr):rs,t.r).map(o=>row(o,i++,t.r)).join('')}).join('');")
+
+
+# 1.15.0 look layer: look.css loads after the page's own stylesheet and only overrides it; look.js adds the + button's hide-while-scrolling.
+rep('</style></head><body>', '</style><link rel="stylesheet" href="look.css"></head><body>')
+rep('<script src="debts.js"></script>\n<script src="motion.js"></script>', '<script src="debts.js"></script>\n<script src="motion.js"></script>\n<script src="look.js"></script>')
+# the first card of the month is the jewel of the page (gradient edge, bigger number)
+rep('let h=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="mut">المتبقي الآن</div>',
+    'let h=`<div class="card hero"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="mut">المتبقي الآن</div>')
+# a group: header (name, paid of planned, progress), its rows, and a closing cap, drawn by look.css as ONE surface. The markup stays flat on purpose:
+# motion.js reads the children of #app. The cap bar moved into the header (it shows paid of the cap when there is one, paid of planned otherwise).
+rep("<span class=\"mut\">${fm(pd)} / ${cap?fm(cap)+' سقف':fm(pl)}</span></button>${cap?`<div class=\"bar\" style=\"margin:0 4px 6px\"><i data-w=\"${Math.min(100,rt*100)}\" style=\"background:${rt>=1?'var(--bad)':rt>=.8?'#f5a623':'var(--ac)'}\"></i></div>`:''}`+",
+    "<span class=\"gn\"><b>${fm(pd)}</b> <span class=\"mut\">${cap?'من سقف '+fm(cap):'من '+fm(pl)}</span></span><i class=\"gp\"><i data-w=\"${Math.min(100,cap?rt*100:pl>0?pd/pl*100:0)}\"${cap?` style=\"background:${rt>=1?'var(--bad)':rt>=.8?'#f5a623':'var(--ac)'}\"`:''}></i></i></button>`+")
+rep(".map(o=>row(o,i++,t.r)).join('')}).join('');", ".map(o=>row(o,i++,t.r)).join('')+'<div class=\"ge\" aria-hidden=\"true\"></div>'}).join('');")
+
+# 1.15.0 security: what comes in from outside (a backup file, a saved link) goes through safety.js; the wait-list link is drawn by SAFE.anchor,
+# which keeps only http(s) addresses (a saved value can never become a javascript: link).
+rep('<script src="native.js"></script>\n', '<script src="native.js"></script>\n<script src="safety.js"></script>\n<script src="pin-lock.js"></script>\n')
+rep("${w.url?` \u2022 <a href=\"${esc(w.url)}\" target=\"_blank\" rel=\"noopener noreferrer\">\u0627\u0644\u0631\u0627\u0628\u0637</a>`:''}", "${SAFE.link(w.url)?' \u2022 '+SAFE.anchor(w.url,'\u0627\u0644\u0631\u0627\u0628\u0637'):''}")
+
+# 1.15.0 clean-up: the default pay day and its limits have ONE definition (next to KEY, before its first use), and "the pay day, or the default" has ONE
+# accessor, payD(). The scripts read it through payD() or DEFAULT_PAY_DAY, so a different default is a change in one place (debts.js keeps its own named
+# fallback because it also loads alone for its node test). The counts are exact: a change elsewhere in the page makes this stop instead of drifting.
+rep("const KEY='sp26v1',P=1966.67;", "const KEY='sp26v1',P=1966.67;\nconst DEFAULT_PAY_DAY=26,MIN_PAY_DAY=1,MAX_PAY_DAY=31;")
+rep("pay:26,ver:5", "pay:DEFAULT_PAY_DAY,ver:5", n=2)
+rep("D.pay=D.pay||26;for(const y in D.yrs)", "D.pay=D.pay||DEFAULT_PAY_DAY;for(const y in D.yrs)")
+rep("payD=()=>D.pay||26,", "payD=()=>D.pay||DEFAULT_PAY_DAY,")
+rep('min="1" max="31" value="${D.pay||26}"', 'min="${MIN_PAY_DAY}" max="${MAX_PAY_DAY}" value="${payD()}"')
+rep("const op=D.pay||26;D.pay=Math.min(31,Math.max(1,+$('s6').value||26))", "const op=payD();D.pay=Math.min(MAX_PAY_DAY,Math.max(MIN_PAY_DAY,+$('s6').value||DEFAULT_PAY_DAY))")
+rep("D.pay||26", "payD()", n=5)    # curBlock, the month subtitle, pend, dueDate and the countdown to the next salary
+assert 'D.pay||26' not in s and 'pay:26' not in s, 'a bare default pay day is left in the page'
+
+# 1.15.0 security: the PIN lock. The code is kept as a salted PBKDF2 record (pin-lock.js) instead of a 32-bit sum, wrong codes make the lock wait (the count is saved),
+# and the lock stays on the phone: a backup file carries no lock and a restored backup never replaces the phone's own.
+rep("$('pset').onclick=()=>{const v=$('pn').value;if(/^\\d{4}$/.test(v)){D.pin=hsh(v);save();$('pn').value='';render()}};",
+    "$('pset').onclick=()=>{const v=PINLOCK.normalize($('pn').value);if(!PINLOCK.valid(v)){NAT.toast('الرمز لازم يكون 4 أرقام');return}$('pset').disabled=true;"
+    "PINLOCK.create(v).then(r=>{D.pin=r;delete D.pinf;save();$('pn').value='';render()},()=>{$('pset').disabled=false;NAT.toast('تعذر تعيين الرمز')})};")
+rep("if($('prm'))$('prm').onclick=()=>{delete D.pin;save();render()};", "if($('prm'))$('prm').onclick=()=>{delete D.pin;delete D.pinf;save();render()};")
+rep("const hsh=v=>{let h=5381;for(const c of 'bp1:'+v)h=((h<<5)+h+c.charCodeAt(0))|0;return String(h)};\nlet HID=0;\nfunction showLock(){if(!D.pin)return;const L=$('lk');L.style.display='flex';let v='';\n"
+    " const draw=()=>{L.innerHTML=`<div class=\"lkb\"><h2>${ic('lock')} \u0641\u064a\u0651\u0627\u0636</h2><div class=\"dots\">${[0,1,2,3].map(i=>`<i class=\"${i<v.length?'on':''}\"></i>`).join('')}</div><div class=\"kp\">${[1,2,3,4,5,6,7,8,9,'',0,'\u232b'].map(k=>k===''?'<span></span>':`<button data-k=\"${k}\"${k=='\u232b'?' aria-label=\"\u062d\u0630\u0641\"':''}>${k=='\u232b'?ic('backspace'):k}</button>`).join('')}</div><div id=\"lke\" style=\"margin-top:12px;min-height:20px\"></div></div>`;\n"
+    "  L.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k=='\u232b')v=v.slice(0,-1);else if(v.length<4)v+=k;draw();if(v.length==4){if(hsh(v)==D.pin)L.style.display='none';else{v='';draw();$('lke').textContent='\u0627\u0644\u0631\u0645\u0632 \u063a\u0644\u0637'}}})};draw()}\n"
+    "document.addEventListener('visibilitychange'",
+    "const LOCK_AFTER_HIDDEN_MS=30000;let hiddenAt=0,lockTimer=0,lockRun=0;\n"
+    "const lockMsg=w=>`\u0645\u062d\u0627\u0648\u0644\u0627\u062a \u063a\u0644\u0637 \u0643\u062b\u064a\u0631\u0629\u060c \u064a\u0641\u062a\u062d \u0627\u0644\u0642\u0641\u0644 \u0628\u0639\u062f ${w} \u062b\u0627\u0646\u064a\u0629`;\n"
+    "function showLock(){if(!D.pin)return;const L=$('lk'),run=++lockRun;clearInterval(lockTimer);L.style.display='flex';let v='',busy=false;\n"
+    " const left=()=>PINLOCK.remaining(D.pinf,Date.now());\n"
+    " const draw=()=>{const w=left();L.innerHTML=`<div class=\"lkb\"><h2>${ic('lock')} \u0641\u064a\u0651\u0627\u0636</h2><div class=\"dots\">${[0,1,2,3].map(i=>`<i class=\"${i<v.length?'on':''}\"></i>`).join('')}</div><div class=\"kp\">${[1,2,3,4,5,6,7,8,9,'',0,'\u232b'].map(k=>k===''?'<span></span>':`<button data-k=\"${k}\"${k=='\u232b'?' aria-label=\"\u062d\u0630\u0641\"':''}${w||busy?' disabled':''}>${k=='\u232b'?ic('backspace'):k}</button>`).join('')}</div><div id=\"lke\" role=\"alert\" style=\"margin-top:12px;min-height:20px\">${w?lockMsg(w):''}</div></div>`;\n"
+    "  L.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(busy||left())return;const k=b.dataset.k;if(k=='\u232b')v=v.slice(0,-1);else if(v.length<4)v+=k;draw();if(v.length==4)verify()});\n"
+    "  clearInterval(lockTimer);if(w)lockTimer=setInterval(()=>{if(run!=lockRun)return clearInterval(lockTimer);const r=left();if(r)$('lke').textContent=lockMsg(r);else{clearInterval(lockTimer);v='';draw()}},1000)};\n"
+    " const verify=()=>{busy=true;draw();PINLOCK.check(v,D.pin).then(r=>{if(run!=lockRun)return;busy=false;\n"
+    "   if(r.ok){clearInterval(lockTimer);if(r.upgrade)D.pin=r.upgrade;if(r.upgrade||D.pinf){delete D.pinf;save()}L.style.display='none'}\n"
+    "   else{D.pinf=PINLOCK.failed(D.pinf,Date.now());save();v='';draw();if(!left())$('lke').textContent='\u0627\u0644\u0631\u0645\u0632 \u063a\u0644\u0637'}},\n"
+    "  ()=>{if(run!=lockRun)return;busy=false;v='';draw();$('lke').textContent='\u062a\u0639\u0630\u0631 \u0627\u0644\u062a\u062d\u0642\u0642 \u0645\u0646 \u0627\u0644\u0631\u0645\u0632'})};\n"
+    " draw()}\n"
+    "document.addEventListener('visibilitychange'")
+rep("document.addEventListener('visibilitychange',()=>{if(document.hidden)HID=Date.now();else if(D.pin&&HID&&Date.now()-HID>30000)showLock()});",
+    "document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(D.pin&&hiddenAt&&Date.now()-hiddenAt>LOCK_AFTER_HIDDEN_MS)showLock()});")
+# the lock belongs to the phone: not in a backup file, and a restored backup does not replace it
+rep("async function exportData(){const j=JSON.stringify(D,null,1);return NAT.exportBackup(",
+    "async function exportData(){const o=Object.assign({},D);delete o.pin;delete o.pinf;const j=JSON.stringify(o,null,1);return NAT.exportBackup(")
+rep("function applyState(o){D=o;migrate();", "function applyState(o){const lock={pin:D.pin,pinf:D.pinf};D=o;delete D.pin;delete D.pinf;if(lock.pin)D.pin=lock.pin;if(lock.pinf)D.pinf=lock.pinf;migrate();")
+
 open(OUT, 'w', encoding='utf-8').write(s)
-print('index.html written:', len(s), 'bytes')
+# the content security policy goes in last: it carries the hash of the page's one inline script, so nothing may change the page after this
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import csp
+csp.seal(OUT, 'app')
+print('index.html written:', os.path.getsize(OUT), 'bytes (content security policy sealed)')
