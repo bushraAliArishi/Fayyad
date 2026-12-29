@@ -1,0 +1,789 @@
+/* ai.js: the assistant: a card on the Month page, a full-screen panel (chat, lessons, news, setup) and a section in settings.
+   It reads the page's own globals at call time (D, S, M, tot, msal, CATS, gOf, gname, covName, payName, planStat, savings, inPeriod, pend, sod, DAY,
+   isW, curBlock, save, render, go, $) plus ai-core.js (AIC), native.js (NAT) and markets.js (MK). The only thing it writes is D.ai = {m, c, ok, card}.
+   The key passes through here once, from the input box straight to NAT.aiSetKey, and is never kept. The chat lives in memory only.
+   Every entry point is wrapped, so a mistake here can never break the page. */
+(function (W) {
+  'use strict';
+  var AIC = W.AIC;
+  if (!AIC) return;
+  var DOC = document;
+  var KEYS_URL = 'https://platform.claude.com/keys/api-keys';
+
+  function byId(i) { return DOC.getElementById(i); }
+  function E(s) { return AIC.esc(s); }
+  function hidden() { try { return !!D.hide; } catch (e) { return false; } }
+  function icon(n, c) { try { return typeof ic === 'function' ? ic(n, c) : ''; } catch (e) { return ''; } }
+
+  /* ---------- her choices ---------- */
+  function cfg() { return AIC.norm(typeof D === 'object' && D ? D.ai : null); }
+  function setCfg(p) {
+    var c = cfg(), o = { m: c.m, c: c.c, ok: c.ok, card: c.card }, k;
+    for (k in p) o[k] = p[k];
+    D.ai = AIC.norm(o);
+    save();
+  }
+  function status() { return NAT.aiStatus(); }
+  function ready() { var s = status(); return !!(s.has && cfg().ok === 1); }
+
+  /* ---------- what the assistant may see: numbers of the period on screen, read from the page's own data ----------
+     At the summary level not even the names exist in the object (only the detailed level carries items, caps, wishlist and earlier periods). */
+  function snapshot(level) {
+    var t = tot(M), d = S.m[M], cr = +d.cr || 0, rem = t.rem + cr, live = inPeriod(D.cur, M), det = level === 'detailed', m;
+    var o = {
+      label: 'راتب ' + payName(M) + ' ' + D.cur + ' (يغطي ' + covName(M) + (M === 12 ? ' ' + (D.cur + 1) : '') + ')',
+      live: live, payDay: D.pay || 26, income: msal(M), planned: t.plan, paid: t.paid, rem: rem, carry: cr
+    };
+    if (live) {
+      var res = 0, e = pend(D.cur, M)[1];
+      t.r.forEach(function (x) { if (!x.p && !isW(x) && x.a > 0 && (x.c == 0 || x.c == 2)) res += x.a; });
+      o.left = Math.max(1, Math.round((sod(e) - sod(new Date())) / DAY) + 1);
+      o.unpaid = res; o.free = rem - res;
+    }
+    var pc = [0, 0, 0, 0, 0], pl = [0, 0, 0, 0, 0];
+    t.r.forEach(function (x) { var c = x.c | 0; if (c >= 0 && c <= 4 && !isW(x)) { pl[c] += x.a; if (x.p) pc[c] += x.a; } });
+    o.cats = CATS.map(function (n, k) { return { n: n, paid: pc[k], plan: pl[k] }; });
+    o.save = { total: savings(), goal: +S.goal || 0 };
+    o.plans = (D.plans || []).map(function (q) {
+      var s = planStat(q), r = { amt: q.amt, n: q.n, paid: s.paid, remain: s.remain };
+      if (det) { r.prov = q.prov; r.what = q.what; }
+      return r;
+    });
+    var cb = curBlock(), last = D.cur < cb.y ? 12 : D.cur > cb.y ? 0 : cb.m, inc = 0, sp = 0, neg = 0, lo = 0;
+    for (m = 1; m <= last; m++) {
+      var tm = tot(m), r2 = tm.rem + (+S.m[m].cr || 0);
+      inc += msal(m); sp += tm.paid; lo += r2; if (r2 < 0) neg++;
+    }
+    o.year = { y: D.cur, n: last, income: inc, spent: sp, neg: neg, avg: last ? lo / last : 0 };
+    if (!det) return o;
+    o.items = t.r.map(function (x) { return { n: x.n, c: CATS[x.c] || '', g: gname(gOf(x, t.r)), a: x.a, p: x.p ? 1 : 0, w: isW(x) ? 1 : 0 }; });
+    var caps = D.caps || {};
+    o.caps = Object.keys(caps).filter(function (k) { return caps[k] > 0; }).map(function (k) {
+      var spent = 0;
+      t.r.forEach(function (x) { if (gOf(x, t.r) === k && x.p && !isW(x)) spent += x.a; });
+      return { g: gname(k), spent: spent, cap: caps[k] };
+    });
+    o.goals = (D.goals || []).map(function (g) { return { n: g.n, p: g.p, done: g.done ? 1 : 0 }; });
+    o.prev = [];
+    for (m = M - 1; m >= 1 && m >= M - 3; m--) {
+      var tp = tot(m);
+      o.prev.push({ label: payName(m), income: msal(m), paid: tp.paid, rem: tp.rem + (+S.m[m].cr || 0) });
+    }
+    return o;
+  }
+  /* the budget text for this request; ok:false when the page could not be read (the answer then knows nothing about the budget) */
+  function context() {
+    var c = cfg();
+    if (c.c === 'none') return { text: '', ok: true };
+    try { return { text: AIC.build(snapshot(c.c), c.c), ok: true }; } catch (e) { return { text: '', ok: false }; }
+  }
+
+  /* ---------- state (memory only) ---------- */
+  var ST = {
+    open: false, view: 'chat', from: 'chat', opener: null, mode: 'chat',
+    convo: [],            // [{u, a, mode, done, stopped, err, cost, stop, ctxFail}]
+    busy: null,           // {kind: 'chat' | 'news' | 'ping', id}
+    news: { status: 'idle', text: '', at: 0, err: null, n: 0, failed: 0, cost: '' },
+    setup: { msg: '', bad: false, checking: false, change: false, reveal: false },
+    stick: true, paintQ: 0
+  };
+
+  /* ---------- styles ---------- */
+  var HEAD = "'Readex Pro','IBM Plex Sans Arabic',Tahoma,sans-serif";
+  var DARKSEL = ':root[data-theme="dark"] ', DARKMQ = ':root:not([data-theme="light"]) ';
+  var CSS = [
+    '.ai-p{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);padding-top:env(safe-area-inset-top,0px)}',
+    '.ai-p[hidden]{display:none}',
+    '.ai-h{flex:none;display:flex;align-items:center;gap:10px;padding:12px;color:#fff;border-radius:0 0 16px 16px;background:linear-gradient(120deg,#1E1536,#34205F,#4B2F86)}',
+    '.ai-ht{flex:1;min-width:0}.ai-ht b{display:block;font-family:' + HEAD + ';font-size:17px}.ai-ht small{display:block;opacity:.9;font-size:12px;margin-top:2px}',
+    '.ai-hb{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;display:grid;place-items:center}',
+    '.ai-hb .ic{width:22px;height:22px;vertical-align:baseline}',
+    '.ai-tabs{flex:none;display:flex;gap:6px;padding:10px 12px 2px}',
+    '.ai-tabs button{flex:1;min-height:44px;border:0;border-radius:99px;background:var(--card);color:var(--mut);font:inherit;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 1px 2px rgba(60,40,140,.1);transition:background-color .25s,color .25s}',
+    '.ai-tabs button[aria-selected=true],.ai-sd,.ai-u{background:linear-gradient(135deg,#5B3CA3,#3A2370);color:#fff}',
+    '.ai-b{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 12px 16px;-webkit-overflow-scrolling:touch}',
+    '.ai-b:focus{outline:0}',
+    '.ai-f{flex:none;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--ln)}',
+    '.ai-m{display:flex;flex-direction:column;gap:12px}',
+    '.ai-u,.ai-a{padding:10px 14px;border-radius:18px;font-size:15px;line-height:1.8;overflow-wrap:anywhere;animation:ai-in .38s cubic-bezier(.3,1.3,.5,1) both}',
+    '.ai-u{align-self:flex-start;max-width:92%;border-end-start-radius:6px;white-space:pre-wrap}',
+    '.ai-a{align-self:stretch;background:var(--card);border:1px solid var(--ln);border-end-end-radius:6px}',
+    '@keyframes ai-in{from{opacity:0;transform:translateY(14px) scale(.97)}}',
+    '.ai-a p{margin:0 0 .6em}.ai-a>:last-child{margin-bottom:0}.ai-a ul,.ai-a ol{margin:.2em 0 .6em;padding-inline-start:1.4em}.ai-a li{margin:.25em 0}',
+    '.ai-a h4{margin:.9em 0 .3em;font-size:15px;color:var(--ac)}.ai-a code{font-family:ui-monospace,monospace;background:var(--bg);padding:0 .3em;border-radius:6px;direction:ltr;unicode-bidi:isolate}',
+    '.ai-dots{display:inline-flex;gap:5px;padding:4px 2px}.ai-dots i{width:8px;height:8px;border-radius:50%;background:var(--ac);animation:ai-b 1.1s ease-in-out infinite}',
+    '.ai-dots i:nth-child(2){animation-delay:.18s}.ai-dots i:nth-child(3){animation-delay:.36s}',
+    '@keyframes ai-b{0%,70%,100%{transform:translateY(0);opacity:.45}35%{transform:translateY(-5px);opacity:1}}',
+    '.ai-mt{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:8px;font-size:12px;color:var(--mut)}',
+    '.ai-er{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--pend);border-inline-start:4px solid var(--bad);font-size:14px;line-height:1.75;color:var(--ink)}',
+    '.ai-er .rw{margin-top:8px}.ai-er .bt{min-height:44px}.ai-er small{display:block;margin-top:4px;color:var(--mut);direction:ltr;text-align:end;unicode-bidi:isolate}',
+    '.ai-ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}',
+    '.ai-ch button{min-height:44px;padding:8px 14px;border-radius:99px;border:1px solid var(--ln);background:var(--card);color:var(--ink);font:inherit;font-weight:600;animation:ai-in .4s both;animation-delay:calc(var(--i,0)*60ms)}',
+    '.ai-ch button:active{transform:scale(.96)}',
+    '.ai-hi{padding:16px 8px 6px;text-align:center}.ai-hi .ai-bd{margin:0 auto 10px}.ai-hi h3{margin:0 0 6px;font-size:18px}.ai-hi p{margin:0 auto;max-width:34em;color:var(--mut);font-size:14px;line-height:1.8}',
+    '.ai-bd{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--okb);box-shadow:0 0 0 3px var(--card),0 0 0 4px var(--ln)}',
+    '.ai-bd .ic{width:34px;height:34px;vertical-align:baseline}.ai-tw .ic{animation:ai-tw 3.2s ease-in-out infinite}',
+    '@keyframes ai-tw{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.14) rotate(8deg)}}',
+    '.ai-c{display:flex;gap:8px;align-items:flex-end}',
+    '.ai-c textarea{flex:1;min-width:0;height:46px;min-height:46px;max-height:132px;resize:none;padding:11px 16px;border-radius:23px;border:1px solid var(--ln);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;line-height:1.5}',
+    '.ai-sd{flex:none;width:48px;height:48px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;transition:transform .2s}',
+    '.ai-sd .ic{width:22px;height:22px;vertical-align:baseline;transform:scaleX(-1)}.ai-sd:disabled{opacity:.45}.ai-sd:active{transform:scale(.92)}',
+    '.ai-sd i{width:16px;height:16px;border-radius:4px;background:currentColor}',
+    '.ai-fn{margin:6px 4px 0;font-size:11px;color:var(--mut);text-align:center}',
+    '.ai-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
+    '.ai-t{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border-radius:14px;border:1px solid var(--ln);background:var(--card);color:var(--ink);font:inherit;text-align:start;min-height:112px;animation:ai-in .4s both;animation-delay:calc(var(--i,0)*45ms)}',
+    '.ai-t b{font-size:14px;line-height:1.5}.ai-t small{font-size:12px;color:var(--mut);line-height:1.6}.ai-t:active{transform:scale(.97)}',
+    '.ai-t .ic{width:26px;height:26px;vertical-align:baseline}',
+    '.ai-o{display:flex;gap:10px;align-items:flex-start;width:100%;margin-top:8px;padding:12px;border-radius:14px;border:2px solid var(--ln);background:var(--card);color:var(--ink);font:inherit;text-align:start}',
+    '.ai-o[aria-checked=true]{border-color:var(--ac);box-shadow:0 0 0 3px rgba(75,47,134,.12)}',
+    '.ai-o i{flex:none;width:22px;height:22px;margin-top:2px;border-radius:50%;border:2px solid var(--ln);display:grid;place-items:center}',
+    '.ai-o[aria-checked=true] i{border-color:var(--ac)}.ai-o[aria-checked=true] i::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--ac)}',
+    '.ai-o b{display:block;font-size:14px}.ai-o small{display:block;margin-top:2px;font-size:12px;color:var(--mut);line-height:1.7}',
+    '.ai-ok{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px;border-radius:12px;background:var(--bg);font-size:14px;line-height:1.7}',
+    '.ai-ok input{flex:none;width:24px;height:24px;min-height:24px;margin:2px 0 0;accent-color:var(--ac)}',
+    '.ai-kr{display:flex;gap:8px}.ai-kr input{flex:1;min-width:0;direction:ltr;text-align:left}.ai-kr button{flex:none;width:48px;min-height:44px;border:1px solid var(--ln);border-radius:12px;background:var(--card);color:var(--ink)}',
+    '.ai-ms{margin-top:8px;font-size:13px;line-height:1.7}.ai-ms.bad{color:var(--bad)}',
+    '.ai-bk{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;border:0;background:none;color:var(--ac);font:inherit;font-weight:700}',
+    '.ai-cd{display:flex;gap:12px;align-items:center}.ai-cd .ai-bd{width:48px;height:48px;flex:none}.ai-cd .ai-bd .ic{width:26px;height:26px}',
+    '.ai-cd p{margin:2px 0 0;font-size:13px;line-height:1.7;color:var(--mut)}.ai-cd h3{margin:0}',
+    '.ai-nw{white-space:normal}.ai-src{margin-top:10px;font-size:12px;color:var(--mut);line-height:1.7}',
+    '.ai-ul{margin:8px 0 0;padding-inline-start:1.3em;font-size:13px;line-height:1.8;color:var(--mut)}.ai-ul li{margin:.3em 0}',
+    '.ai-hl{margin-top:10px}.ai-hl h4{margin:.6em 0 .2em;font-size:15px;color:var(--ac)}.ai-hl ul{margin:.2em 0;padding-inline-start:1.3em}.ai-hl li{margin:.35em 0;font-size:14px;line-height:1.7}.ai-hl small{color:var(--mut);font-size:12px}',
+    '.ai-p details{margin-top:10px}.ai-p summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:14px}',
+    '@media (prefers-reduced-motion:reduce){.ai-u,.ai-a,.ai-ch button,.ai-t,.ai-dots i,.ai-tw .ic{animation:none!important}}',
+    /* a slightly lighter end than the app's own purple, so the dark text keeps 4.5:1 at the darkest corner of a bubble or a button */
+    DARKSEL + '.ai-tabs button[aria-selected=true],' + DARKSEL + '.ai-sd,' + DARKSEL + '.ai-u,' + DARKSEL + '#ai-p .bt:not(.g):not(.d){background:linear-gradient(135deg,#B9A2F0,#9A7EE0);color:#1E1536}',
+    DARKMQ + '.ai-tabs button[aria-selected=true],' + DARKMQ + '.ai-sd,' + DARKMQ + '.ai-u,' + DARKMQ + '#ai-p .bt:not(.g):not(.d){background:linear-gradient(135deg,#B9A2F0,#9A7EE0);color:#1E1536}'
+  ].join('\n');
+
+  /* ---------- pieces of HTML ---------- */
+  var TOPIC_IC = { emg: 'shield', rule: 'chart', inst: 'card', debt: 'swap', infl: 'trend-up', gold: 'gold', zero: 'calc', need: 'bulb' };
+  var STORE_TXT = { secure: 'مشفّر داخل جوالك', session: 'مؤقت: يضيع لما تسكرين التطبيق', none: '' };
+
+  function btn(attrs, label, cls) { return '<button type="button" class="bt' + (cls ? ' ' + cls : '') + '" ' + attrs + '>' + label + '</button>'; }
+  function subtitle() {
+    var c = cfg();
+    return 'يشوف: ' + AIC.LEVEL_INFO[c.c].t + ' · ' + AIC.MODEL_INFO[c.m].t;
+  }
+  function errHtml(er, retry) {
+    var b = '';
+    if (er.a === 'retry') { if (retry) b = btn('data-ax="' + retry + '"', icon('refresh') + ' جرّبي مرة ثانية', 'g'); }
+    else if (er.a === 'settings') b = btn('data-ax="setup"', icon('key') + ' افتحي إعدادات المساعد', 'g');
+    else if (er.a === 'clear') b = btn('data-ax="clear"', 'امسحي المحادثة', 'g');
+    return '<div class="ai-er" role="alert"><div>' + E(er.t) + '</div>' + (er.d ? '<small>' + E(er.d) + '</small>' : '') +
+      (er.rid ? '<small>' + E(er.rid) + '</small>' : '') + (b ? '<div class="rw">' + b + '</div>' : '') + '</div>';
+  }
+  function answerHtml(t, live, last) {
+    var h = '', meta = [];
+    if (t.a) h += AIC.md(t.a, hidden());
+    else if (live) h += '<span class="ai-dots" role="status" aria-label="وفرة تكتب"><i></i><i></i><i></i></span>';
+    if (t.err) h += errHtml(t.err, last ? 'retry' : '');
+    if (t.done && t.cost) meta.push('<span title="تقدير تقريبي. الفاتورة الفعلية في حسابك في Anthropic">' + E(t.cost) + '</span>');
+    if (t.stop === 'max_tokens') meta.push('<span>الرد انقطع لأنه طويل. اكتبي «كمّلي» لو تبين البقية.</span>');
+    if (t.stop === 'refusal') meta.push('<span>الخدمة ما جاوبت على هذا السؤال. جرّبي تصيغينه بطريقة ثانية.</span>');
+    if (t.stopped) meta.push('<span>أوقفتِ الرد</span>');
+    if (t.ctxFail) meta.push('<span>ما قدرنا نجهّز أرقام ميزانيتك لهذا السؤال، فالرد عام.</span>');
+    return h + (meta.length ? '<div class="ai-mt">' + meta.join('') + '</div>' : '');
+  }
+  function isLive(i) { return !!(ST.busy && ST.busy.kind === 'chat' && i === ST.convo.length - 1 && !ST.convo[i].done && !ST.convo[i].err); }
+  function turnHtml(t, i) {
+    var live = isLive(i);
+    return '<div class="ai-u">' + E(t.u) + '</div><div class="ai-a" id="ai-a' + i + '"' + (live ? ' aria-busy="true"' : '') + '>' + answerHtml(t, live, i === ST.convo.length - 1) + '</div>';
+  }
+  function starters() { return cfg().c === 'none' ? AIC.STARTERS_GENERAL : AIC.STARTERS; }
+  function startersHtml(n) {
+    return starters().slice(0, n).map(function (s, i) { return '<button type="button" style="--i:' + i + '" data-ax="ask" data-axi="' + i + '">' + E(s.t) + '</button>'; }).join('');
+  }
+  function chatHtml() {
+    if (!ST.convo.length) {
+      var gen = cfg().c === 'none';
+      return '<div class="ai-hi"><div class="ai-bd ai-tw">' + icon('sparkle') + '</div><h3>اسألي وفرة</h3><p>' +
+        (gen ? 'أسئلة عامة عن الميزانية والادخار. ما أشوف أرقامك لأن مشاركة بياناتك مقفلة من الإعدادات.' : 'أشوف أرقام الفترة اللي قدامك وأجاوبك عليها. اسألي بالطريقة اللي تعجبك.') +
+        '</p></div><div class="ai-ch">' + startersHtml(5) + '</div>';
+    }
+    return '<div class="ai-m" role="log">' + ST.convo.map(turnHtml).join('') + '</div>' +
+      '<div class="rw" style="justify-content:center">' + btn('data-ax="clear"', 'محادثة جديدة', 'g') + '</div>';
+  }
+  function learnHtml() {
+    return '<div class="ai-hi"><div class="ai-bd">' + icon('learn') + '</div><h3>تعلّمي بالأمثلة</h3><p>اختاري درس وأشرحه لك خطوة خطوة، بأمثلة بالريال. معلومات عامة للتعليم وليست نصيحة استثمارية.</p></div>' +
+      '<div class="ai-g">' + AIC.TOPICS.map(function (t, i) {
+        return '<button type="button" class="ai-t" style="--i:' + i + '" data-ax="topic" data-axi="' + i + '">' + icon(TOPIC_IC[t.id] || 'learn') + '<b>' + E(t.t) + '</b><small>' + E(t.s) + '</small></button>';
+      }).join('') + '</div>';
+  }
+  function newsBody() {
+    var n = ST.news, h = '';
+    if (n.text) h += AIC.md(n.text, hidden());
+    else if (n.status === 'streaming') h += '<span class="ai-dots" role="status" aria-label="وفرة تكتب"><i></i><i></i><i></i></span>';
+    if (n.err) h += errHtml(n.err, 'news');
+    return h;
+  }
+  function newsHtml() {
+    var n = ST.news, h = '<div class="ai-hi"><div class="ai-bd">' + icon('news') + '</div><h3>أخبار اليوم باختصار</h3><p>أجيب عناوين الذهب والفضة والاقتصاد السعودي والأسهم من أخبار Google، وأختصرها لك. معلومات عامة وليست نصيحة استثمارية.</p></div>';
+    if (n.status === 'idle') return h + '<div class="rw">' + btn('data-ax="news"', icon('news') + ' لخّصي لي الأخبار') + '</div>';
+    if (n.status === 'fetching') return h + '<div class="ai-ms" role="status" aria-live="polite" style="text-align:center">نجيب الأخبار…</div>';
+    h += '<div class="ai-a ai-nw" id="ai-nw"' + (n.status === 'streaming' ? ' aria-busy="true"' : '') + '>' + newsBody() + '</div>';
+    if (n.status === 'done' || n.status === 'error') {
+      var src = [];
+      if (n.n) src.push(n.n + ' عنوان من أخبار Google');
+      if (n.failed) src.push('بعض المواضيع ما انجلبت');
+      if (n.cost) src.push(E(n.cost));
+      h += (src.length ? '<div class="ai-src">' + src.join(' · ') + '</div>' : '') + (n.hl ? headlinesHtml(n.digest) : '') +
+        '<div class="rw">' + btn('data-ax="news"', icon('refresh') + ' حدّثي', 'g') + (n.digest && n.digest.length ? btn('data-ax="headlines"', icon('news') + (n.hl ? ' أخفي العناوين' : ' اقرئي العناوين'), 'g') : '') + '</div>';
+    }
+    return h;
+  }
+  function isChatBusy() { return !!(ST.busy && ST.busy.kind === 'chat'); }
+  function sendBtnHtml() {
+    return isChatBusy() ? '<button type="button" class="ai-sd" data-ax="stop" aria-label="أوقفي الرد"><i></i></button>'
+      : '<button type="button" class="ai-sd" data-ax="send" aria-label="أرسلي">' + icon('send') + '</button>';
+  }
+  function composerHtml() {
+    return '<div class="ai-c"><textarea id="ai-in" rows="1" maxlength="2000" aria-label="اكتبي سؤالك" placeholder="اكتبي سؤالك…" enterkeyhint="send"></textarea>' + sendBtnHtml() +
+      '</div><div class="ai-fn">المحادثة تنمسح لما تسكرين التطبيق. الردود معلومات عامة وليست استشارة مالية.</div>';
+  }
+  function headlinesHtml(dg) {
+    var h = '';
+    (dg || []).forEach(function (g) {
+      h += '<h4>' + E(g.label) + '</h4><ul>' + (g.items || []).map(function (it) {
+        var meta = [];
+        if (it.s) meta.push(it.s);
+        return '<li>' + E(it.t) + (meta.length ? ' <small>' + E(meta.join(' · ')) + '</small>' : '') + '</li>';
+      }).join('') + '</ul>';
+    });
+    return h ? '<div class="ai-a ai-hl" id="ai-hl">' + h + '</div>' : '';
+  }
+
+  function radio(group, val, cur, title, sub) {
+    return '<button type="button" class="ai-o" role="radio" aria-checked="' + (val === cur) + '" data-ax="' + group + '" data-axi="' + val + '"><i></i><span><b>' + E(title) + '</b><small>' + E(sub) + '</small></span></button>';
+  }
+  function holdDel(attrs, label) {
+    return typeof holdBtn === 'function' ? holdBtn(attrs, label) : btn(attrs, label, 'd');
+  }
+  function setupHtml() {
+    var s = status(), c = cfg(), u = ST.setup, has = s.has, needKey = !has || u.change, needOk = !c.ok || needKey;
+    var h = ready() ? '<button type="button" class="ai-bk" data-ax="back">رجوع</button>' : '';
+    if (s.na) return h + '<div class="card"><h3>' + icon('sparkle') + ' مساعد وفرة</h3><p>المساعد يشتغل داخل تطبيق الجوال بس.</p></div>';
+    h += '<div class="card"><h3>' + icon('sparkle') + ' مساعد وفرة</h3>' +
+      '<p>المساعد يستخدم Claude من Anthropic بمفتاحك الخاص. وفرة ما تأخذ منك شي ولا فيه سيرفر بيننا: الأسئلة تروح من جوالك إلى Anthropic مباشرة، والفاتورة تنزل على حسابك عندهم حسب الاستخدام.</p>' +
+      '<ul class="ai-ul"><li>اللي يُرسل: سؤالك، وحسب اختيارك تحت: أرقام الفترة اللي قدامك. أرقام الحسابات والآيبان والإيميلات والروابط تنحذف من أسماء البنود قبل الإرسال.</li>' +
+      '<li>الأجوبة ممكن تخطئ. هي معلومات عامة وليست استشارة مالية أو نصيحة استثمار.</li>' +
+      '<li>المحادثة تنمسح لما تسكرين التطبيق.</li></ul></div>';
+    h += '<div class="card"><h3>' + icon('key') + ' المفتاح</h3>';
+    if (has && !u.change) {
+      h += '<p>المفتاح محفوظ: <b dir="ltr">••••' + E(s.hint) + '</b>' + (STORE_TXT[s.store] ? '<br><small class="mut">' + STORE_TXT[s.store] + '</small>' : '') + '</p>' +
+        '<div class="rw">' + btn('data-ax="change"', 'غيّري المفتاح', 'g') + holdDel('data-ax="delkey"', 'احذفي المفتاح') + '</div>';
+    } else {
+      h += '<label for="ai-key">الصقي مفتاح Anthropic هنا</label><div class="ai-kr"><input id="ai-key" type="' + (u.reveal ? 'text' : 'password') + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="sk-ant-…" aria-describedby="ai-ms">' +
+        '<button type="button" data-ax="reveal" aria-label="' + (u.reveal ? 'أخفي المفتاح' : 'أظهري المفتاح') + '">' + icon(u.reveal ? 'eye-off' : 'eye') + '</button></div>' +
+        '<div class="rw">' + btn('data-ax="getkey"', icon('key') + ' افتحي صفحة المفاتيح عند Anthropic', 'g') + '</div>' +
+        '<details><summary>كيف أحصل على مفتاح؟</summary><ol class="ai-ul"><li>سجّلي دخول في حسابك عند Anthropic (أو سوّي حساب).</li><li>أضيفي رصيد صغير من صفحة الفوترة. الاستخدام العادي يكلّف هللات.</li>' +
+        '<li>من صفحة المفاتيح اضغطي «Create key»، وانسخي المفتاح. يظهر لك مرة وحدة.</li><li>ارجعي هنا والصقيه.</li></ol></details>';
+    }
+    h += '</div><div class="card"><h3>' + icon('lock') + ' وش يشوف المساعد؟</h3><div role="radiogroup" aria-label="وش يشوف المساعد">' +
+      AIC.LEVELS.map(function (k) { return radio('lvl', k, c.c, AIC.LEVEL_INFO[k].t, AIC.LEVEL_INFO[k].s); }).join('') + '</div>' +
+      '<h3 style="margin-top:16px">' + icon('sparkle') + ' النموذج</h3><div role="radiogroup" aria-label="النموذج">' +
+      radio('mdl', 'fast', c.m, AIC.MODEL_INFO.fast.t + ' · Haiku 5.5', AIC.MODEL_INFO.fast.s) + radio('mdl', 'smart', c.m, AIC.MODEL_INFO.smart.t + ' · Sonnet 5.5', AIC.MODEL_INFO.smart.s) + '</div></div>';
+    if (needOk) {
+      h += '<div class="card"><label class="ai-ok" for="ai-ok"><input id="ai-ok" type="checkbox"' + (c.ok || u.tick ? ' checked' : '') + '><span>فهمت اللي يُرسل وأوافق أن أسئلتي (وأرقام ميزانيتي حسب اختياري فوق) تروح إلى Anthropic بمفتاحي.</span></label>' +
+        '<div class="rw">' + btn('data-ax="save" id="ai-save"' + (u.checking ? ' disabled' : ''), has && !needKey ? 'فعّلي المساعد' : 'احفظي وابدئي') + '</div></div>';
+    }
+    return h + '<div class="ai-ms' + (u.bad ? ' bad' : '') + '" id="ai-ms" role="status" aria-live="polite">' + E(u.msg) + '</div>' +
+      (u.checking ? '' : '<div class="ai-fn">لو حذفتي المفتاح من هنا يُمسح من جوالك، وتقدرين تلغينه من حسابك عند Anthropic بأي وقت.</div>');
+  }
+
+  /* ---------- the card on the Month page, and the row in settings ---------- */
+  function card() {
+    try {
+      var c = cfg(), s = status();
+      if (!c.card || s.na) return '';
+      var rd = s.has && c.ok === 1;
+      return '<div class="card"><div class="ai-cd"><div class="ai-bd ai-tw">' + icon('sparkle') + '</div><div><h3>اسألي وفرة</h3><p>' +
+        (rd ? 'اسألي عن صرفك، تعلّمي، أو اعرفي أخبار اليوم.' : 'مساعد ذكي يشرح لك صرفك ويعلّمك ويلخّص الأخبار. يشتغل بمفتاحك أنتِ من Anthropic.') + '</p></div></div>' +
+        (rd ? '<div class="ai-ch">' + startersHtml(3) + '</div><div class="rw">' + btn('data-ax="open"', icon('chat') + ' افتحي المحادثة', 'g') + '</div>'
+            : '<div class="rw">' + btn('data-ax="open"', 'جرّبيه') + '</div>') + '</div>';
+    } catch (e) { return ''; }
+  }
+  function settingsHtml() {
+    try {
+      var s = status(), c = cfg();
+      if (s.na) return '';
+      var rd = s.has && c.ok === 1;
+      return '<h3 style="margin-top:14px">' + icon('sparkle') + ' المساعد الذكي</h3>' +
+        '<div class="swr"><span><b>' + (rd ? 'شغّال' : 'مو مفعّل') + '</b><small class="mut">' + (s.has ? 'المفتاح محفوظ ••••' + E(s.hint) + ' · ' + E(AIC.LEVEL_INFO[c.c].t) : 'يحتاج مفتاح Anthropic الخاص بك') + '</small></span></div>' +
+        '<div class="rw" style="margin-top:8px">' + (rd ? btn('data-ax="open"', 'افتحي المساعد') : '') + btn('data-ax="setup"', 'إعدادات المساعد', 'g') + '</div>' +
+        '<div class="swr"><span><b id="aicl">كارد المساعد في صفحة الشهر</b><small class="mut">اسألي بضغطة من صفحة الشهر</small></span>' +
+        '<button class="ink" id="aicard" type="button" role="switch" aria-checked="' + (c.card === 1) + '" aria-labelledby="aicl"><span class="ink-fill"></span><span class="ink-knob"></span></button></div>';
+    } catch (e) { return ''; }
+  }
+  function wireSettings() {
+    try {
+      var sw = byId('aicard');
+      if (!sw) return;
+      sw.onclick = function () { var was = cfg().card === 1; setCfg({ card: was ? 0 : 1 }); render(); if (typeof swPlay === 'function') swPlay('aicard', was); };
+    } catch (e) { }
+  }
+
+  /* ---------- the panel: one full-screen dialog on <body>, so the page's own redraws never touch it ---------- */
+  var PANEL = null, INERT = [], hintT = 0;
+  var TABS = [['chat', 'محادثة', 'chat'], ['learn', 'تعلّمي', 'learn'], ['news', 'الأخبار', 'news']];
+  var SETUP_SUB = 'المفتاح والخصوصية والنموذج';
+
+  /* the card on the Month page needs the styles before the panel ever opens */
+  function injectCss() {
+    if (byId('ai-css')) return;
+    var st = DOC.createElement('style'); st.id = 'ai-css'; st.textContent = CSS; DOC.head.appendChild(st);
+  }
+  function ensurePanel() {
+    if (PANEL && PANEL.isConnected) return PANEL;
+    injectCss();
+    var p = DOC.createElement('div');
+    p.id = 'ai-p'; p.className = 'ai-p'; p.hidden = true;
+    p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-labelledby', 'ai-tt');
+    p.innerHTML = '<div class="ai-h"><button type="button" class="ai-hb" data-ax="close" aria-label="سكّري المساعد">' + icon('close') + '</button>' +
+      '<div class="ai-ht"><b id="ai-tt"></b><small id="ai-st" role="status"></small></div>' +
+      '<button type="button" class="ai-hb" id="ai-gr" data-ax="setup" aria-label="إعدادات المساعد">' + icon('gear') + '</button></div>' +
+      '<div class="ai-tabs" id="ai-tb" role="tablist" aria-label="أقسام المساعد"></div>' +
+      '<div class="ai-b" id="ai-bd" tabindex="-1"></div><div class="ai-f" id="ai-ft" hidden></div>';
+    DOC.body.appendChild(p);
+    p.addEventListener('input', onInput);
+    p.addEventListener('keydown', onKey);
+    p.addEventListener('scroll', onScroll, true);
+    PANEL = p;
+    return p;
+  }
+
+  /* ---------- painting ---------- */
+  function paintHead() {
+    var tt = byId('ai-tt'), st = byId('ai-st');
+    if (!tt || !st) return;
+    var s = ST.view === 'setup';
+    tt.textContent = s ? 'إعدادات المساعد' : 'مساعد وفرة';
+    st.textContent = s ? SETUP_SUB : subtitle();
+    var gr = byId('ai-gr'); if (gr) gr.style.visibility = s ? 'hidden' : '';
+  }
+  function hint(msg) {
+    var st = byId('ai-st'); if (!st) return;
+    st.textContent = msg;
+    clearTimeout(hintT);
+    hintT = setTimeout(paintHead, 3500);
+  }
+  function paintTabs() {
+    var tb = byId('ai-tb'); if (!tb) return;
+    tb.hidden = ST.view === 'setup';
+    if (tb.hidden) { tb.innerHTML = ''; return; }
+    tb.innerHTML = TABS.map(function (t) {
+      var on = ST.view === t[0];
+      return '<button type="button" role="tab" id="ai-tab-' + t[0] + '" aria-selected="' + on + '" aria-controls="ai-bd" tabindex="' + (on ? 0 : -1) + '" data-ax="tab" data-axi="' + t[0] + '">' + icon(t[2]) + E(t[1]) + '</button>';
+    }).join('');
+  }
+  function paintBody() {
+    var bd = byId('ai-bd'); if (!bd) return;
+    var v = ST.view;
+    bd.innerHTML = v === 'chat' ? chatHtml() : v === 'learn' ? learnHtml() : v === 'news' ? newsHtml() : setupHtml();
+    if (v === 'setup') { bd.setAttribute('role', 'region'); bd.setAttribute('aria-label', 'إعدادات المساعد'); bd.removeAttribute('aria-labelledby'); }
+    else { bd.setAttribute('role', 'tabpanel'); bd.setAttribute('aria-labelledby', 'ai-tab-' + v); bd.removeAttribute('aria-label'); }
+    if (v === 'chat') { ST.stick = true; bd.scrollTop = bd.scrollHeight; } else bd.scrollTop = 0;
+  }
+  function growBox(ta) {
+    ta.style.height = 'auto';
+    ta.style.height = Math.max(46, Math.min(ta.scrollHeight, 132)) + 'px';
+  }
+  /* the text box stays put (what she is typing, the keyboard); only the send / stop button changes */
+  function syncComposer() {
+    var ft = byId('ai-ft'); if (!ft) return;
+    var on = ST.view === 'chat' && ready();
+    ft.hidden = !on;
+    if (!on) { ft.innerHTML = ''; return; }
+    var ta = byId('ai-in');
+    if (!ta) { ft.innerHTML = composerHtml(); return; }
+    var b = ft.querySelector('.ai-sd'), want = isChatBusy() ? 'stop' : 'send';
+    if (b && b.getAttribute('data-ax') !== want) {
+      var had = DOC.activeElement === b, d = DOC.createElement('div');
+      d.innerHTML = sendBtnHtml();
+      b.parentNode.replaceChild(d.firstChild, b);
+      if (had) { try { ta.focus({ preventScroll: true }); } catch (e) { } }
+    }
+  }
+  function paintAll() { paintHead(); paintTabs(); paintBody(); syncComposer(); }
+
+  /* ---------- open, close, back ---------- */
+  function show(view) {
+    if (view !== 'setup' && !ready()) view = 'setup';
+    if (view === 'setup' && ST.view !== 'setup') ST.from = ST.view;
+    ST.view = view;
+    if (ST.open) paintAll();
+  }
+  function open(view, opener) {
+    try {
+      var p = ensurePanel();
+      if (!ST.open) {
+        ST.opener = opener || DOC.activeElement || null;
+        ST.open = true; p.hidden = false; INERT = [];
+        Array.prototype.forEach.call(DOC.body.children, function (c) {
+          if (c === p || /^(SCRIPT|STYLE|LINK)$/.test(c.tagName) || c.inert) return;
+          try { c.inert = true; INERT.push(c); } catch (e) { }
+        });
+      }
+      var want = view || (ST.view === 'setup' ? ST.from : ST.view) || 'chat';
+      if (!ready()) want = 'setup';
+      if (want === 'setup' && ST.view !== 'setup') ST.from = ST.view;
+      ST.view = want;
+      paintAll();
+      var bd = byId('ai-bd'); if (bd) bd.focus({ preventScroll: true });
+    } catch (e) { }
+  }
+  function close() {
+    if (!ST.open) return;
+    ST.open = false;
+    if (PANEL) PANEL.hidden = true;
+    INERT.forEach(function (c) { try { c.inert = false; } catch (e) { } });
+    INERT = [];
+    var o = ST.opener; ST.opener = null;
+    try { if (o && o.isConnected && typeof o.focus === 'function') o.focus({ preventScroll: true }); } catch (e) { }
+  }
+  function back() {
+    if (!ST.open) return false;
+    if (ST.view === 'setup' && ready()) show(ST.from && ST.from !== 'setup' ? ST.from : 'chat');
+    else close();
+    return true;
+  }
+  var prevBack = W.spBack;
+  W.spBack = function () { if (ST.open) return back(); return typeof prevBack === 'function' ? prevBack.apply(this, arguments) : false; };
+
+  /* ---------- keyboard ---------- */
+  function focusables() {
+    return Array.prototype.filter.call(PANEL.querySelectorAll('button,input,textarea,select,summary,[tabindex]'), function (x) {
+      return !x.disabled && x.tabIndex >= 0 && x.offsetParent !== null;
+    });
+  }
+  function trapTab(e) {
+    var f = focusables(); if (!f.length) return;
+    var i = f.indexOf(DOC.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && (i < 0 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+  }
+  function tabArrow(e, t) {
+    var rtl = W.getComputedStyle(DOC.documentElement).direction === 'rtl', ix = 0, i;
+    var step = (e.key === 'ArrowLeft') === rtl ? 1 : -1;
+    for (i = 0; i < TABS.length; i++) if (TABS[i][0] === t.getAttribute('data-axi')) ix = i;
+    var nx = TABS[(ix + step + TABS.length) % TABS.length][0];
+    e.preventDefault(); show(nx);
+    var nb = byId('ai-tab-' + nx); if (nb) nb.focus();
+  }
+  function onKey(e) {
+    var t = e.target, k = e.key;
+    if (k === 'Escape') { e.preventDefault(); back(); return; }
+    if (k === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && t && t.id === 'ai-in') { e.preventDefault(); submit(); return; }
+    if (k === 'Tab') trapTab(e);
+    else if ((k === 'ArrowLeft' || k === 'ArrowRight') && t && t.getAttribute && t.getAttribute('role') === 'tab') tabArrow(e, t);
+  }
+  function onInput(e) { if (e.target && e.target.id === 'ai-in') growBox(e.target); }
+  function onScroll(e) {
+    var b = e.target;
+    if (b && b.id === 'ai-bd') ST.stick = b.scrollHeight - b.scrollTop - b.clientHeight < 90;
+  }
+
+  /* ---------- the conversation ---------- */
+  var NEWS_Q = 'لخّصي لي أخبار اليوم باختصار.';
+  ST.after = null;                       // a question to send once the setup finishes (the analysis button used before the key exists)
+
+  function parse(s) { try { var o = JSON.parse(s); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function stopPaint() { if (ST.paintQ) { W.cancelAnimationFrame(ST.paintQ); ST.paintQ = 0; } }
+  function scrollEnd() { var bd = byId('ai-bd'); if (bd && ST.stick) bd.scrollTop = bd.scrollHeight; }
+  function paintTurn(i) {
+    ST.paintQ = 0;
+    if (!ST.open || ST.view !== 'chat') return;
+    var el = byId('ai-a' + i), t = ST.convo[i];
+    if (!el || !t) return;
+    var live = isLive(i);
+    el.innerHTML = answerHtml(t, live, i === ST.convo.length - 1);
+    if (live) el.setAttribute('aria-busy', 'true'); else el.removeAttribute('aria-busy');
+    scrollEnd();
+  }
+  function queuePaint(i) {               // at most one repaint a frame while the text streams in
+    if (ST.paintQ) return;
+    ST.paintQ = W.requestAnimationFrame(function () { paintTurn(i); });
+  }
+  function finishChat(turn, i) {
+    if (ST.busy && ST.busy.turn === turn) ST.busy = null;
+    stopPaint();
+    paintTurn(i);
+    syncComposer();
+  }
+  function onChat(turn, kind, payload) {
+    var i = ST.convo.indexOf(turn);
+    if (i < 0) return;
+    if (kind === 'd') { turn.a += payload; queuePaint(i); return; }
+    var o = parse(payload);
+    if (kind === 'x') {
+      turn.done = true; turn.stop = String(o.stop || '');
+      turn.cost = AIC.costText(turn.model, o.in, o.out);
+      if (!turn.a && turn.stop !== 'refusal') { turn.done = false; turn.err = AIC.errText({ type: 'bad_response' }); }
+    } else turn.err = AIC.errText(o);
+    finishChat(turn, i);
+  }
+  function send(q, mode) {
+    q = String(q == null ? '' : q).trim();
+    if (!q || ST.busy || !ready()) return false;
+    mode = mode || ST.mode;
+    var model = cfg().m, ctx = context();
+    var pairs = ST.convo.filter(function (t) { return t.done && !t.err && t.a; }).map(function (t) { return { u: t.u, a: t.a }; });
+    var turn = { u: q, a: '', mode: mode, model: model, done: false, stopped: false, err: null, cost: '', stop: '', ctxFail: !ctx.ok };
+    var req = { mode: mode, model: model, msgs: AIC.payloadMsgs(pairs, q, 10, 30000), ctx: ctx.text };
+    ST.convo.push(turn);
+    if (mode === 'analysis') ST.mode = 'chat';
+    ST.busy = { kind: 'chat', id: null, turn: turn };
+    ST.stick = true;
+    if (ST.open) { ST.view = 'chat'; paintAll(); }
+    ST.busy.id = NAT.aiAsk(req, function (kind, payload) { onChat(turn, kind, payload); });
+    return true;
+  }
+  function submit() {
+    var ta = byId('ai-in'); if (!ta) return;
+    var q = ta.value.trim(); if (!q) return;
+    if (ST.busy) { hint('انتظري الرد الحالي يخلص أو أوقفيه.'); return; }
+    if (send(q)) { ta.value = ''; growBox(ta); }
+  }
+  function stop() {
+    var b = ST.busy;
+    if (!b || b.kind !== 'chat') return;
+    NAT.aiCancel(b.id);
+    var t = b.turn, i = ST.convo.indexOf(t);
+    ST.busy = null; stopPaint();
+    if (i < 0) { syncComposer(); return; }
+    if (!t.a) {                          // nothing had arrived yet: give the question back
+      ST.convo.splice(i, 1);
+      paintBody(); syncComposer();
+      var ta = byId('ai-in');
+      if (ta) { ta.value = t.u; growBox(ta); ta.focus(); }
+      return;
+    }
+    t.stopped = true; t.done = true;
+    paintTurn(i); syncComposer();
+  }
+  function retry() {
+    var i = ST.convo.length - 1, t = ST.convo[i];
+    if (ST.busy || !t || !t.err) return;
+    if (!ready()) { show('setup'); return; }
+    ST.convo.splice(i, 1);
+    send(t.u, t.mode);
+  }
+  function clearChat() {
+    var b = ST.busy;
+    if (b && b.kind === 'chat') { NAT.aiCancel(b.id); ST.busy = null; }
+    stopPaint();
+    ST.convo = []; ST.mode = 'chat'; ST.view = 'chat';
+    if (ST.open) paintAll();
+  }
+  function ask(ix, el) {
+    var s = starters()[ix | 0];
+    if (!s) return;
+    if (!ST.open) open('chat', el);
+    if (ST.view !== 'chat') show('chat');
+    if (ST.busy) { hint('انتظري الرد الحالي يخلص أو أوقفيه.'); return; }
+    send(s.q);
+  }
+  function topic(ix) {
+    var tp = AIC.TOPICS[ix | 0];
+    if (!tp) return;
+    if (ST.busy) { hint('انتظري الرد الحالي يخلص أو أوقفيه.'); return; }
+    ST.convo = []; ST.mode = 'learn';
+    send(tp.q, 'learn');
+  }
+
+  /* ---------- the news summary ---------- */
+  function freshNews() { return { status: 'idle', text: '', at: 0, err: null, n: 0, failed: 0, cost: '', digest: null, hl: false, model: 'fast' }; }
+  function paintNews() {
+    if (!ST.open || ST.view !== 'news') return;
+    var bd = byId('ai-bd'), y = bd ? bd.scrollTop : 0;
+    paintBody();
+    if (bd) bd.scrollTop = y;
+  }
+  function paintNewsText() {
+    ST.paintQ = 0;
+    if (!ST.open || ST.view !== 'news') return;
+    var el = byId('ai-nw');
+    if (el) el.innerHTML = newsBody(); else paintNews();
+  }
+  function newsFail(n, er) {
+    n.status = 'error'; n.err = er;
+    if (er.a === 'clear') er.a = 'retry';
+    ST.busy = null; stopPaint(); paintNews();
+  }
+  function onNews(token, n, kind, payload) {
+    if (ST.news !== n) return;
+    if (kind === 'd') { n.text += payload; if (!ST.paintQ) ST.paintQ = W.requestAnimationFrame(paintNewsText); return; }
+    var o = parse(payload);
+    if (kind === 'x') {
+      n.status = 'done'; n.cost = AIC.costText(n.model, o.in, o.out);
+      if (!n.text) return newsFail(n, AIC.errText({ type: 'bad_response' }));
+    } else return newsFail(n, AIC.errText(o));
+    if (ST.busy === token) ST.busy = null;
+    stopPaint(); paintNews();
+  }
+  function loadNews(force) {
+    if (!ready()) { show('setup'); return; }
+    if (ST.busy) { hint('فيه طلب شغّال الحين. انتظري ثواني.'); return; }
+    var n = ST.news = freshNews(), token = { kind: 'news', id: null };
+    n.status = 'fetching'; n.model = cfg().m; ST.busy = token;
+    paintNews();
+    var NOW = { t: 'ما قدرنا نجيب الأخبار الحين. تأكدي من الإنترنت وجرّبي مرة ثانية.', a: 'retry', d: '', rid: '' };
+    try {
+      if (!(W.MK && W.MK.digest)) { newsFail(n, NOW); return; }
+      W.MK.digest(null, function (dg, failed) {
+        if (ST.busy !== token || ST.news !== n) return;
+        dg = dg || [];
+        n.digest = dg; n.failed = failed | 0;
+        n.n = dg.reduce(function (a, g) { return a + g.items.length; }, 0);
+        var txt = AIC.newsText(dg);
+        if (!txt) { newsFail(n, NOW); return; }
+        n.status = 'streaming'; n.at = Date.now(); paintNews();
+        token.id = NAT.aiAsk({ mode: 'news', model: n.model, msgs: [{ r: 'u', t: NEWS_Q }], ctx: '', news: txt }, function (kind, payload) { onNews(token, n, kind, payload); });
+      }, !!force);
+    } catch (e) { newsFail(n, NOW); }
+  }
+
+  /* ---------- the key: set once, checked with a tiny request, never shown again ---------- */
+  function freshSetup() { return { msg: '', bad: false, checking: false, change: false, reveal: false, tick: false }; }
+  function setMsg(msg, bad, checking) {
+    var u = ST.setup; u.msg = msg || ''; u.bad = !!bad; u.checking = !!checking;
+    var m = byId('ai-ms'); if (m) { m.textContent = u.msg; m.className = 'ai-ms' + (u.bad ? ' bad' : ''); }
+    var b = byId('ai-save'); if (b) b.disabled = !!checking;
+  }
+  function refreshPage() { try { if (typeof render === 'function') render(); } catch (e) { } }
+  function afterEnable() {
+    ST.setup = freshSetup(); ST.view = 'chat'; ST.from = 'chat';
+    if (ST.open) paintAll();
+    refreshPage();
+    var a = ST.after; ST.after = null;
+    if (a) { ST.convo = []; ST.mode = 'chat'; send(a.q, a.mode); }
+  }
+  function onPing(token, kind, payload) {
+    if (kind === 'd' || ST.busy !== token) return;
+    ST.busy = null;
+    if (kind === 'x') { setCfg({ ok: 1 }); afterEnable(); return; }
+    var o = parse(payload), er = AIC.errText(o);
+    if ((o.status | 0) === 401 || o.type === 'authentication_error') {
+      NAT.aiClearKey(); ST.setup.change = false;
+      setMsg('Anthropic رفض هذا المفتاح. تأكدي إنك نسختيه كامل وإنه ما انحذف أو انتهى، وجرّبي مفتاح جديد.', true, false);
+      if (ST.open && ST.view === 'setup') paintBody();
+      refreshPage();
+      return;
+    }
+    setMsg(er.t + (er.d ? ' ' + er.d : ''), true, false);
+  }
+  function saveSetup() {
+    var u = ST.setup;
+    if (u.checking) return;
+    if (ST.busy) { setMsg('فيه طلب شغّال الحين. انتظري ثواني وجرّبي مرة ثانية.', true, false); return; }
+    var ok = byId('ai-ok');
+    if (ok && !ok.checked) { setMsg('علّمي على الموافقة فوق عشان نكمّل.', true, false); ok.focus(); return; }
+    u.tick = true;
+    var needKey = !status().has || u.change;
+    if (needKey) {
+      var inp = byId('ai-key'), raw = inp ? inp.value.trim() : '';
+      if (!raw) { setMsg('الصقي المفتاح أولًا.', true, false); if (inp) inp.focus(); return; }
+      var r = NAT.aiSetKey(raw);
+      raw = '';
+      if (r === 'bad_format') { setMsg('هذا ما يشبه مفتاح Anthropic. المفتاح يبدأ بـ sk-ant- وما فيه مسافات. انسخيه كامل من صفحة المفاتيح.', true, false); return; }
+      if (r !== 'ok') { setMsg('ما قدرنا نحفظ المفتاح في جوالك. جرّبي مرة ثانية.', true, false); return; }
+      if (inp) inp.value = '';
+      u.change = false;
+      setMsg('نتأكد من المفتاح…', false, true);
+      paintBody();                       // the box gives way to "key saved", whatever the check says
+    }
+    setMsg('نتأكد من المفتاح…', false, true);
+    var token = { kind: 'ping', id: null };
+    ST.busy = token;
+    token.id = NAT.aiAsk({ mode: 'ping', model: 'fast', msgs: [], ctx: '' }, function (kind, payload) { onPing(token, kind, payload); });
+  }
+  function deleteKey() {
+    ST.busy = null; stopPaint();
+    NAT.aiClearKey();                    // also cancels every call still running
+    setCfg({ ok: 0 });
+    ST.convo = []; ST.mode = 'chat'; ST.news = freshNews(); ST.after = null;
+    ST.setup = freshSetup(); ST.setup.msg = 'انحذف المفتاح من جوالك.';
+    ST.view = 'setup'; ST.from = 'chat';
+    if (ST.open) paintAll();
+    refreshPage();
+  }
+  function setRadio(group, val) {
+    if (group === 'lvl') { if (AIC.LEVELS.indexOf(val) < 0) return; setCfg({ c: val }); }
+    else { if (val !== 'fast' && val !== 'smart') return; setCfg({ m: val }); }
+    var c = cfg(), cur = group === 'lvl' ? c.c : c.m;
+    Array.prototype.forEach.call(PANEL.querySelectorAll('[data-ax="' + group + '"]'), function (r) { r.setAttribute('aria-checked', r.getAttribute('data-axi') === cur ? 'true' : 'false'); });
+    refreshPage();
+  }
+  function toggleReveal() {
+    var u = ST.setup; u.reveal = !u.reveal;
+    var inp = byId('ai-key'); if (inp) inp.type = u.reveal ? 'text' : 'password';
+    var b = PANEL.querySelector('[data-ax="reveal"]');
+    if (b) { b.setAttribute('aria-label', u.reveal ? 'أخفي المفتاح' : 'أظهري المفتاح'); b.innerHTML = icon(u.reveal ? 'eye-off' : 'eye'); }
+  }
+
+  /* ---------- one click listener for every [data-ax] on the page and in the panel ---------- */
+  var VIEWS = ['chat', 'learn', 'news'];
+  function onDocClick(e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-ax]') : null;
+    if (!el) return;
+    var a = el.getAttribute('data-ax'), ix = el.getAttribute('data-axi');
+    try {
+      switch (a) {
+        case 'open': open('chat', el); break;
+        case 'ask': ask(ix, el); break;
+        case 'tab':
+          if (VIEWS.indexOf(ix) >= 0) { show(ix); var tb = byId('ai-tab-' + ix); if (tb) tb.focus(); }
+          break;
+        case 'close': close(); break;
+        case 'back': back(); break;
+        case 'setup':
+          if (!ST.open || ST.view !== 'setup') ST.setup = freshSetup();
+          open('setup', el);
+          break;
+        case 'send': submit(); break;
+        case 'stop': stop(); break;
+        case 'retry': retry(); break;
+        case 'clear': clearChat(); break;
+        case 'topic': topic(ix); break;
+        case 'news': loadNews(ST.news.status !== 'idle'); break;
+        case 'headlines': ST.news.hl = !ST.news.hl; paintNews(); break;
+        case 'change': ST.setup.change = true; paintBody(); break;
+        case 'reveal': toggleReveal(); break;
+        case 'getkey': NAT.open(KEYS_URL); break;
+        case 'lvl': case 'mdl': setRadio(a, ix); break;
+        case 'save': saveSetup(); break;
+        case 'delkey': deleteKey(); break;
+      }
+    } catch (err) { setTimeout(function () { throw err; }, 0); }
+  }
+
+  /* ---------- the analysis page's button hands over to the assistant ---------- */
+  function analyze(el) {
+    try {
+      if (status().na) return false;
+      if (!ready()) { ST.after = { q: AIC.ANALYZE_Q, mode: 'analysis' }; ST.setup = freshSetup(); open('setup', el); return true; }
+      open('chat', el);
+      if (ST.busy) { hint('انتظري الرد الحالي يخلص أو أوقفيه.'); return true; }
+      ST.convo = []; ST.mode = 'chat';
+      send(AIC.ANALYZE_Q, 'analysis');
+      return true;
+    } catch (e) { return false; }
+  }
+  /* after every redraw of the page: wire the settings switch, and show the analysis button inside the app */
+  function rendered() {
+    try {
+      wireSettings();
+      var b = byId('aib');
+      if (b) b.hidden = !!status().na;
+    } catch (e) { }
+  }
+
+  injectCss();
+  ST.news = freshNews();
+  ST.setup = freshSetup();
+  W.AI = {
+    card: card, settingsHtml: settingsHtml, rendered: rendered, analyze: analyze,
+    open: function (v) { open(v || 'chat'); }, close: close, snapshot: snapshot, _state: ST
+  };
+  DOC.addEventListener('click', onDocClick);
+})(window);

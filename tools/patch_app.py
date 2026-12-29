@@ -28,15 +28,15 @@ def rx(pattern, new, flags=re.S, n=1):
 # ---- head: bundled fonts, title ----
 rep('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
     '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">'
-    '<title>خطة الصرف 2026</title>',
-    '<link rel="stylesheet" href="fonts.css"><title>خطة الصرف</title>')
-rep('<script>\nconst CATS=', '<script src="native.js"></script>\n<script src="events.js"></script>\n<script src="fixed.js"></script>\n<script src="sms.js"></script>\n<script src="tools.js"></script>\n<script>\nconst CATS=')
+    '<title>وفرة 2026</title>',
+    '<link rel="stylesheet" href="fonts.css"><title>وفرة</title>')
+rep('<script>\nconst CATS=', '<script src="native.js"></script>\n<script src="icons.js"></script>\n<script src="events.js"></script>\n<script src="fixed.js"></script>\n<script src="sms.js"></script>\n<script src="tools.js"></script>\n<script src="markets.js"></script>\n<script src="motion.js"></script>\n<script>\nconst CATS=')
 
 # ---- nav: Events tab ----
 rep('<button data-v="o">الأهداف</button>', '<button data-v="o">الأهداف</button><button data-v="e">المناسبات</button>')
 rep('<button data-v="m">الشهر</button>', '<button data-v="m">الشهر</button><button data-v="f">الثوابت</button>')
 rep('<button data-v="g">الإعدادات</button>', '')
-rep('<div style="display:flex;gap:8px;align-items:center"><button id="eye"', '<div style="display:flex;gap:8px;align-items:center;flex:none"><button id="gear" aria-label="الإعدادات" style="border:0;border-radius:99px;min-height:36px;min-width:36px;background:rgba(255,255,255,.22);font-size:16px">⚙️</button><button id="eye"')
+rep('<div style="display:flex;gap:8px;align-items:center"><button id="eye"', '<div style="display:flex;gap:8px;align-items:center;flex:none"><button id="mk" aria-label="الذهب والفضة" style="border:0;border-radius:99px;min-height:36px;min-width:36px;background:rgba(255,255,255,.22);font-size:16px;color:#fff"></button><button id="gear" aria-label="الإعدادات" style="border:0;border-radius:99px;min-height:36px;min-width:36px;background:rgba(255,255,255,.22);font-size:16px;color:#fff"></button><button id="eye"')
 
 # ---- database: her sheet data on the first run, empty only after "start over" ----
 rep("let D;try{D=JSON.parse(localStorage.getItem('sp26v2'))}catch(e){}\n"
@@ -82,11 +82,11 @@ rep('<h3 style="margin-top:14px">النسخ الاحتياطي والحفظ ال
     '<div class="rw"><button class="bt g" id="cp">احفظي الحين</button><button class="bt g" id="cr">استرجعي</button><button class="bt g" id="ce">تصدير</button></div>'
     '<label>استيراد نسخة (الصقي النص)</label><textarea id="ci" rows="3" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)"></textarea>'
     '<div class="rw"><button class="bt g" id="cim">استيراد</button></div><div class="rw"><button class="bt d" id="rs">إرجاع بيانات الشييت الأصلية</button></div>',
-    '${evSettingsHtml()}${smsSettingsHtml()}<h3 style="margin-top:14px">النسخ الاحتياطي 💾</h3>'
+    '${evSettingsHtml()}${smsSettingsHtml()}<h3 style="margin-top:14px">${ic(\'backup\')} النسخ الاحتياطي</h3>'
     '<p class="mut">بياناتك محفوظة في قاعدة بيانات على هذا الجوال فقط، بدون حساب وبدون إنترنت. لو انحذف التطبيق أو ضاع الجوال ما فيه نسخة غير اللي تحفظينها بنفسك.</p>'
     '<div class="mut" id="cst">${CS||\'\'}</div><div class="rw"><button class="bt g" id="ce">احفظي نسخة</button><button class="bt g" id="cim">استوردي نسخة</button></div><div id="cokw" class="rw"></div>'
     '<div class="rw"><button class="bt g" id="rh">إرجاع بيانات الشييت (يستبدل كل شي)</button></div><div class="rw"><button class="bt d" id="rs">مسح كل البيانات والبدء من جديد</button></div>')
-rep("$('mo').onclick=()=>{D.mo=D.mo===0?1:0;save();render()};", "$('mo').onclick=()=>{D.mo=D.mo===0?1:0;save();render()};evWireSettings();smsWireSettings();")
+rep("$('mo').onclick=()=>{const was=D.mo!==0;D.mo=was?0:1;save();render();swPlay('mo',was)};", "$('mo').onclick=()=>{const was=D.mo!==0;D.mo=was?0:1;save();render();swPlay('mo',was)};evWireSettings();smsWireSettings();if(window.mkWireSettings)mkWireSettings();")
 rx(r"\n \$\('cp'\)\.onclick=.*?go\('m',M\)\}\}(?=\nfunction sheet\()",
    "\n $('ce').onclick=async()=>{$('cst').textContent=await exportData()};\n"
    " $('cim').onclick=evImportPick;\n"
@@ -97,17 +97,34 @@ rx(r"async function exportData\(\)\{.*?\}\n(?=const PRE=)",
 # ---- first-run guidance ----
 rep("h+=gl||'<div class=\"card mut\">لا توجد بنود، اضغطي + لإضافة أول بند.</div>';", "h+=gl||evEmptyHtml();")
 rep(" else if(b.id=='fab'){V=='o'?gsheet():V=='p'?psheet():sheet()}});",
-    " else if(b.dataset.go)go(b.dataset.go,M)\n else if(b.dataset.add)sheet()\n else if(b.id=='gear')go('g',M)\n else if(b.id=='fab'){V=='f'?fxItemSheet():V=='e'?evNewSheet():V=='o'?gsheet():V=='p'?psheet():sheet()}});")
+    " else if(b.dataset.go)go(b.dataset.go,M)\n else if(b.dataset.add)sheet()\n else if(b.id=='gear')go('g',M)\n else if(b.id=='mk')go('k',M)\n else if(b.id=='fab'){V=='f'?fxItemSheet():V=='e'?evNewSheet():V=='o'?gsheet():V=='p'?psheet():sheet()}});")
 
 # ---- Events tab wiring ----
 rep("const TT={s:'التحليل',p:'الأقساط والديون',o:'الأهداف',g:'الإعدادات'},SB={s:'ملخص سنتك وتطور السنوات',p:'أقساطك وديونك',o:'أشياء تبين تشترينها',g:'الإعدادات'};",
-    "const TT={s:'التحليل',p:'الأقساط والديون',o:'الأهداف',e:'المناسبات',f:'الثوابت',g:'الإعدادات'},SB={s:'ملخص سنتك وتطور السنوات',p:'أقساطك وديونك',o:'أشياء تبين تشترينها',e:'تنبيه قبل المناسبات المهمة',f:'الراتب والالتزامات اللي تتكرر كل شهر',g:'الإعدادات'};")
+    "const TT={s:'التحليل',p:'الأقساط والديون',o:'الأهداف',e:'المناسبات',f:'الثوابت',k:'الذهب والفضة',g:'الإعدادات'},SB={s:'ملخص سنتك وتطور السنوات',p:'أقساطك وديونك',o:'أشياء تبين تشترينها',e:'تنبيه قبل المناسبات المهمة',f:'الراتب والالتزامات اللي تتكرر كل شهر',k:'أسعار مباشرة بالريال والأخبار',g:'الإعدادات'};")
 rep("$('fab').style.display=V=='m'||V=='o'||V=='p'?'block':'none';",
     "$('fab').style.display=V=='m'||V=='o'||V=='p'||V=='e'||V=='f'?'block':'none';$('fab').setAttribute('aria-label',V=='f'?'إضافة ثابت':V=='e'?'إضافة مناسبة':V=='o'?'إضافة هدف':V=='p'?'إضافة قسط':'إضافة بند');")
-rep("({m:month,s:analysis,p:instPg,o:goalsPg,g:sets})[V]();", "$('app').classList.remove('noan');({m:month,s:analysis,p:instPg,o:goalsPg,e:evPage,f:fxPage,g:sets})[V]();")
-rep("const ORD={m:0,p:1,o:2,s:3,y:3,g:4};", "const ORD={m:0,f:1,p:2,o:3,e:4,s:5,y:5,g:6};")
-rep("else if(h&&'psgo'.includes(h))V=h;", "else if(h&&'psgoef'.includes(h))V=h;")
-rep("ph();initCloud();showLock();", "ph();initCloud();showLock();evInit();fxInit();smsInit();")
+rep("({m:month,s:analysis,p:instPg,o:goalsPg,g:sets})[V]();", "$('app').classList.remove('noan');({m:month,s:analysis,p:instPg,o:goalsPg,e:evPage,f:fxPage,k:window.mkPage||month,g:sets})[V]();")
+rep("const ORD={m:0,p:1,o:2,s:3,y:3,g:4};", "const ORD={m:0,f:1,p:2,o:3,e:4,s:5,y:5,g:6,k:7};")
+rep("else if(h&&'psgo'.includes(h))V=h;", "else if(h&&'psgoefk'.includes(h))V=h;")
+rep("{const gb=$('gear');if(gb)gb.innerHTML=ic('gear')}", "{const gb=$('gear');if(gb)gb.innerHTML=ic('gear')}if(window.mkHdr)mkHdr();")
+rep("ph();initCloud();showLock();", "if(window.IDN)IDN.apply();ph();initCloud();showLock();evInit();fxInit();smsInit();")
+rep("function render(){\n const nk=NK()", "function render(){\n if(window.IDN)IDN.apply();\n const nk=NK()")
+
+# ---- the camel (pet-art.js + pet-core.js + pet.js): a card on the Month page and a section in settings ----
+rep('<script src="markets.js"></script>\n<script src="motion.js"></script>', '<script src="markets.js"></script>\n<script src="identity.js"></script>\n<script src="pet-art.js"></script>\n<script src="pet-ch.js"></script>\n<script src="pet-px.js"></script>\n<script src="pet-core.js"></script>\n<script src="pet.js"></script>\n<script src="motion.js"></script>')
+rep("h+=tilesHtml(t)+sgHtml(t,rem)+liveCards(t,rem)+splitMini(t);", "h+=petCard(t,rem)+tilesHtml(t)+sgHtml(t,rem)+liveCards(t,rem)+splitMini(t);")
+rep("${evSettingsHtml()}${smsSettingsHtml()}", "${window.IDN?IDN.settingsHtml():''}${petSettingsHtml()}${evSettingsHtml()}${smsSettingsHtml()}")
+rep("evWireSettings();smsWireSettings();if(window.mkWireSettings)mkWireSettings();", "evWireSettings();smsWireSettings();if(window.IDN)IDN.wire();petWireSettings();if(window.mkWireSettings)mkWireSettings();")
+
+# ---- the assistant (ai-core.js + ai.js): a card on the Month page, a section in settings, the analysis button, a full-screen chat ----
+rep('<script src="pet.js"></script>\n<script src="motion.js"></script>', '<script src="pet.js"></script>\n<script src="ai-core.js"></script>\n<script src="ai.js"></script>\n<script src="motion.js"></script>')
+rep("+liveCards(t,rem)+splitMini(t);", "+liveCards(t,rem)+(window.AI?AI.card():'')+splitMini(t);")
+rep("${petSettingsHtml()}${evSettingsHtml()}", "${petSettingsHtml()}${window.AI?AI.settingsHtml():''}${evSettingsHtml()}")
+rep("if(SMP&&$('aib'))$('aib').hidden=false;else initAI()}", "if(window.AI)AI.rendered();else if(SMP&&$('aib'))$('aib').hidden=false;else initAI()}")
+rep("else if(b.dataset.ai)runAI()", "else if(b.dataset.ai){if(!(window.AI&&AI.analyze(b)))runAI()}")
+# dark theme: the delete buttons were white on light red (about 2.3:1); dark text on the same red reads at 8:1
+rep('.bt.d{background:var(--bad)}', '.bt.d{background:var(--bad)}:root[data-theme="dark"] .bt.d{color:#2A0F12}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bt.d{color:#2A0F12}}')
 
 # ---- years start by themselves; salary and item histories; Fixed page ----
 rx(r"^function newYear\(y\)\{.*$",
@@ -115,7 +132,7 @@ rx(r"^function newYear\(y\)\{.*$",
 rep("{const cb=curBlock();if(cb.y>=Math.min(...Object.keys(D.yrs).map(Number))){newYear(cb.y);D.cur=cb.y;S=D.yrs[cb.y]}}", "fxBoot();")
 rep("const cb=curBlock();if(cb.y>=Math.min(...Object.keys(D.yrs).map(Number))){newYear(cb.y);D.cur=cb.y;S=D.yrs[cb.y]}M=cb.m;", "const cb=fxBoot();M=cb.m;")
 rep("via:e[2]||0,a:e[0],p:e[1],x:0}", "via:e[2]||0,a:e[0],p:e[1],x:0,fx:it.fx?1:0}")
-rep("<b>${kid?'↳ ':''}${esc(o.n)}</b>", "<b>${kid?'↳ ':''}${o.fx?'📌 ':''}${esc(o.n)}</b>")
+rep("<b>${kid?'↳ ':''}${esc(o.n)}</b>", "<b>${kid?'↳ ':''}${o.fx?ic('pin','s')+' ':''}${esc(o.n)}</b>")
 rep("const msal=m=>(S.m[m].sal!=null?S.m[m].sal:S.s)+", "const msal=m=>(S.m[m].sal!=null?S.m[m].sal:salDef(m))+")
 rep("base=d.sal!=null?d.sal:S.s,ex=d.inc||[]", "base=d.sal!=null?d.sal:salDef(M),ex=d.inc||[]")
 rep("(الافتراضي ${fm(S.s)})", "(الافتراضي ${fm(salDef(M))})")
@@ -139,15 +156,15 @@ rep("const b=e.target.closest('button');if(!b)return;\n if(b.dataset.m)go('m',+b
     "const b=e.target.closest('button');if(!b)return;\n if(fxGuard(b))return;\n if(b.dataset.m)go('m',+b.dataset.m)")
 rep("function rows(m){const d=S.m[m];return[...S.items.map(it=>{",
     "function rows(m){const d=S.m[m];return[...S.items.filter(it=>it.rt==null||fxK(fxSY(),m)<it.rt).map(it=>{")
-rep("<small>راتب ${payName(b)}</small></button>", "<small>راتب ${payName(b)}${fxLocked(D.cur,b)?' 🔒':''}</small></button>")
+rep("<small>راتب ${payName(b)}</small></button>", "<small>راتب ${payName(b)}${fxLocked(D.cur,b)?' '+ic('lock','s'):''}</small></button>")
 rep(" h+=gl||evEmptyHtml();\n $('app').innerHTML=h}", " h+=gl||evEmptyHtml();\n h=fxLockWrap(h);$('app').innerHTML=h}")
 rep("$('app').classList.remove('noan');", "$('app').classList.remove('noan','lkm');")
 rep("h=fxLockWrap(h);$('app').innerHTML=h}", "h=smsBanner(fxLockWrap(h));$('app').innerHTML=h}")
 rep("S.items.filter(i=>i.id!=o.k&&!i.pa).map(", "S.items.filter(i=>i.id!=o.k&&!i.pa&&i.rt==null).map(")
 rep("S.m[M].note=$('s4').value;save();go('m',M)}", "if(!fxLocked(fxSY(),M))S.m[M].note=$('s4').value;save();go('m',M)}")
 rep("Array.from({length:12},(_,k)=>`<option value=\"${k+1}\" ${k+1==M?'selected':''}>${covName(k+1)}</option>`).join('')",
-    "(()=>{const cb=curBlock(),dm=fxLocked(D.cur,M)&&cb.y==D.cur?cb.m:M;return Array.from({length:12},(_,k)=>k+1).map(b=>`<option value=\"${b}\" ${b==dm?'selected':''}>${covName(b)}${fxLocked(D.cur,b)?' 🔒 (فات)':''}</option>`).join('')})()")
-rep("b.textContent=`الإجمالي ${fm(a*n)}", "b.textContent=(fxLocked(D.cur,m)?'🔒 تبدين من شهر فات: الأقساط اللي تقع في شهور فاتت تنضاف كمدفوعة وما تتعدل بعدين. ':'')+`الإجمالي ${fm(a*n)}")
+    "(()=>{const cb=curBlock(),dm=fxLocked(D.cur,M)&&cb.y==D.cur?cb.m:M;return Array.from({length:12},(_,k)=>k+1).map(b=>`<option value=\"${b}\" ${b==dm?'selected':''}>${covName(b)}${fxLocked(D.cur,b)?' (فات)':''}</option>`).join('')})()")
+rep("b.textContent=`الإجمالي ${fm(a*n)}", "b.textContent=(fxLocked(D.cur,m)?'تبدين من شهر فات: الأقساط اللي تقع في شهور فاتت تنضاف كمدفوعة وما تتعدل بعدين. ':'')+`الإجمالي ${fm(a*n)}")
 # an installment that falls in a closed month is saved as paid (a closed month can't be ticked afterwards)
 rep("[p.prov+': '+p.what,p.amt,0,0,p.note||'','',p.id,(i+1)+'/'+p.n,'inst',p.dd||0]", "[p.prov+': '+p.what,p.amt,fxLocked(y,m)?1:0,0,p.note||'','',p.id,(i+1)+'/'+p.n,'inst',p.dd||0]")
 rep("for(const y in D.yrs)for(let m=1;m<=12;m++)D.yrs[y].m[m].x.forEach(q=>{if(q[6]==p.id){q[0]=prov",
@@ -166,9 +183,14 @@ rep(":''}</div><b>${paid}/${p.n}</b></div><div class=\"bar\">", ":''}${smsPlanTa
 css = """
 .noan .card{animation:none;position:relative}
 .hd{overflow:clip}
-.fxt{position:fixed;inset-inline:16px;bottom:152px;z-index:90;pointer-events:none;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-size:14px;line-height:1.7;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.fxt{position:fixed;inset-inline:16px;bottom:152px;z-index:90;pointer-events:none;height:0}
+.fxm{position:absolute;inset-inline:0;bottom:0;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;font-size:14px;line-height:1.7;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.28);transform-origin:50% 100%;transform:translateY(calc(var(--n,0)*-11px)) scale(calc(1 - var(--n,0)*.05));transition:transform .38s cubic-bezier(.3,1.3,.5,1),opacity .25s,color .25s;animation:fxin .4s cubic-bezier(.3,1.3,.5,1)}
+.fxm::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--bg);opacity:calc(var(--n,0)*.22);pointer-events:none;transition:opacity .25s}.fxm:not(:last-child){color:transparent}
+.fxm.out{opacity:0!important;transform:translateY(10px) scale(.96)}
+.fxm.nd{animation:fxnd .35s cubic-bezier(.3,1.5,.5,1)}
+@keyframes fxin{from{opacity:0;transform:translateY(28px) scale(.94)}}@keyframes fxnd{40%{transform:scale(1.04)}}
 .lkm .nm{cursor:default}.lkm .ck{opacity:.6}
-.fxt.tp{bottom:auto;top:16px}
+.fxt.tp{bottom:auto;top:16px}.fxt.tp .fxm{bottom:auto;top:0;transform-origin:50% 0;transform:translateY(calc(var(--n,0)*11px)) scale(calc(1 - var(--n,0)*.05))}
 .hd h1{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;text-wrap:nowrap}
 @media (max-width:359px){.hd h1{font-size:16px}.hd{padding-inline:12px}.hd>div:first-child,.hd>div>div{gap:4px!important}#ys{padding:4px 6px}}
 .evh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
@@ -181,7 +203,7 @@ css = """
 .evd b{font-size:14px}.evd i{font-style:normal;font-size:10px;color:var(--mut)}
 .evd.ot{opacity:.38}
 .evd.td{border-color:var(--ac2);box-shadow:inset 0 0 0 1px var(--ac2)}
-.evd.sl{background:var(--ac)!important;color:#fff}.evd.sl i{color:#dbe6f7}
+.evd.sl{background:var(--ac)!important;color:#fff}.evd.sl i{color:#E6DDF6}
 .ds{display:flex;gap:3px;margin-top:4px;min-height:7px}
 .ds u,.lg{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c,var(--mut));text-decoration:none}
 .ds u.f,.lg.f{box-shadow:0 0 0 1.5px var(--card),0 0 0 3px var(--ac2)}
@@ -193,10 +215,58 @@ css = """
 .evk{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--ln);background:none;font-size:18px;color:var(--ink)}
 .evk.on{background:var(--okb);border-color:var(--ac2)}
 .evc{flex:none!important;padding:8px 14px!important;min-height:40px;border-radius:99px!important}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .evd.sl{color:#0B1F3A}:root:not([data-theme="light"]) .evd.sl i{color:#33445f}}
-:root[data-theme="dark"] .evd.sl{color:#0B1F3A}:root[data-theme="dark"] .evd.sl i{color:#33445f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .evd.sl{color:#1E1536}:root:not([data-theme="light"]) .evd.sl i{color:#4A3F6B}}
+:root[data-theme="dark"] .evd.sl{color:#1E1536}:root[data-theme="dark"] .evd.sl i{color:#4A3F6B}
 """
-rep("</style></head><body>", css + "</style></head><body>")
+# ---- Saudi identity: sprigs that sway, the band under the header, the lattice, the footer divider, the lock screen.
+# The art and the CSS for the three looks (Najdi / Jazani / mix, chosen by <html data-id>) live in identity_art.py.
+import runpy
+_ART = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'identity_art.py'))
+theme = _ART['THEME']
+KZS = '<div class="kzs" aria-hidden="true"><b class="lat"></b><b class="nj"></b><i class="kz" style="--x:5%;--h:38px;--o:0.5;--d:-1.0s;--t:6.8s"></i><i class="kz" style="--x:14%;--h:52px;--o:0.92;--d:-3.1s;--t:5.6s"></i><i class="kz" style="--x:24%;--h:42px;--o:0.55;--d:-0.4s;--t:7.2s"></i><i class="kz" style="--x:35%;--h:56px;--o:0.95;--d:-4.0s;--t:6.2s"></i><i class="kz" style="--x:47%;--h:40px;--o:0.5;--d:-2.2s;--t:7.6s"></i><i class="kz" style="--x:58%;--h:54px;--o:0.92;--d:-1.6s;--t:5.9s"></i><i class="kz" style="--x:69%;--h:44px;--o:0.55;--d:-3.6s;--t:6.9s"></i><i class="kz" style="--x:80%;--h:56px;--o:0.95;--d:-0.8s;--t:6.0s"></i><i class="kz" style="--x:90%;--h:46px;--o:0.6;--d:-2.7s;--t:7.1s"></i><i class="kz" style="--x:96%;--h:36px;--o:0.45;--d:-4.4s;--t:7.7s"></i></div>'
+rep('<div class="hd">', '<div class="hd">' + KZS)
+# ---- responsive layout: phones are the default; from 640px the page is one centred column; from 840px (and on a phone held sideways)
+# the bottom bar becomes a rail on the start side; in landscape the header shrinks so the list gets the room. All numbers live in :root.
+resp = """
+:root{--cw:680px;--rail:88px;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+nav{padding-left:calc(6px + env(safe-area-inset-left,0px));padding-right:calc(6px + env(safe-area-inset-right,0px))}
+html nav button{min-width:0}html nav button span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl b,.tl small{min-width:0;overflow-wrap:anywhere}
+@media (max-width:339px){html nav button{font-size:10px}.chip{padding:6px 11px}.tiles{gap:6px}.tl{padding:8px 6px}.card{padding:12px}}
+@media (min-width:640px){
+ .hd{padding-inline:max(16px,calc((100% - var(--cw)) / 2 + 4px))}
+ .wrap{width:min(var(--cw),calc(100% - 24px));margin-inline:auto}
+ nav{width:min(var(--cw),100%);margin-inline:auto;border-inline:1px solid var(--ln);border-radius:18px 18px 0 0}
+ .fab{inset-inline-start:max(16px,calc(50vw - var(--cw) / 2 + 8px))}
+ .fxt{inset-inline:max(16px,calc(50vw - var(--cw) / 2 + 8px))}
+ .sh{align-items:center;justify-content:center}
+ .sh>div{width:min(560px,94vw);border-radius:16px;max-height:88vh;padding-bottom:18px}
+}
+@media (min-width:840px),(orientation:landscape) and (max-height:520px) and (min-width:560px){
+ :root{--cw:720px}
+ body{padding-inline-start:calc(var(--rail) + env(safe-area-inset-left,0px));padding-bottom:96px}
+ html nav{top:0;bottom:0;inset-inline:auto;inset-inline-start:0;width:calc(var(--rail) + env(safe-area-inset-left,0px) + env(safe-area-inset-right,0px));margin:0;flex-direction:column;justify-content:center;gap:6px;border-radius:0;border-inline:0;border-inline-end:1px solid var(--ln);border-top:0;padding-top:max(10px,env(safe-area-inset-top,0px));padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
+ html nav .ind{display:none}
+ html nav button{flex:none;width:100%;min-height:58px}
+ html nav button.on{background:linear-gradient(135deg,#5B3CA3,#3A2370);color:#fff}
+ :root[data-theme="dark"] nav button.on{background:linear-gradient(135deg,#B9A2F0,#8D70D4);color:#1E1536}
+ @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) nav button.on{background:linear-gradient(135deg,#B9A2F0,#8D70D4);color:#1E1536}}
+ .hd{padding-inline:max(16px,calc((100% - var(--cw)) / 2 + 4px))}
+ .fab{bottom:calc(20px + env(safe-area-inset-bottom,0px));inset-inline-start:auto;inset-inline-end:max(16px,calc((100vw - var(--rail) - var(--cw)) / 2 + 8px))}
+ .fxt{bottom:84px;inset-inline-start:calc(var(--rail) + max(16px,(100vw - var(--rail) - var(--cw)) / 2 + 8px));inset-inline-end:max(16px,calc((100vw - var(--rail) - var(--cw)) / 2 + 8px))}
+}
+@media (orientation:landscape) and (max-height:520px){
+ html nav{gap:2px;padding-top:max(6px,env(safe-area-inset-top,0px));padding-bottom:max(6px,env(safe-area-inset-bottom,0px));overflow-y:auto}
+ html nav button{min-height:46px}html nav button .ic{width:20px;height:20px}
+ .hd{padding-top:8px;padding-bottom:64px}
+ .kz{display:none}.kzs .nj{bottom:44px}
+ .chips{padding-top:6px}.chip{min-height:40px;padding:4px 12px}.chip.on{transform:scale(1.06)}
+ .wrap{margin-top:-46px}
+ .fab{width:48px;height:48px;font-size:26px}
+ .big{font-size:30px}
+}
+"""
+rep("</style></head><body>", css + theme + resp + "</style></head><body>")
 
 open(OUT, 'w', encoding='utf-8').write(s)
 print('index.html written:', len(s), 'bytes')

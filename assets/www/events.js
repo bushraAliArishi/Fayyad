@@ -74,34 +74,35 @@ function evHRange(from, to) {
 var EVCAT = [['all', 'الكل'], ['isl', 'إسلامية'], ['mon', 'أشهر هجرية'], ['nat', 'وطنية'], ['shop', 'تسوق وعروض'], ['fair', 'معارض ومواسم'], ['me', 'مناسباتي']];
 var EVCOL = { isl: '#2F8F83', mon: '#7C8FD0', nat: '#6AA84F', shop: '#E08A2E', fair: '#9B6BC3', me: '#D8B66A' };
 var EVC = [
-  ['muharram', 'رأس السنة الهجرية', '🌙', 'isl', { t: 'h', m: 1, d: 1, fx: 'muharram' }, '١ محرم', 'muharram new year هجري'],
-  ['ashura', 'عاشوراء', '🤲', 'isl', { t: 'h', m: 1, d: 10, fx: 'ashura' }, '١٠ محرم', 'ashura'],
-  ['mawlid', 'المولد النبوي', '📖', 'isl', { t: 'h', m: 3, d: 12, fx: 'mawlid' }, '١٢ ربيع الأول', 'mawlid prophet birthday'],
-  ['isra', 'الإسراء والمعراج', '🕌', 'isl', { t: 'h', m: 7, d: 27, fx: 'isra' }, 'ليلة ٢٧ رجب', 'isra miraj mi\'raj'],
-  ['ramadan', 'بداية رمضان', '🌙', 'isl', { t: 'h', m: 9, d: 1, fx: 'ramadan' }, '١ رمضان، وتتأكد مع رؤية الهلال', 'ramadan'],
-  ['qadr', 'ليلة القدر', '✨', 'isl', { t: 'h', m: 9, d: 26, fx: 'qadr' }, 'تبدأ مغرب هذا اليوم (ليلة ٢٧ رمضان)', 'qadr laylat lailat'],
-  ['fitr', 'عيد الفطر', '🎉', 'isl', { t: 'h', m: 10, d: 1, fx: 'fitr' }, '١ شوال، ويتأكد مع رؤية الهلال', 'eid fitr'],
-  ['arafah', 'يوم عرفة', '⛰️', 'isl', { t: 'h', m: 12, d: 9, fx: 'arafah' }, '٩ ذو الحجة', 'arafat arafah'],
-  ['adha', 'عيد الأضحى', '🐑', 'isl', { t: 'h', m: 12, d: 10, fx: 'adha' }, '١٠ ذو الحجة، ويتأكد مع رؤية الهلال', 'eid adha'],
-  ['m_rajab', 'شهر رجب', '📅', 'mon', { t: 'h', m: 7, span: 'm' }, 'من ١ رجب إلى نهايته', 'rajab'],
-  ['m_shaban', 'شهر شعبان', '📅', 'mon', { t: 'h', m: 8, span: 'm' }, 'من ١ شعبان إلى نهايته، وبعده رمضان', 'shaban shaaban'],
-  ['m_ramadan', 'شهر رمضان', '🌙', 'mon', { t: 'h', m: 9, span: 'm', fx: 'ramadan' }, 'الشهر كامل، ويتأكد مع رؤية الهلال', 'ramadan month'],
-  ['m_hajj', 'العشر الأوائل من ذي الحجة', '🕋', 'mon', { t: 'h', m: 12, span: [1, 10] }, 'من ١ إلى ١٠ ذو الحجة', 'hajj dhul hijjah'],
-  ['m_muharram', 'شهر محرم', '📅', 'mon', { t: 'h', m: 1, span: 'm', fx: 'muharram' }, 'من ١ محرم إلى نهايته', 'muharram month'],
-  ['founding', 'يوم التأسيس', '🏰', 'nat', { t: 'g', m: 2, d: 22 }, '٢٢ فبراير', 'founding day'],
-  ['flag', 'يوم العلم', '🇸🇦', 'nat', { t: 'g', m: 3, d: 11 }, '١١ مارس', 'flag day'],
-  ['national', 'اليوم الوطني', '🇸🇦', 'nat', { t: 'g', m: 9, d: 23 }, '٢٣ سبتمبر', 'national day saudi'],
-  ['blackfriday', 'الجمعة البيضاء', '🛍️', 'shop', { t: 'r', r: 'bf' }, 'الجمعة بعد الخميس الرابع من نوفمبر', 'black friday white friday بلاك فرايداي'],
-  ['cyber', 'الاثنين السيبراني', '💻', 'shop', { t: 'r', r: 'cm' }, 'الاثنين اللي بعد الجمعة البيضاء', 'cyber monday'],
-  ['n1111', 'عروض ١١.١١', '🏷️', 'shop', { t: 'g', m: 11, d: 11 }, '١١ نوفمبر', 'singles day 11.11 11 11'],
-  ['bookfair', 'معرض الرياض الدولي للكتاب', '📚', 'fair', { t: 'l', list: [{ s: '2026-12-10', e: '2026-12-19' }], q: 'معرض الرياض الدولي للكتاب' }, 'المواعيد تنعلن قبل المعرض بفترة قصيرة', 'book fair riyadh international كتاب'],
-  ['riyadhseason', 'موسم الرياض', '🎡', 'fair', { t: 'l', list: [{ s: '2026-10-21' }], q: 'موسم الرياض' }, 'تاريخ البداية فقط، والنهاية تتغير كل سنة', 'riyadh season موسم']
+  ['muharram', 'رأس السنة الهجرية', 'crescent', 'isl', { t: 'h', m: 1, d: 1, fx: 'muharram' }, '1 محرم', 'muharram new year هجري'],
+  ['ashura', 'عاشوراء', 'dua', 'isl', { t: 'h', m: 1, d: 10, fx: 'ashura' }, '10 محرم', 'ashura'],
+  ['mawlid', 'المولد النبوي', 'book', 'isl', { t: 'h', m: 3, d: 12, fx: 'mawlid' }, '12 ربيع الأول', 'mawlid prophet birthday'],
+  ['isra', 'الإسراء والمعراج', 'mosque', 'isl', { t: 'h', m: 7, d: 27, fx: 'isra' }, 'ليلة 27 رجب', 'isra miraj mi\'raj'],
+  ['ramadan', 'بداية رمضان', 'crescent', 'isl', { t: 'h', m: 9, d: 1, fx: 'ramadan' }, '1 رمضان، وتتأكد مع رؤية الهلال', 'ramadan'],
+  ['qadr', 'ليلة القدر', 'sparkle', 'isl', { t: 'h', m: 9, d: 26, fx: 'qadr' }, 'تبدأ مغرب هذا اليوم (ليلة 27 رمضان)', 'qadr laylat lailat'],
+  ['fitr', 'عيد الفطر', 'party', 'isl', { t: 'h', m: 10, d: 1, fx: 'fitr' }, '1 شوال، ويتأكد مع رؤية الهلال', 'eid fitr'],
+  ['arafah', 'يوم عرفة', 'mountain', 'isl', { t: 'h', m: 12, d: 9, fx: 'arafah' }, '9 ذو الحجة', 'arafat arafah'],
+  ['adha', 'عيد الأضحى', 'sheep', 'isl', { t: 'h', m: 12, d: 10, fx: 'adha' }, '10 ذو الحجة، ويتأكد مع رؤية الهلال', 'eid adha'],
+  ['m_rajab', 'شهر رجب', 'calendar', 'mon', { t: 'h', m: 7, span: 'm' }, 'من 1 رجب إلى نهايته', 'rajab'],
+  ['m_shaban', 'شهر شعبان', 'calendar', 'mon', { t: 'h', m: 8, span: 'm' }, 'من 1 شعبان إلى نهايته، وبعده رمضان', 'shaban shaaban'],
+  ['m_ramadan', 'شهر رمضان', 'crescent', 'mon', { t: 'h', m: 9, span: 'm', fx: 'ramadan' }, 'الشهر كامل، ويتأكد مع رؤية الهلال', 'ramadan month'],
+  ['m_hajj', 'العشر الأوائل من ذي الحجة', 'kaaba', 'mon', { t: 'h', m: 12, span: [1, 10] }, 'من 1 إلى 10 ذو الحجة', 'hajj dhul hijjah'],
+  ['m_muharram', 'شهر محرم', 'calendar', 'mon', { t: 'h', m: 1, span: 'm', fx: 'muharram' }, 'من 1 محرم إلى نهايته', 'muharram month'],
+  ['founding', 'يوم التأسيس', 'fort', 'nat', { t: 'g', m: 2, d: 22 }, '22 فبراير', 'founding day'],
+  ['flag', 'يوم العلم', 'flag', 'nat', { t: 'g', m: 3, d: 11 }, '11 مارس', 'flag day'],
+  ['national', 'اليوم الوطني', 'flag', 'nat', { t: 'g', m: 9, d: 23 }, '23 سبتمبر', 'national day saudi'],
+  ['blackfriday', 'الجمعة البيضاء', 'shop', 'shop', { t: 'r', r: 'bf' }, 'الجمعة بعد الخميس الرابع من نوفمبر', 'black friday white friday بلاك فرايداي'],
+  ['cyber', 'الاثنين السيبراني', 'laptop', 'shop', { t: 'r', r: 'cm' }, 'الاثنين اللي بعد الجمعة البيضاء', 'cyber monday'],
+  ['n1111', 'عروض 11.11', 'tag', 'shop', { t: 'g', m: 11, d: 11 }, '11 نوفمبر', 'singles day 11.11 11 11'],
+  ['bookfair', 'معرض الرياض الدولي للكتاب', 'books', 'fair', { t: 'l', list: [{ s: '2026-12-10', e: '2026-12-19' }], q: 'معرض الرياض الدولي للكتاب' }, 'المواعيد تنعلن قبل المعرض بفترة قصيرة', 'book fair riyadh international كتاب'],
+  ['riyadhseason', 'موسم الرياض', 'ferris', 'fair', { t: 'l', list: [{ s: '2026-10-21' }], q: 'موسم الرياض' }, 'تاريخ البداية فقط، والنهاية تتغير كل سنة', 'riyadh season موسم']
 ];
 var EVCI = {};
 EVC.forEach(function (a) { EVCI[a[0]] = { key: a[0], id: a[0], n: a[1], ic: a[2], cat: a[3], sp: a[4], note: a[5] || '', al: a[6] || '' }; });
 var EVBASIC = ['ramadan', 'fitr', 'adha', 'founding', 'national', 'blackfriday', 'bookfair'];
-var EVICONS = ['🎂', '🎁', '💍', '🎓', '👶', '✈️', '🏠', '📅'];
-var EVLEADS = [[60, 'شهرين'], [30, 'شهر'], [14, 'أسبوعين'], [7, 'أسبوع'], [3, '٣ أيام'], [1, 'يوم'], [0, 'نفس اليوم']];
+var EVICONS = ['cake', 'gift', 'ring', 'grad', 'baby', 'plane', 'home', 'calendar'];
+var EVICN = { cake: 'ميلاد', gift: 'هدية', ring: 'زواج أو خطوبة', grad: 'تخرّج', baby: 'مولود', plane: 'سفر', home: 'بيت', calendar: 'عام' };
+var EVLEADS = [[60, 'شهرين'], [30, 'شهر'], [14, 'أسبوعين'], [7, 'أسبوع'], [3, '3 أيام'], [1, 'يوم'], [0, 'نفس اليوم']];
 
 /* snapshot of Google's public holiday calendars (taken 3 Dec 2026): [key, date, tentative] */
 var EVFX0 = /*FX0*/[['isra','2026-01-16',0],['ramadan','2026-02-18',0],['qadr','2026-03-15',0],['fitr','2026-03-20',0],['arafah','2026-05-26',0],['adha','2026-05-27',0],['muharram','2026-06-16',0],['ashura','2026-06-25',0],['mawlid','2026-08-25',0],['isra','2027-01-06',1],['ramadan','2027-02-08',1],['qadr','2027-03-05',0],['fitr','2027-03-10',1],['arafah','2027-05-15',1],['adha','2027-05-16',1],['adha','2027-05-17',1],['muharram','2027-06-06',1],['ashura','2027-06-15',1],['mawlid','2027-08-15',1],['isra','2027-12-26',1],['ramadan','2028-01-28',1],['qadr','2028-02-22',0],['fitr','2028-02-27',1],['arafah','2028-05-04',1],['adha','2028-05-05',1],['muharram','2028-05-25',1],['ashura','2028-06-03',1],['mawlid','2028-08-03',1],['isra','2028-12-14',1]];
@@ -220,7 +221,7 @@ function evOccCus(c, from, to) {
 function evMeta(key) {
   if (key.slice(0, 2) === 'c:') {
     var c = EV().c.filter(function (x) { return 'c:' + x.id === key; })[0];
-    return c ? { key: key, id: c.id, n: c.n, ic: c.ic || '📅', cat: 'me', custom: 1, c: c } : null;
+    return c ? { key: key, id: c.id, n: c.n, ic: icFrom(c.ic), cat: 'me', custom: 1, c: c } : null;
   }
   return EVCI[key] || null;
 }
@@ -249,7 +250,7 @@ function evFol(key) {
   var f = EV().f[key];
   return f && f.on ? { on: 1, lead: f.lead || [], t: f.t || 0 } : { on: 0, lead: (f && f.lead && f.lead.length) ? f.lead : [30], t: (f && f.t) || 0 };
 }
-function evLeadAt(n) { return n === 0 ? 'اليوم' : n === 1 ? 'بكرة' : n === 7 ? 'بعد أسبوع' : n === 14 ? 'بعد أسبوعين' : n === 30 ? 'بعد شهر' : n === 60 ? 'بعد شهرين' : n === 3 ? 'بعد ٣ أيام' : 'بعد ' + n + ' يوم'; }
+function evLeadAt(n) { return n === 0 ? 'اليوم' : n === 1 ? 'بكرة' : n === 7 ? 'بعد أسبوع' : n === 14 ? 'بعد أسبوعين' : n === 30 ? 'بعد شهر' : n === 60 ? 'بعد شهرين' : n === 3 ? 'بعد 3 أيام' : 'بعد ' + n + ' يوم'; }
 function evLeadName(n) { var r = EVLEADS.filter(function (x) { return x[0] === n; })[0]; return r ? r[1] : n + ' يوم'; }
 function evLeadSum(l) { if (!l.length) return 'بدون تنبيه'; return 'ينبّه ' + l.slice().sort(function (a, b) { return b - a; }).map(function (n) { return n === 0 ? 'نفس اليوم' : 'قبلها بـ' + evLeadName(n); }).join('، '); }
 function evDT(s, yr) { var d = new Date(evUTC(s)); return EVWD[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + AM[d.getUTCMonth()] + (yr ? ' ' + d.getUTCFullYear() : ''); }
@@ -279,7 +280,7 @@ function evTag(o) {
 }
 function evNum(n) { return (Math.round(n * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
 function evReminderText(o, lead) {
-  var m = evMeta(o.key), f = evFol(o.key), title = m.ic + ' ' + m.n + ' ' + evLeadAt(lead);
+  var m = evMeta(o.key), f = evFol(o.key), title = m.n + ' ' + evLeadAt(lead);
   var body = evDatesTxt(o), h = evHo(o);
   if (h) body += ' • ' + h;
   if (o.tent) body += ' (الموعد متوقع ويتأكد قريباً)';
@@ -427,7 +428,7 @@ function evNotifCard() {
   EVN = NAT.notif();
   if (!NAT.ok) return '<div class="card"><b>التنبيهات تشتغل داخل تطبيق الأندرويد</b><p class="mut">هنا تقدرين تجهزين المناسبات وتشوفينها.</p></div>';
   if (EVN === 'granted') return '';
-  return '<div class="card" style="border-inline-start:4px solid #f5a623"><b><i class="ico">🔔</i>فعّلي الإشعارات</b><p class="mut">بدونها ما يوصلك أي تنبيه قبل المناسبات.</p><div class="rw"><button class="bt" data-ev-perm="1">فعّلي الإشعارات</button></div></div>';
+  return '<div class="card" style="border-inline-start:4px solid #f5a623"><b><i class="ico">' + ic('bell') + '</i>فعّلي الإشعارات</b><p class="mut">بدونها ما يوصلك أي تنبيه قبل المناسبات.</p><div class="rw"><button class="bt" data-ev-perm="1">فعّلي الإشعارات</button></div></div>';
 }
 
 function evNextCard() {
@@ -437,11 +438,11 @@ function evNextCard() {
   list = list.slice(0, 4);
   var h = '<div class="card"><h3>القادم عليك</h3>';
   if (!list.length) {
-    h += '<p class="mut">ما تابعتي أي مناسبة بعد. اضغطي 🔔 جنب أي مناسبة تحت وراح ينبهك قبلها بشهر، وتقدرين تغيّرين المدة من داخلها.</p><div class="rw"><button class="bt" data-ev-basic="1">تابعي المناسبات الأساسية</button></div><p class="mut" style="margin-top:8px">الأساسية: رمضان، العيدين، يوم التأسيس، اليوم الوطني، الجمعة البيضاء، معرض الكتاب.</p>';
+    h += '<p class="mut">ما تابعتي أي مناسبة بعد. اضغطي ' + ic('bell', 's') + ' جنب أي مناسبة تحت وراح ينبهك قبلها بشهر، وتقدرين تغيّرين المدة من داخلها.</p><div class="rw"><button class="bt" data-ev-basic="1">تابعي المناسبات الأساسية</button></div><p class="mut" style="margin-top:8px">الأساسية: رمضان، العيدين، يوم التأسيس، اليوم الوطني، الجمعة البيضاء، معرض الكتاب.</p>';
   } else {
     h += list.map(function (o) {
       var m = evMeta(o.key), na = evNextAlert(o);
-      return '<button class="gb" data-ev-open="' + esc(o.key + '|' + o.cid) + '" style="text-align:start;display:block;padding:8px 0;border-bottom:1px solid var(--ln)"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>' + m.ic + ' ' + esc(m.n) + '</b><b>' + evWhen(o) + '</b></div><div class="mut">' + evDT(o.date, false) + (evHo(o) ? ' • ' + evHo(o) : '') + ' ' + evTag(o) + '</div><div class="mut">' + (na ? 'أقرب تنبيه: ' + evDT(na.day, false) + ' (' + (na.L === 0 ? 'نفس اليوم' : 'قبلها بـ' + evLeadName(na.L)) + ')' : 'ما بقي تنبيه قبل هذا الموعد') + '</div></button>';
+      return '<button class="gb" data-ev-open="' + esc(o.key + '|' + o.cid) + '" style="text-align:start;display:block;padding:8px 0;border-bottom:1px solid var(--ln)"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>' + icx(m.ic, 's') + ' ' + esc(m.n) + '</b><b>' + evWhen(o) + '</b></div><div class="mut">' + evDT(o.date, false) + (evHo(o) ? ' • ' + evHo(o) : '') + ' ' + evTag(o) + '</div><div class="mut">' + (na ? 'أقرب تنبيه: ' + evDT(na.day, false) + ' (' + (na.L === 0 ? 'نفس اليوم' : 'قبلها بـ' + evLeadName(na.L)) + ')' : 'ما بقي تنبيه قبل هذا الموعد') + '</div></button>';
     }).join('');
   }
   return h + '</div>';
@@ -472,9 +473,9 @@ function evRow(o) {
   var m = evMeta(o.key), f = evFol(o.key), hj = evHo(o);
   var sub = evDT(o.date, false) + (o.end > o.date ? ' ← ' + evDT(o.end, false) : '') + (hj ? ' • ' + hj : '') + ' • ' + evWhen(o);
   var act = m.custom
-    ? '<span class="evk" aria-hidden="true" style="display:grid;place-items:center;border-color:transparent">' + ((m.c.rep && m.c.rep !== '0') ? '🔁' : '') + '</span>'
-    : '<button class="evk' + (f.on ? ' on' : '') + '" data-ev-bell="' + esc(o.key) + '" aria-pressed="' + (f.on ? 'true' : 'false') + '" aria-label="' + (f.on ? 'إلغاء متابعة ' : 'متابعة ') + esc(m.n) + '">' + (f.on ? '🔔' : '🔕') + '</button>';
-  return '<div class="evr"><button class="evb" data-ev-open="' + esc(o.key + '|' + o.cid) + '"><i class="evi" style="--c:' + EVCOL[m.cat] + '">' + m.ic + '</i><span style="min-width:0"><b>' + esc(m.n) + '</b><span class="mut" style="display:block">' + sub + ' ' + evTag(o) + '</span>' + (f.on ? '<span class="mut" style="display:block;color:var(--ac)">' + evLeadSum(f.lead) + '</span>' : '') + '</span></button>' + act + '</div>';
+    ? '<span class="evk" aria-hidden="true" style="display:grid;place-items:center;border-color:transparent">' + ((m.c.rep && m.c.rep !== '0') ? ic('repeat', 's') : '') + '</span>'
+    : '<button class="evk' + (f.on ? ' on' : '') + '" data-ev-bell="' + esc(o.key) + '" aria-pressed="' + (f.on ? 'true' : 'false') + '" aria-label="' + (f.on ? 'إلغاء متابعة ' : 'متابعة ') + esc(m.n) + '">' + ic(f.on ? 'bell' : 'bell-off') + '</button>';
+  return '<div class="evr"><button class="evb" data-ev-open="' + esc(o.key + '|' + o.cid) + '"><i class="evi" style="--c:' + EVCOL[m.cat] + '">' + icx(m.ic) + '</i><span style="min-width:0"><b>' + esc(m.n) + '</b><span class="mut" style="display:block">' + sub + ' ' + evTag(o) + '</span>' + (f.on ? '<span class="mut" style="display:block;color:var(--ac)">' + evLeadSum(f.lead) + '</span>' : '') + '</span></button>' + act + '</div>';
 }
 
 function evListCard() {
@@ -504,9 +505,9 @@ function evCatList() {
     var o = evNext(m.key), f = evFol(m.key);
     var sub = o ? evDT(o.date, true) + (o.end > o.date ? ' ← ' + evDT(o.end, false) : '') + ' • ' + evWhen(o) + ' ' + evTag(o) : 'الموعد القادم غير معلن بعد';
     var act = m.custom
-      ? '<span class="evk" aria-hidden="true" style="display:grid;place-items:center;border-color:transparent">' + ((m.c.rep && m.c.rep !== '0') ? '🔁' : '') + '</span>'
-      : '<button class="evk' + (f.on ? ' on' : '') + '" data-ev-bell="' + esc(m.key) + '" aria-pressed="' + (f.on ? 'true' : 'false') + '" aria-label="' + (f.on ? 'إلغاء متابعة ' : 'متابعة ') + esc(m.n) + '">' + (f.on ? '🔔' : '🔕') + '</button>';
-    return '<div class="evr"><button class="evb" data-ev-open="' + esc(m.key + '|' + (o ? o.cid : '')) + '"><i class="evi" style="--c:' + EVCOL[m.cat] + '">' + m.ic + '</i><span style="min-width:0"><b>' + esc(m.n) + '</b><span class="mut" style="display:block">' + sub + '</span>' + (f.on ? '<span class="mut" style="display:block;color:var(--ac)">' + evLeadSum(f.lead) + '</span>' : '') + '</span></button>' + act + '</div>';
+      ? '<span class="evk" aria-hidden="true" style="display:grid;place-items:center;border-color:transparent">' + ((m.c.rep && m.c.rep !== '0') ? ic('repeat', 's') : '') + '</span>'
+      : '<button class="evk' + (f.on ? ' on' : '') + '" data-ev-bell="' + esc(m.key) + '" aria-pressed="' + (f.on ? 'true' : 'false') + '" aria-label="' + (f.on ? 'إلغاء متابعة ' : 'متابعة ') + esc(m.n) + '">' + ic(f.on ? 'bell' : 'bell-off') + '</button>';
+    return '<div class="evr"><button class="evb" data-ev-open="' + esc(m.key + '|' + (o ? o.cid : '')) + '"><i class="evi" style="--c:' + EVCOL[m.cat] + '">' + icx(m.ic) + '</i><span style="min-width:0"><b>' + esc(m.n) + '</b><span class="mut" style="display:block">' + sub + '</span>' + (f.on ? '<span class="mut" style="display:block;color:var(--ac)">' + evLeadSum(f.lead) + '</span>' : '') + '</span></button>' + act + '</div>';
   }).join('');
   if (!items.length) {
     h += '<div class="mut" style="margin-bottom:8px">' + (q ? 'ما لقيت «' + esc(EVS.q.trim()) + '» في القائمة.' : 'ما فيه مناسبات في هذا القسم بعد.') + '</div><div class="rw">' + (q ? '<button class="bt g" data-ev-web="' + esc(EVS.q.trim()) + '">ابحثي عنها في الإنترنت</button><button class="bt" data-ev-new="" data-ev-name="' + esc(EVS.q.trim()) + '">أضيفيها بنفسك</button>' : '<button class="bt" data-ev-new="">+ أضيفي مناسبة</button>') + '</div>';
@@ -519,8 +520,8 @@ function evCatalogCard() {
 }
 
 function evUpdateCard() {
-  var e = EV(), last = e.fxts ? new Date(e.fxts).toLocaleDateString('ar', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  return '<div class="card"><h3>تحديث المواعيد 🔄</h3><p class="mut">رمضان والأعياد وعرفة والإسراء والمعراج تتحدث من تقويم قوقل للمناسبات الإسلامية والسعودية، نفس اللي تشوفينه في تقويمك. تظهر «متوقع» لين يتأكد الموعد بعد رؤية الهلال.</p>' +
+  var e = EV(), last = e.fxts ? new Date(e.fxts).toLocaleDateString('ar-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  return '<div class="card"><h3>' + ic('refresh') + ' تحديث المواعيد</h3><p class="mut">رمضان والأعياد وعرفة والإسراء والمعراج تتحدث من تقويم قوقل للمناسبات الإسلامية والسعودية، نفس اللي تشوفينه في تقويمك. تظهر «متوقع» لين يتأكد الموعد بعد رؤية الهلال.</p>' +
     '<div class="ln"><span>آخر تحديث</span><b>' + (last || 'ما تم بعد') + '</b></div>' +
     (EVU.msg ? '<div class="pv">' + esc(EVU.msg) + '</div>' : '') +
     '<div class="rw"><button class="bt" data-ev-upd="1"' + (EVU.busy ? ' disabled style="opacity:.55"' : '') + '>' + (EVU.busy ? 'جاري التحديث…' : 'حدّثي المواعيد الحين') + '</button></div>' +
@@ -590,8 +591,8 @@ function evSheet(key, cid) {
   var dateInput = isList
     ? '<label>حطي موعد جديد (من)</label><input id="evd1" type="date" value="' + esc((f0.add && f0.add[0] && f0.add[0].s) || '') + '"><label>إلى (اختياري)</label><input id="evd2" type="date" value="' + esc((f0.add && f0.add[0] && f0.add[0].e) || '') + '">'
     : (o ? '<label>تغيير الموعد (لو يختلف عن اللي تعرفينه)</label><input id="evd1" type="date" value="' + o.date + '">' + (o.over ? '<div class="rw" style="margin-top:6px"><button class="bt g" id="evrs">رجّعي الموعد التلقائي</button></div>' : '') : '');
-  $('shb').innerHTML = '<h3>' + m.ic + ' ' + esc(m.n) + '</h3><div class="mut">' + cat + '</div>' + dateBlock +
-    '<div class="rw"><button class="bt ' + (st.on ? '' : 'g') + '" id="evf" aria-pressed="' + st.on + '">' + (st.on ? '🔔 أتابعها' : '🔕 ما أتابعها') + '</button></div>' +
+  $('shb').innerHTML = '<h3>' + icx(m.ic) + ' ' + esc(m.n) + '</h3><div class="mut">' + cat + '</div>' + dateBlock +
+    '<div class="rw"><button class="bt ' + (st.on ? '' : 'g') + '" id="evf" aria-pressed="' + st.on + '">' + (st.on ? ic('bell') + ' أتابعها' : ic('bell-off') + ' ما أتابعها') + '</button></div>' +
     '<label>ذكّريني</label>' + evChips(st.lead) + '<div class="mut" id="evlw" style="margin-top:6px"></div>' + dateInput +
     '<label>أبي أدخر لها (ريال، اختياري)</label><input id="evt" type="number" inputmode="decimal" min="0" value="' + (st.t || '') + '"><div class="pv" id="evpv" style="display:none"></div><div class="rw" id="evsvw" style="display:none"><button class="bt g" id="evsv">ضيفيه كبند ادخار في الميزانية</button></div>' +
     (isList || m.cat === 'fair' ? '<div class="rw"><button class="bt g" id="evsr">ابحثي عن الموعد في الإنترنت</button></div>' : '') +
@@ -613,7 +614,7 @@ function evSheet(key, cid) {
     st.on = !st.on;
     this.classList.toggle('g', !st.on);
     this.setAttribute('aria-pressed', st.on);
-    this.textContent = st.on ? '🔔 أتابعها' : '🔕 ما أتابعها';
+    this.innerHTML = st.on ? ic('bell') + ' أتابعها' : ic('bell-off') + ' ما أتابعها';
     if (st.on && !st.lead.length) { st.lead.push(30); evBindChips(st.lead); $('evlc').querySelector('[data-ev-lead="30"]').classList.remove('g'); }
   };
   function commit() {
@@ -643,7 +644,7 @@ function evSheet(key, cid) {
 function evCustomSheet(id, pre) {
   var e = EV(), c = id ? e.c.filter(function (x) { return x.id === id; })[0] : null, add = !c;
   pre = pre || {};
-  var st = c ? { lead: (c.lead || []).slice() } : { lead: [7, 0] }, ic = c ? (c.ic || '📅') : '🎂';
+  var st = c ? { lead: (c.lead || []).slice() } : { lead: [7, 0] }, icn = c ? icFrom(c.ic) : 'cake';
   var d0 = c ? c.d : (pre.date || evToday()), rep = c ? (c.rep || '0') : 'y';
   var nx = c ? evNext('c:' + c.id) : null;
   $('shb').innerHTML = '<h3>' + (add ? 'مناسبة جديدة' : 'تعديل المناسبة') + '</h3>' +
@@ -652,7 +653,7 @@ function evCustomSheet(id, pre) {
     '<label>تتكرر؟</label><select id="evrp"><option value="0"' + (rep === '0' ? ' selected' : '') + '>لا، مرة وحدة</option><option value="w"' + (rep === 'w' ? ' selected' : '') + '>كل أسبوع</option><option value="m"' + (rep === 'm' ? ' selected' : '') + '>كل شهر</option><option value="y"' + (rep === 'y' ? ' selected' : '') + '>كل سنة</option></select>' +
     '<div class="mut" id="evrn" style="margin-top:4px"></div>' +
     '<label>ذكّريني</label>' + evChips(st.lead) + '<div class="mut" id="evlw" style="margin-top:6px"></div>' +
-    '<label>الرمز</label><div style="display:flex;flex-wrap:wrap;gap:6px" id="evic">' + EVICONS.map(function (x) { return '<button class="bt evc ' + (x === ic ? '' : 'g') + '" data-ev-ic="' + x + '" aria-pressed="' + (x === ic) + '" style="font-size:18px">' + x + '</button>'; }).join('') + '</div>' +
+    '<label>الرمز</label><div style="display:flex;flex-wrap:wrap;gap:6px" id="evic">' + EVICONS.map(function (x) { return '<button class="bt evc ' + (x === icn ? '' : 'g') + '" data-ev-ic="' + x + '" aria-pressed="' + (x === icn) + '" aria-label="' + EVICN[x] + '" style="font-size:18px">' + ic(x) + '</button>'; }).join('') + '</div>' +
     '<label>مبلغ الهدية أو المصروف (ريال، اختياري)</label><input id="evt" type="number" inputmode="decimal" min="0" value="' + ((c && c.t) || '') + '">' +
     '<div class="pv" id="evpv" style="display:none"></div><div class="rw" id="evsvw" style="display:none"><button class="bt g" id="evsv">ضيفيه كبند ادخار في الميزانية</button></div>' +
     '<label>ملاحظة (اختياري)</label><input id="evnt" value="' + esc((c && c.note) || '') + '">' +
@@ -661,7 +662,7 @@ function evCustomSheet(id, pre) {
   evBindChips(st.lead);
   $('evic').querySelectorAll('[data-ev-ic]').forEach(function (b) {
     b.onclick = function (ev) {
-      ev.stopPropagation(); ic = b.dataset.evIc;
+      ev.stopPropagation(); icn = b.dataset.evIc;
       $('evic').querySelectorAll('[data-ev-ic]').forEach(function (x) { x.classList.toggle('g', x !== b); x.setAttribute('aria-pressed', x === b); });
     };
   });
@@ -689,7 +690,7 @@ function evCustomSheet(id, pre) {
   function read() {
     var d = $('evdt').value;
     if (!d) { $('evrn').textContent = 'اختاري التاريخ أول.'; $('evdt').focus(); return null; }
-    return { id: c ? c.id : 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: $('evn').value.trim() || 'مناسبة', d: d, rep: $('evrp').value, lead: st.lead.slice().sort(function (a, b) { return b - a; }), ic: ic, t: +$('evt').value || 0, note: $('evnt').value.trim(), sv: c ? c.sv : undefined };
+    return { id: c ? c.id : 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: $('evn').value.trim() || 'مناسبة', d: d, rep: $('evrp').value, lead: st.lead.slice().sort(function (a, b) { return b - a; }), ic: icn, t: +$('evt').value || 0, note: $('evnt').value.trim(), sv: c ? c.sv : undefined };
   }
   $('evok').onclick = function () {
     var o = read(); if (!o) return;
@@ -716,8 +717,8 @@ function evNewSheet(date, name) { evCustomSheet(null, { date: date || EVS.sel ||
 function evSettingsHtml() {
   var e = EV(), st = NAT.notif(), hrs = '';
   for (var h = 6; h <= 22; h++) hrs += '<option value="' + h + '"' + (h === e.hr ? ' selected' : '') + '>' + evHourTxt(h) + '</option>';
-  var stTxt = !NAT.ok ? 'التنبيهات تشتغل داخل تطبيق الأندرويد.' : st === 'granted' ? 'الإشعارات شغّالة ✓' : 'الإشعارات مقفلة، فعّليها عشان توصلك التنبيهات.';
-  return '<h3 style="margin-top:14px">تنبيهات المناسبات 🔔</h3><label>وقت وصول التنبيه</label><select id="evhr">' + hrs + '</select><div class="mut" id="evns" style="margin-top:6px">' + stTxt + '</div><div class="rw"><button class="bt g" id="evtst">اختبري التنبيه الحين</button>' + (NAT.ok && st !== 'granted' ? '<button class="bt g" id="evperm">فعّلي الإشعارات</button>' : '') + '</div><p class="mut">لو ما وصلك التنبيه: افتحي إعدادات الجوال وخلي «خطة الصرف» بدون قيود على البطارية، لأن بعض الجوالات توقف التنبيهات عن التطبيقات المقفلة.</p>';
+  var stTxt = !NAT.ok ? 'التنبيهات تشتغل داخل تطبيق الأندرويد.' : st === 'granted' ? 'الإشعارات شغّالة ' + ic('check', 's') : 'الإشعارات مقفلة، فعّليها عشان توصلك التنبيهات.';
+  return '<h3 style="margin-top:14px">' + ic('bell') + ' تنبيهات المناسبات</h3><label>وقت وصول التنبيه</label><select id="evhr">' + hrs + '</select><div class="mut" id="evns" style="margin-top:6px">' + stTxt + '</div><div class="rw"><button class="bt g" id="evtst">اختبري التنبيه الحين</button>' + (NAT.ok && st !== 'granted' ? '<button class="bt g" id="evperm">فعّلي الإشعارات</button>' : '') + '</div><p class="mut">لو ما وصلك التنبيه: افتحي إعدادات الجوال وخلي «وفرة» بدون قيود على البطارية، لأن بعض الجوالات توقف التنبيهات عن التطبيقات المقفلة.</p>';
 }
 function evWireSettings() {
   var hr = $('evhr');
@@ -797,5 +798,5 @@ function evInit() { EV(); evInitView(); evSync(); evAutoUpdate(); }
 
 /* first-run guidance shown on the month page while the database is still empty */
 function evEmptyHtml() {
-  return '<div class="card"><h3>ابدئي من الصفر ✨</h3><p class="mut">كل شي فاضي ومحفوظ على جوالك بس. السنة تبدأ لحالها، وراتبك وثوابتك ينضافون لكل شهر تلقائياً.</p><div class="rw"><button class="bt" data-go="f">١. حطي راتبك وثوابتك</button></div><div class="rw"><button class="bt g" data-add="1">٢. أضيفي بند لهذا الشهر</button></div></div>';
+  return '<div class="card"><h3>' + ic('sparkle') + ' ابدئي من الصفر</h3><p class="mut">كل شي فاضي ومحفوظ على جوالك بس. السنة تبدأ لحالها، وراتبك وثوابتك ينضافون لكل شهر تلقائياً.</p><div class="rw"><button class="bt" data-go="f">1. حطي راتبك وثوابتك</button></div><div class="rw"><button class="bt g" data-add="1">2. أضيفي بند لهذا الشهر</button></div></div>';
 }

@@ -21,32 +21,59 @@ function fxSY() { return (typeof S !== 'undefined' && S && S.y) || D.cur; }
    A new entry can still be added to it (it is saved as paid, and is closed from then on). */
 function fxLocked(y, b) { return fxK(y, b) < fxNow(); }
 function fxLockedM() { return typeof V !== 'undefined' && V === 'm' && fxLocked(fxSY(), M); }
-var FXMSG = '🔒 هذا الشهر مقفل: ما يتعدل ولا ينحذف منه شي. تقدرين تضيفين بند جديد بزر +';
-function fxToast(t) {
-  var o = document.getElementById('fxt');
-  if (o) o.remove();
+var FXMSG = 'هذا الشهر مقفل: ما يتعدل ولا ينحذف منه شي. تقدرين تضيفين بند جديد بزر +';
+/* toasts stack: the newest sits in front, the ones before it peek out behind (at most three). #fxt is the stack, .fxm a message. */
+function fxToast(t, icon) {
+  var host = document.getElementById('fxt'), tp = document.getElementById('sh') && document.getElementById('sh').classList.contains('on');
+  if (!host) { host = document.createElement('div'); host.id = 'fxt'; host.setAttribute('role', 'status'); document.body.appendChild(host); }
+  host.className = 'fxt' + (tp ? ' tp' : '');
+  var last = host.lastChild;
+  if (last && last.textContent === t && !last.classList.contains('out')) {
+    /* the same message again (a repeated tap): keep one and nudge it */
+    clearTimeout(last._t); last.classList.remove('nd'); void last.offsetWidth; last.classList.add('nd');
+    last._t = setTimeout(function () { fxGone(last); }, 3800);
+    return;
+  }
   var e = document.createElement('div');
-  e.id = 'fxt'; e.className = 'fxt' + (document.getElementById('sh') && document.getElementById('sh').classList.contains('on') ? ' tp' : ''); e.setAttribute('role', 'status'); e.textContent = t;
-  document.body.appendChild(e);
-  setTimeout(function () { if (e.parentNode) e.remove(); }, 3800);
+  e.className = 'fxm';
+  if (icon && typeof ic === 'function') e.innerHTML = ic(icon);
+  var tx = document.createElement('span'); tx.textContent = t; e.appendChild(tx);
+  host.appendChild(e);
+  while (host.children.length > 3) host.removeChild(host.firstChild);
+  fxStack(host);
+  e._t = setTimeout(function () { fxGone(e); }, 3800);
+}
+function fxStack(host) {
+  var n = host.children.length;
+  Array.prototype.forEach.call(host.children, function (m, i) { m.style.setProperty('--n', n - 1 - i); });
+}
+function fxGone(e) {
+  if (!e.parentNode) return;
+  e.classList.add('out');
+  setTimeout(function () {
+    var h = e.parentNode;
+    if (!h) return;
+    h.removeChild(e);
+    if (!h.children.length) h.remove(); else fxStack(h);
+  }, 240);
 }
 /* returns true when the tap was on an edit control of a closed month (the tap is then swallowed) */
 function fxGuard(b) {
   var d = b.dataset;
   if (!(d.t || d.e || d['in'] || d.cr || d.uc)) return false;
   if (!fxLockedM()) return false;
-  fxToast(FXMSG);
+  fxToast(FXMSG, 'lock');
   return true;
 }
 function fxLockWrap(h) {
   var lk = fxLockedM();
   $('app').classList.toggle('lkm', lk);
   if (!lk) return h + (typeof clCardHtml === 'function' ? clCardHtml() : '');
-  return '<div class="card" style="border-inline-start:4px solid var(--ac2)"><b>🔒 ' + covName(M) + ' مقفل</b><div class="mut" style="margin-top:4px">ما تقدرين تعدلين أو تحذفين شي فيه. تقدرين تضيفين بند جديد بزر +، ويتسجّل كمدفوع.</div></div>' + h;
+  return '<div class="card" style="border-inline-start:4px solid var(--ac2)"><b>' + ic('lock') + ' ' + covName(M) + ' مقفل</b><div class="mut" style="margin-top:4px">ما تقدرين تعدلين أو تحذفين شي فيه. تقدرين تضيفين بند جديد بزر +، ويتسجّل كمدفوع.</div></div>' + h;
 }
 function fxModeHtml() {
-  if (fxLockedM()) return '<label>يظهر في</label><select id="f4"><option value="0">هذا الشهر فقط</option></select><div class="mut" style="margin-top:4px">🔒 الشهر مقفل: يتسجّل البند فيه كمدفوع، وبعدها ما يتعدل ولا ينحذف.</div>';
-  return '<label>يظهر في</label><select id="f4"><option value="1">كل شهر من هذا الشهر (ينضاف لحاله)</option><option value="2">ثابت شهري 📌 (يظهر في صفحة الثوابت)</option><option value="0">هذا الشهر فقط</option></select>';
+  if (fxLockedM()) return '<label>يظهر في</label><select id="f4"><option value="0">هذا الشهر فقط</option></select><div class="mut" style="margin-top:4px">' + ic('lock', 's') + ' الشهر مقفل: يتسجّل البند فيه كمدفوع، وبعدها ما يتعدل ولا ينحذف.</div>';
+  return '<label>يظهر في</label><select id="f4"><option value="1">كل شهر من هذا الشهر (ينضاف لحاله)</option><option value="2">ثابت شهري (يظهر في صفحة الثوابت)</option><option value="0">هذا الشهر فقط</option></select>';
 }
 function fxTl() { return D.fxt || (D.fxt = {}); }
 function fxSl() { return D.fxs || (D.fxs = []); }
@@ -205,7 +232,7 @@ function fxPromote(k, a) {
 }
 function fxScopeHtml(x, k) {
   if (x) return '';
-  if (!D.fxt || !D.fxt[k]) return '<div class="rw"><button class="bt g" id="f11">حوّليه لثابت شهري 📌</button></div><div class="mut" id="f11n">يضاف لكل شهر بعد هذا الشهر بنفس المبلغ، ويظهر في صفحة الثوابت. الأشهر اللي علّمتيها مدفوعة تبقى كما هي.</div>';
+  if (!D.fxt || !D.fxt[k]) return '<div class="rw"><button class="bt g" id="f11">' + ic('pin') + ' حوّليه لثابت شهري</button></div><div class="mut" id="f11n">يضاف لكل شهر بعد هذا الشهر بنفس المبلغ، ويظهر في صفحة الثوابت. الأشهر اللي علّمتيها مدفوعة تبقى كما هي.</div>';
   return '<div id="f9w" style="display:none"><label>تطبيق المبلغ الجديد</label><select id="f9"><option value="0">هذا الشهر فقط</option><option value="1">من هذا الشهر وما بعده</option></select><div class="mut" style="margin-top:4px">الأشهر المدفوعة والأشهر اللي عدّلتيها بنفسك ما تتغير.</div></div><div class="rw"><button class="bt g" id="f10">إيقاف من هذا الشهر وما بعده</button></div>';
 }
 function fxSheetWire(add, x, k, o) {
@@ -243,17 +270,17 @@ function fxNextChange(id, now) {
   return r;
 }
 function fxPage() {
-  var now = fxNow(), sl = fxSl(), cur = fxSalAt(now), h = '<div class="card"><h3>الراتب 💵</h3>';
+  var now = fxNow(), sl = fxSl(), cur = fxSalAt(now), h = '<div class="card"><h3>' + ic('banknote') + ' الراتب</h3>';
   if (!sl.length) {
     h += '<p class="mut">ما حطيتي راتبك بعد. حطيه ومن أي شهر يبدأ. لو تغيّر بعدين، أضيفي تحديث وحددي من أي شهر يسري، والأشهر السابقة تبقى كما هي.</p>';
   } else {
     h += '<div class="big"><span>' + fm(cur) + '</span> <small class="mut">ريال</small></div><div class="mut">راتبك في ' + fxLabelP(now) + '</div><div style="margin-top:10px">' +
-      sl.map(function (e) { return '<div class="ln"><span>من ' + fxLabelP(e.f) + '</span><span><b>' + fm(e.a) + '</b> ' + (e.f < now ? '<span class="mut" aria-label="مقفل">🔒</span>' : '<button class="bt g" style="flex:none;padding:2px 10px;min-height:30px" data-fx-sd="' + e.f + '" aria-label="حذف راتب ' + fxLabelP(e.f) + '">حذف</button>') + '</span></div>'; }).join('') + '</div>';
+      sl.map(function (e) { return '<div class="ln"><span>من ' + fxLabelP(e.f) + '</span><span><b>' + fm(e.a) + '</b> ' + (e.f < now ? '<span class="mut" aria-label="مقفل">' + ic('lock', 's') + '</span>' : '<button class="bt g" style="flex:none;padding:2px 10px;min-height:30px" data-fx-sd="' + e.f + '" aria-label="حذف راتب ' + fxLabelP(e.f) + '">حذف</button>') + '</span></div>'; }).join('') + '</div>';
   }
   h += '<div class="rw"><button class="bt" data-fx-sal="1">' + (sl.length ? 'تحديث الراتب' : 'حطي راتبك') + '</button></div></div>';
 
   var its = fxItems(), tot = 0;
-  h += '<div class="card"><h3>الثوابت الشهرية 📌</h3><p class="mut">اللي يتكرر كل شهر: إيجار، اشتراكات، قسط. ينضاف لكل شهر لحاله، والسنة الجديدة تبدأ لحالها وتنقل معها كل شي. لو تغيّر سعر حددي من أي شهر يسري.</p>';
+  h += '<div class="card"><h3>' + ic('pin') + ' الثوابت الشهرية</h3><p class="mut">اللي يتكرر كل شهر: إيجار، اشتراكات، قسط. ينضاف لكل شهر لحاله، والسنة الجديدة تبدأ لحالها وتنقل معها كل شي. لو تغيّر سعر حددي من أي شهر يسري.</p>';
   if (!its.length) {
     h += '<div class="mut">ما فيه ثوابت بعد.</div>';
   } else {
@@ -262,7 +289,7 @@ function fxPage() {
       if (a != null) tot += Math.abs(a);
       sub = a == null ? (hs.length && hs[0].f > now ? 'يبدأ من ' + fxLabel(hs[0].f) : 'متوقف') : 'من ' + fxLabel(start);
       if (nx) sub += ' • ' + (nx.a == null ? 'يتوقف من ' + fxLabel(nx.f) : 'يصير ' + fm(Math.abs(nx.a)) + ' من ' + fxLabel(nx.f));
-      return '<div class="evr"><button class="evb" data-fx-open="' + esc(it.id) + '"><i class="evi" style="--c:var(--ac)">📌</i><span style="min-width:0"><b>' + esc(it.n) + '</b><span class="mut" style="display:block">' + sub + '</span></span></button><b>' + (a == null ? '-' : fm(Math.abs(a))) + '</b></div>';
+      return '<div class="evr"><button class="evb" data-fx-open="' + esc(it.id) + '"><i class="evi" style="--c:var(--ac)">' + ic('pin') + '</i><span style="min-width:0"><b>' + esc(it.n) + '</b><span class="mut" style="display:block">' + sub + '</span></span></button><b>' + (a == null ? '-' : fm(Math.abs(a))) + '</b></div>';
     }).join('');
     h += '<div class="ln"><span>مجموع الثوابت في ' + fxLabel(now) + '</span><b>' + fm(tot) + '</b></div>' + (cur > 0 ? '<div class="mut" style="margin-top:6px">' + Math.round(tot / cur * 100) + '% من راتبك</div>' : '');
   }
@@ -304,7 +331,7 @@ function fxItemSheet(id) {
     '<div class="mut" style="margin-top:6px">' + (it ? 'الأشهر المدفوعة والأشهر اللي عدّلتيها بنفسك ما تتغير.' : 'ينضاف لكل شهر من هذا الشهر لحاله.') + '</div><div class="mut" id="fxn" style="margin-top:6px;color:var(--bad)"></div>' +
     '<label>النوع</label><select id="fxc">' + catOpts + '</select><label>المجموعة</label><select id="fxg">' + grOpts + '</select>' +
     '<label>يوم الاستحقاق من الشهر (اختياري)</label><input id="fxd" type="number" min="1" max="31" inputmode="numeric" value="' + ((it && it.dd) || '') + '">' +
-    (hs.length ? '<h3 style="margin-top:14px">سجل المبلغ</h3>' + hs.map(function (e) { return '<div class="ln"><span>من ' + fxLabel(e.f) + '</span><span><b>' + (e.a == null ? 'متوقف' : fm(Math.abs(e.a))) + '</b>' + (e.f < now ? ' <span class="mut" aria-label="مقفل">🔒</span>' : (hs.length > 1 ? ' <button class="bt g" style="flex:none;padding:2px 10px;min-height:30px" data-fxh="' + e.f + '">حذف</button>' : '')) + '</span></div>'; }).join('') : '') +
+    (hs.length ? '<h3 style="margin-top:14px">سجل المبلغ</h3>' + hs.map(function (e) { return '<div class="ln"><span>من ' + fxLabel(e.f) + '</span><span><b>' + (e.a == null ? 'متوقف' : fm(Math.abs(e.a))) + '</b>' + (e.f < now ? ' <span class="mut" aria-label="مقفل">' + ic('lock', 's') + '</span>' : (hs.length > 1 ? ' <button class="bt g" style="flex:none;padding:2px 10px;min-height:30px" data-fxh="' + e.f + '">حذف</button>' : '')) + '</span></div>'; }).join('') : '') +
     '<div class="rw"><button class="bt" id="fxs">حفظ</button><button class="bt g" id="fxx">إلغاء</button></div>' +
     (it ? '<div class="rw"><button class="bt g" id="fxst">إيقاف من الشهر المختار</button><button class="bt d" id="fxdl">حذف</button></div>' : '');
   openSh();

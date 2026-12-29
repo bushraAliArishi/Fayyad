@@ -71,11 +71,11 @@ function wkEach(r, fn) { wkEntries(r).forEach(function (e) { fn(e[0], e[1], e[2]
 
 /* ---------- the card on the Fixed page ---------- */
 function wkCardHtml() {
-  var rs = wkRules(), now = fxNow(), h = '<div class="card"><h3>المصروف الأسبوعي ⛽</h3><p class="mut">مبلغ يتكرر كل أسبوع، مثل البنزين. ينضاف لحاله في اليوم اللي تحددينه، وتشوفين تحت كم صرفتي في كل شهر.</p>';
+  var rs = wkRules(), now = fxNow(), h = '<div class="card"><h3>' + ic('fuel') + ' المصروف الأسبوعي</h3><p class="mut">مبلغ يتكرر كل أسبوع، مثل البنزين. ينضاف لحاله في اليوم اللي تحددينه، وتشوفين تحت كم صرفتي في كل شهر.</p>';
   if (!rs.length) h += '<div class="mut">ما فيه مصروف أسبوعي بعد.</div>';
   rs.forEach(function (r) {
     var t = wkTotals(r).filter(function (x) { return x.k <= now; }), sum = 0;
-    h += '<div class="evr"><button class="evb" data-wk-open="' + esc(r.id) + '"><i class="evi" style="--c:var(--ac)">⛽</i><span style="min-width:0"><b>' + esc(r.n) + '</b><span class="mut" style="display:block">كل ' + WK_DAYS[r.dow] + ' • من ' + wkFmt(r.f) + '</span></span></button><b>' + fm(r.a) + '</b></div>';
+    h += '<div class="evr"><button class="evb" data-wk-open="' + esc(r.id) + '"><i class="evi" style="--c:var(--ac)">' + ic('fuel') + '</i><span style="min-width:0"><b>' + esc(r.n) + '</b><span class="mut" style="display:block">كل ' + WK_DAYS[r.dow] + ' • من ' + wkFmt(r.f) + '</span></span></button><b>' + fm(r.a) + '</b></div>';
     if (t.length) {
       h += '<div style="margin:4px 0 12px">' + t.map(function (x) {
         sum += x.paid;
@@ -172,10 +172,15 @@ function clCollect() {
   });
   return out;
 }
+/* a destructive button that needs a full press-and-hold (motion.js fills it and then clicks it; a plain tap only explains).
+   Without motion.js it is an ordinary red button. */
+function holdBtn(attrs, label) {
+  return '<button class="bt d hold" data-hold="900" ' + attrs + '><i class="hf"></i><span class="hl">' + label + '<small>اضغطي مطوّلاً للتأكيد</small></span></button>';
+}
 function clCardHtml() {
   if (typeof V === 'undefined' || V !== 'm' || fxK(fxSY(), M) !== fxNow()) return '';
   var c = clCollect(), n = c.it.length + c.x.length;
-  return '<div class="card" id="clbox"><h3>تنظيف الشهر 🧹</h3><p class="mut">يحذف من ' + covName(M) + ' كل البنود العادية بضغطة. الثوابت والأقساط والمصروف الأسبوعي تبقى.</p>' +
+  return '<div class="card" id="clbox"><h3>' + ic('broom') + ' تنظيف الشهر</h3><p class="mut">يحذف من ' + covName(M) + ' كل البنود العادية بضغطة. الثوابت والأقساط والمصروف الأسبوعي تبقى.<br>وتقدرين تحددين كذا بند وتحذفينهم: اضغطي مطوّلاً على أي بند في الصفحة.</p>' +
     '<div class="rw"><button class="bt g" data-cl-go="1"' + (n ? '' : ' disabled') + '>' + (n ? 'نظفي ' + covName(M) + ' (' + n + ' بند)' : 'ما فيه بنود عادية') + '</button></div></div>';
 }
 function clAsk() {
@@ -184,7 +189,7 @@ function clAsk() {
   var paid = c.it.filter(function (i) { return d.v[i.id][1]; }).length + c.x.filter(function (ix) { return d.x[ix][2]; }).length;
   box.innerHTML = '<h3>تأكيد تنظيف ' + covName(M) + '</h3><p>يتحذف <b>' + n + '</b> بند' + (paid ? ' (منها ' + paid + ' مدفوع)' : '') + ': <span class="mut">' + names.slice(0, 12).map(esc).join('، ') + (n > 12 ? ' وغيرها' : '') + '</span></p>' +
     '<p class="mut">البنود تنحذف من ' + covName(M) + ' وما بعده، والشهور اللي فاتت تحتفظ بأرقامها. الثوابت والأقساط والمصروف الأسبوعي ما تنحذف. الحذف ما يرجع.</p>' +
-    '<div class="rw"><button class="bt d" data-cl-yes="1">احذفي ' + n + ' بند</button><button class="bt g" data-cl-no="1">إلغاء</button></div>';
+    '<div class="rw">' + holdBtn('data-cl-yes="1"', 'احذفي ' + n + ' بند') + '<button class="bt g" data-cl-no="1">إلغاء</button></div>';
 }
 function clDo() {
   if (fxK(fxSY(), M) !== fxNow()) return;
@@ -206,3 +211,124 @@ document.addEventListener('click', function (e) {
   else if (d.clYes !== undefined) clDo();
   else if (d.clNo !== undefined) render();
 });
+
+/* ---------- 3. long press on an entry of the month page: select several and delete them ----------
+   Only open months. A tap while selecting toggles the entry (it never ticks or opens it). Items are deleted the way the item sheet
+   deletes them (fxDelItem: gone from this month on, closed months keep their figures); extras of the month are removed. */
+var selOn = false, selM = 0, selKeys = {}, selConfirm = false, selSwallow = false, selTm = null, selP = null;
+(function () {
+  var s = document.createElement('style');
+  s.textContent = '#app .it{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
+    '#app .it.sel{box-shadow:inset 0 0 0 2px var(--ac2);background-image:linear-gradient(rgba(216,182,106,.24),rgba(216,182,106,.24))}' +
+    '#selbar{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:var(--card);color:var(--ink);border-bottom:1px solid var(--ln);box-shadow:0 8px 24px rgba(0,0,0,.28)}' +
+    '#selbar .sbn{flex:1 1 90px;min-width:0;font-weight:700}' +
+    '#selbar .bt{flex:none;width:auto;margin:0;padding:9px 12px}';
+  document.head.appendChild(s);
+})();
+function selRows() { return Array.prototype.slice.call(document.querySelectorAll('#app .it')); }
+function selKey(row) { var n = row.querySelector('.nm'); return n && n.dataset.e ? n.dataset.e : ''; }
+function selCount() { return Object.keys(selKeys).length; }
+function selMark() {
+  var have = {};
+  selRows().forEach(function (r) { var k = selKey(r); if (k) have[k] = 1; r.classList.toggle('sel', !!(k && selKeys[k])); });
+  Object.keys(selKeys).forEach(function (k) { if (!have[k]) delete selKeys[k]; });
+  if (!selCount()) { selExit(); return; }
+  selBar();
+}
+function selBar() {
+  var bar = document.getElementById('selbar'), n = selCount();
+  if (!selOn) { if (bar) bar.parentNode.removeChild(bar); return; }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'selbar'; document.body.appendChild(bar); }
+  if (selConfirm) {
+    var fx = 0, paid = 0, d = S.m[M];
+    Object.keys(selKeys).forEach(function (k) {
+      var p = k.split('|');
+      if (+p[0]) { if (d.x[+p[1]] && d.x[+p[1]][2]) paid++; }
+      else { var c = d.v[p[1]]; if (c && c[1]) paid++; if (D.fxt && D.fxt[p[1]]) fx++; }
+    });
+    bar.innerHTML = '<span class="sbn">حذف ' + n + ' بند؟' + (paid ? ' (منها ' + paid + ' مدفوع)' : '') + (fx ? '<span class="mut" style="display:block;font-weight:400">فيها ' + fx + ' ثابت: يتوقف من هذا الشهر.</span>' : '') + '</span>' +
+      holdBtn('data-sel="yes"', 'تأكيد الحذف') + '<button class="bt g" data-sel="no">إلغاء</button>';
+  } else {
+    bar.innerHTML = '<button class="bt g" data-sel="x" aria-label="إنهاء التحديد">' + ic('close') + '</button><span class="sbn">' + n + ' محدد</span>' +
+      '<button class="bt g" data-sel="all">تحديد الكل</button><button class="bt d" data-sel="del">حذف</button>';
+  }
+}
+function selExit() {
+  selOn = false; selKeys = {}; selConfirm = false;
+  selRows().forEach(function (r) { r.classList.remove('sel'); });
+  selBar();
+}
+function selStart(row) {
+  var k = selKey(row);
+  selTm = null;
+  if (!k || selOn || V !== 'm') return;
+  if (fxLockedM()) { fxToast(FXMSG, 'lock'); return; }
+  selOn = true; selM = M; selKeys = {}; selKeys[k] = 1; selConfirm = false; selSwallow = true;
+  selMark();
+  try { NAT.haptic(1); } catch (e) { }
+}
+function selDelete() {
+  if (typeof fxLockedM === 'function' && fxLockedM()) { selExit(); return; }
+  var d = S.m[M], xs = [], its = [], n = selCount();
+  Object.keys(selKeys).forEach(function (k) { var p = k.split('|'); if (+p[0]) xs.push(+p[1]); else its.push(p[1]); });
+  xs.sort(function (a, b) { return b - a; }).forEach(function (i) { if (i < d.x.length) d.x.splice(i, 1); });
+  its.forEach(function (id) { fxDelItem(id); });
+  selExit(); save(); render();
+  fxToast('تم حذف ' + n + ' بند');
+}
+function selAct(a) {
+  if (a === 'x') selExit();
+  else if (a === 'all') { selRows().forEach(function (r) { var k = selKey(r); if (k) selKeys[k] = 1; }); selConfirm = false; selMark(); }
+  else if (a === 'del') { if (selCount()) { selConfirm = true; selBar(); } }
+  else if (a === 'no') { selConfirm = false; selBar(); }
+  else if (a === 'yes') selDelete();
+}
+document.addEventListener('pointerdown', function (e) {
+  selSwallow = false;
+  clearTimeout(selTm); selTm = null; selP = null;
+  if (selOn || (e.button || 0) > 0 || typeof V === 'undefined' || V !== 'm' || !e.target.closest) return;
+  var row = e.target.closest('#app .it');
+  if (!row) return;
+  selP = { x: e.clientX, y: e.clientY };
+  selTm = setTimeout(function () { selStart(row); }, 480);
+}, true);
+document.addEventListener('pointermove', function (e) {
+  if (selP && Math.abs(e.clientX - selP.x) + Math.abs(e.clientY - selP.y) > 12) { clearTimeout(selTm); selTm = null; selP = null; }
+}, true);
+['pointerup', 'pointercancel'].forEach(function (t) {
+  document.addEventListener(t, function () { clearTimeout(selTm); selTm = null; selP = null; }, true);
+});
+document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('#app .it')) e.preventDefault(); }, true);
+document.addEventListener('click', function (e) {
+  if (!selOn) return;
+  /* the click that ends the long press (it can land on the bar that has just appeared over the pressed row) */
+  if (selSwallow) { selSwallow = false; e.preventDefault(); e.stopPropagation(); return; }
+  var bt = e.target.closest('#selbar button');
+  if (bt) { e.preventDefault(); e.stopPropagation(); selAct(bt.dataset.sel); return; }
+  var row = e.target.closest('#app .it');
+  if (row) {
+    e.preventDefault(); e.stopPropagation();
+    var k = selKey(row);
+    if (!k) return;
+    if (selKeys[k]) delete selKeys[k]; else selKeys[k] = 1;
+    selConfirm = false;
+    selMark();
+    return;
+  }
+  selExit();
+}, true);
+(function () {
+  var prev = window.spBack;
+  window.spBack = function () { if (selOn) { selExit(); return true; } return prev ? prev() : false; };
+  /* a redraw of the page (a message arrived, an event synced) keeps the selection; leaving the month ends it */
+  var attach = function () {
+    var a = document.getElementById('app');
+    if (!a || typeof MutationObserver === 'undefined') return;
+    new MutationObserver(function () {
+      if (!selOn) return;
+      if (V !== 'm' || M !== selM) { selExit(); return; }
+      selMark();
+    }).observe(a, { childList: true });
+  };
+  if (document.getElementById('app')) attach(); else document.addEventListener('DOMContentLoaded', attach);
+})();

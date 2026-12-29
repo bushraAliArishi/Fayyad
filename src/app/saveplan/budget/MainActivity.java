@@ -88,8 +88,8 @@ public class MainActivity extends Activity {
     private void applyBars() {
         boolean dark = isDark();
         Window w = getWindow();
-        w.setStatusBarColor(dark ? 0xFF070F1D : 0xFF0B1F3A);
-        w.setNavigationBarColor(dark ? 0xFF0F1C33 : 0xFFFFFFFF);
+        w.setStatusBarColor(dark ? 0xFF120C22 : 0xFF1E1536);
+        w.setNavigationBarColor(dark ? 0xFF1B1432 : 0xFFFFFFFF);
         if (Build.VERSION.SDK_INT >= 26) {
             View d = w.getDecorView();
             int f = d.getSystemUiVisibility();
@@ -101,7 +101,7 @@ public class MainActivity extends Activity {
             d.setSystemUiVisibility(f);
         }
         if (web != null) {
-            web.setBackgroundColor(dark ? 0xFF070F1D : 0xFFFAF7F0);
+            web.setBackgroundColor(dark ? 0xFF120C22 : 0xFFF6F2FB);
         }
     }
 
@@ -307,6 +307,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        Bridge.cancelAllAi();
         if (web != null) {
             web.removeJavascriptInterface("SPNative");
             web.destroy();

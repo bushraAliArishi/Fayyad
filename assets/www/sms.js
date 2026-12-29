@@ -21,7 +21,7 @@ function smsNorm(t) {
     .replace(/[٠-٩]/g, function (c) { return SMS_AD.indexOf(c); })
     .replace(/[۰-۹]/g, function (c) { return SMS_PD.indexOf(c); })
     .replace(/٫/g, '.').replace(/٬/g, ',')
-    .replace(/[‎‏‪-‮⁦-⁩]/g, '')
+    .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
     .replace(/\r/g, '').replace(/[ \t ]+/g, ' ').replace(/\n[ \t]+/g, '\n').trim();
 }
 
@@ -302,7 +302,7 @@ if (typeof window !== 'undefined') {
 function smsBanner(h) {
   var n = smsPend().length;
   if (!n) return h;
-  return '<div class="card" style="border-inline-start:4px solid var(--ac2)"><b>💬 ' + (n === 1 ? 'عملية وحدة' : n + ' عمليات') + ' من رسائل البنك تنتظر مراجعتك</b><div class="mut" style="margin-top:4px">ما تنضاف لأي شهر إلا بعد ما توافقين عليها.</div><div class="rw"><button class="bt" data-sms-rev="1">راجعيها</button></div></div>' + h;
+  return '<div class="card" style="border-inline-start:4px solid var(--ac2)"><b>' + ic('chat') + ' ' + (n === 1 ? 'عملية وحدة' : n + ' عمليات') + ' من رسائل البنك تنتظر مراجعتك</b><div class="mut" style="margin-top:4px">ما تنضاف لأي شهر إلا بعد ما توافقين عليها.</div><div class="rw"><button class="bt" data-sms-rev="1">راجعيها</button></div></div>' + h;
 }
 
 /* ============================== installments: link a plan to a sender / keyword ============================== */
@@ -328,7 +328,7 @@ function smsPlanHit(pl, p) {
 function smsPlanTag(pl) {
   var words = smsPlanWords(pl), sn = String(pl.sn || '').trim();
   if (!sn && !words.length) return '';
-  return '<div class="mut">🔗 يتعلّم مدفوع من رسائل: ' + esc([sn, words.join(' / ')].filter(Boolean).join(' + ')) + '</div>';
+  return '<div class="mut">' + ic('link', 's') + ' يتعلّم مدفوع من رسائل: ' + esc([sn, words.join(' / ')].filter(Boolean).join(' + ')) + '</div>';
 }
 /* the two extra inputs of the installment sheet (ids p9, p10) */
 function smsPlanFields(p) {
@@ -403,7 +403,7 @@ function smsApply(p, o) {
   var b = smsBlock(p.ts), Y = D.yrs[b.y];
   if (!Y) return { ok: false, msg: 'هذي السنة مو في التطبيق، تجاهليها.' };
   var lockd = fxLocked(b.y, b.m), d = Y.m[b.m], key = smsKey(p.mer), mp = smsD().map, v = o.v || 'new', learn = o.learn !== false;
-  var note = '💬 ' + smsFmtDate(p.ts).slice(0, 10) + (p.card ? ' • ' + p.card : '');
+  var note = 'رسالة بنك ' + smsFmtDate(p.ts).slice(0, 10) + (p.card ? ' • ' + p.card : '');
   if (p.kind !== 'out') {
     if (v === 'inc' && !lockd) { d.inc = d.inc || []; d.inc.push([o.name, o.amt]); return { ok: true, msg: 'انضاف الدخل ✓' }; }
     return { ok: true, msg: 'تم التجاهل' };
@@ -452,15 +452,15 @@ function smsReview(i) {
   var stale = document.getElementById('fxt'); if (stale) stale.remove();
   var p = P[i], b = smsBlock(p.ts), Y = D.yrs[b.y], noYear = !Y, lockd = noYear || fxLocked(b.y, b.m), isOut = p.kind === 'out';
   var dupName = isOut && !noYear ? smsDupOf(p, b, Y) : null;
-  var head = '<h3>💬 ' + (isOut ? 'عملية من البنك' : 'إيداع من البنك') + ' <small class="mut">(' + (i + 1) + ' من ' + P.length + ')</small></h3>' +
-    '<div class="mut" style="line-height:1.8">📅 ' + smsFmtDate(p.ts) + (p.card ? ' • بطاقة ' + esc(p.card) : '') + (p.src ? ' • ' + esc(p.src) : '') + '<br>تنحسب في <b>' + (noYear ? 'سنة ' + b.y + ' (غير موجودة في التطبيق)' : covName(b.m) + (b.m === 12 ? ' ' + (b.y + 1) : '') + ' (راتب ' + payName(b.m) + ')') + '</b></div>' +
-    (lockd && !noYear ? '<div class="mut" style="margin-top:6px">🔒 هذا الشهر مقفل: ' + (isOut ? 'تنضاف كمصروف مدفوع جديد بس، وما تنربط ببند موجود. وما تقدرين تحذفينها بعدين.' : 'ما ينضاف له دخل، تقدرين تتجاهلينها.') + '</div>' : '') +
+  var head = '<h3>' + ic('chat') + ' ' + (isOut ? 'عملية من البنك' : 'إيداع من البنك') + ' <small class="mut">(' + (i + 1) + ' من ' + P.length + ')</small></h3>' +
+    '<div class="mut" style="line-height:1.8">' + ic('calendar', 's') + ' ' + smsFmtDate(p.ts) + (p.card ? ' • بطاقة ' + esc(p.card) : '') + (p.src ? ' • ' + esc(p.src) : '') + '<br>تنحسب في <b>' + (noYear ? 'سنة ' + b.y + ' (غير موجودة في التطبيق)' : covName(b.m) + (b.m === 12 ? ' ' + (b.y + 1) : '') + ' (راتب ' + payName(b.m) + ')') + '</b></div>' +
+    (lockd && !noYear ? '<div class="mut" style="margin-top:6px">' + ic('lock', 's') + ' هذا الشهر مقفل: ' + (isOut ? 'تنضاف كمصروف مدفوع جديد بس، وما تنربط ببند موجود. وما تقدرين تحذفينها بعدين.' : 'ما ينضاف له دخل، تقدرين تتجاهلينها.') + '</div>' : '') +
     (noYear ? '<div class="mut" style="margin-top:6px">ما أقدر أضيفها لأن السنة هذي مو في التطبيق. تقدرين تتجاهلينها.</div>' : '') +
-    (dupName ? '<div class="mut" style="margin-top:6px">⚠️ عندك «' + esc(dupName) + '» مدفوع بنفس المبلغ في هذا الشهر. تأكدي إنها مو مسجلة قبل.</div>' : '') +
-    (p.dp ? '<div class="mut" style="margin-top:6px">⚠️ نفس المبلغ ونفس الوقت تقريباً وصلت من «' + esc(p.dp) + '». ممكن هي نفس العملية.</div>' : '') +
+    (dupName ? '<div class="mut" style="margin-top:6px">' + ic('warn', 's') + ' عندك «' + esc(dupName) + '» مدفوع بنفس المبلغ في هذا الشهر. تأكدي إنها مو مسجلة قبل.</div>' : '') +
+    (p.dp ? '<div class="mut" style="margin-top:6px">' + ic('warn', 's') + ' نفس المبلغ ونفس الوقت تقريباً وصلت من «' + esc(p.dp) + '». ممكن هي نفس العملية.</div>' : '') +
     (p.src ? '' : '<label>تاريخ العملية (غيّريه لو الرسالة قديمة)</label><input id="sm6" type="date" value="' + smsIso(p.ts) + '" max="' + smsIso(Date.now()) + '">') +
     '<details style="margin-top:8px"><summary class="mut">نص الرسالة</summary><div class="mut" style="white-space:pre-wrap;unicode-bidi:plaintext;margin-top:4px">' + esc(p.raw || '') + '</div></details>';
-  var foreign = p.cur !== 'SAR' ? '<div class="mut" style="margin-top:4px">⚠️ العملة ' + esc(p.cur) + ' (' + p.amt + '). اكتبي المبلغ بالريال حسب خصم البنك.</div>' : '';
+  var foreign = p.cur !== 'SAR' ? '<div class="mut" style="margin-top:4px">' + ic('warn', 's') + ' العملة ' + esc(p.cur) + ' (' + p.amt + '). اكتبي المبلغ بالريال حسب خصم البنك.</div>' : '';
   var amtVal = p.cur !== 'SAR' ? (p.sa || '') : p.amt;
   var body, nameVal = p.mer || SMS_LABEL[p.sub] || '';
   if (isOut) {
@@ -535,17 +535,17 @@ function smsBulk() {
     o.n++; o.t += p.amt;
   });
   var keys = Object.keys(by).map(Number).sort(function (a, c) { return a - c; }), anyLock = keys.some(function (k) { return by[k].lk; });
-  var rows = keys.map(function (k) { var o = by[k]; return '<div class="ln"><span>' + (o.lk ? '🔒 ' : '') + smsCover(o.b) + '<br><span class="mut">' + o.n + (o.n === 1 ? ' عملية' : ' عمليات') + '</span></span><b>' + fm(o.t) + '</b></div>'; }).join('');
+  var rows = keys.map(function (k) { var o = by[k]; return '<div class="ln"><span>' + (o.lk ? ic('lock', 's') + ' ' : '') + smsCover(o.b) + '<br><span class="mut">' + o.n + (o.n === 1 ? ' عملية' : ' عمليات') + '</span></span><b>' + fm(o.t) + '</b></div>'; }).join('');
   var skipLines = [];
   if (sk.dup) skipLines.push(sk.dup + ' ممكن تكون مسجلة أصلاً (نفس المبلغ بنفس الشهر أو وصلت من مرسلين)');
   if (sk.fx) skipLines.push(sk.fx + ' بعملة غير الريال');
   if (sk.inc) skipLines.push(sk.inc + ' إيداع أو استرداد');
   if (sk.noyr) skipLines.push(sk.noyr + ' من سنة مو في التطبيق');
-  $('shb').innerHTML = '<h3>إضافة دفعة وحدة 💬</h3>' +
+  $('shb').innerHTML = '<h3>' + ic('chat') + ' إضافة دفعة وحدة</h3>' +
     (ok.length ? '<p class="mut">كل عملية تنوزع على شهرها حسب تاريخ الرسالة، وتتسجل مدفوعة بالاقتراح اللي ظاهر في المراجعة (قسط، بند موجود، أو مصروف جديد).</p>' + rows + '<div class="ln" style="margin-top:6px"><span><b>المجموع</b></span><b>' + fm(ok.reduce(function (t, p) { return t + p.amt; }, 0)) + '</b></div>'
       : '<p class="mut">ما فيه عمليات تنفع للإضافة الجماعية. راجعيها وحدة وحدة.</p>') +
     (skipLines.length ? '<p class="mut" style="margin-top:10px">بتبقى في المراجعة عشان تشوفينها بنفسك:<br>• ' + skipLines.join('<br>• ') + '</p>' : '') +
-    (anyLock ? '<p class="mut">🔒 الأشهر المقفلة تنضاف لها مصروفات جديدة بس، ولا تقدرين تحذفينها بعدين.</p>' : '') +
+    (anyLock ? '<p class="mut">' + ic('lock', 's') + ' الأشهر المقفلة تنضاف لها مصروفات جديدة بس، ولا تقدرين تحذفينها بعدين.</p>' : '') +
     '<div class="rw">' + (ok.length ? '<button class="bt" id="smbgo">أضيفي ' + ok.length + (ok.length === 1 ? ' عملية' : ' عمليات') + '</button>' : '') + '<button class="bt g" id="smbno">رجوع للمراجعة</button></div>';
   openSh();
   $('smbno').onclick = function () { smsReview(0); };
@@ -581,8 +581,8 @@ function smsSettingsHtml() {
   if (NAT.ok && st === 'granted') btns = '<label>وش أتابع؟</label><select id="smmode"><option value="all"' + (pick ? '' : ' selected') + '>كل البنوك (أسهل: يتابع كل مرسل ترسل عمليات مالية)</option><option value="pick"' + (pick ? ' selected' : '') + '>بنوك أختارها بنفسي</option></select>' +
     '<div class="rw">' + (pick ? '<button class="bt g" id="smpick">اختاري البنوك</button>' : '') + (!pick && s.skip.length ? '<button class="bt g" id="smunskip">رجّعي المستبعدين</button>' : '') + '<button class="bt g" id="smgo">افحصي الحين</button></div>' +
     '<label>الفحص يبدأ من (للأشهر السابقة اختاري مدة أطول)</label><select id="smrng">' + SMS_RNG.map(function (r) { return '<option value="' + r[0] + '"' + (s.rng === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>';
-  var help = noPerm ? '<ol class="mut" style="line-height:1.9;padding-inline-start:20px;margin:8px 0"><li>في تطبيق الرسائل: اضغطي على رسالة البنك مطوّلاً ← «مشاركة» ← «خطة الصرف». أو حدّدي نص الرسالة وافتحي ⋮ ← «خطة الصرف».</li><li>أو انسخي الرسالة والصقيها في الخانة تحت.</li></ol><p class="mut">تطلع لك العملية في المراجعة، وتقدرين تعدّلين تاريخها لو الرسالة ما فيها تاريخ.</p>' : NAT.ok && st !== 'granted' ? '<p class="mut">لو ما ظهرت نافذة الإذن أو كان الخيار رمادي: أندرويد يمنع التطبيقات اللي تنزل من خارج المتجر. افتحي «معلومات التطبيق» ← النقاط الثلاث ⋮ ← «السماح بالإعدادات المقيّدة»، وبعدها فعّلي الإذن من «الأذونات ← الرسائل».</p><div class="rw"><button class="bt g" id="smopen">افتحي معلومات التطبيق</button></div>' : '';
-  return '<h3 style="margin-top:14px">رسائل البنك 💬</h3><p class="mut">' + (noPerm ? 'يوصل التطبيق رسائل البنك لما تشاركينها له أو تلصقينها، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ.' : 'يقرا التطبيق رسائل المرسلين اللي أسماءهم حروف (البنوك والتطبيقات)، على جوالك، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ. رسائل أرقام الجوالات ما تنقرا أبداً.') + ' ما يرسل شي لأي مكان، وكل عملية تنتظر موافقتك قبل ما تنضاف لشهرها.</p>' +
+  var help = noPerm ? '<ol class="mut" style="line-height:1.9;padding-inline-start:20px;margin:8px 0"><li>في تطبيق الرسائل: اضغطي على رسالة البنك مطوّلاً ← «مشاركة» ← «وفرة». أو حدّدي نص الرسالة وافتحي ⋮ ← «وفرة».</li><li>أو انسخي الرسالة والصقيها في الخانة تحت.</li></ol><p class="mut">تطلع لك العملية في المراجعة، وتقدرين تعدّلين تاريخها لو الرسالة ما فيها تاريخ.</p>' : NAT.ok && st !== 'granted' ? '<p class="mut">لو ما ظهرت نافذة الإذن أو كان الخيار رمادي: أندرويد يمنع التطبيقات اللي تنزل من خارج المتجر. افتحي «معلومات التطبيق» ← النقاط الثلاث ⋮ ← «السماح بالإعدادات المقيّدة»، وبعدها فعّلي الإذن من «الأذونات ← الرسائل».</p><div class="rw"><button class="bt g" id="smopen">افتحي معلومات التطبيق</button></div>' : '';
+  return '<h3 style="margin-top:14px">' + ic('chat') + ' رسائل البنك</h3><p class="mut">' + (noPerm ? 'يوصل التطبيق رسائل البنك لما تشاركينها له أو تلصقينها، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ.' : 'يقرا التطبيق رسائل المرسلين اللي أسماءهم حروف (البنوك والتطبيقات)، على جوالك، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ. رسائل أرقام الجوالات ما تنقرا أبداً.') + ' ما يرسل شي لأي مكان، وكل عملية تنتظر موافقتك قبل ما تنضاف لشهرها.</p>' +
     '<div class="mut" id="smst">' + perm + '</div>' + btns + help +
     (n ? '<div class="rw"><button class="bt" id="smrev">' + n + ' عملية تنتظر المراجعة ←</button></div>' : '') +
     '<label>الصقي رسالة بنك (تجربة أو إضافة يدوية). افصلي بين الرسائل بسطر فاضي</label><textarea id="smpt" rows="4" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)"></textarea>' +
@@ -636,7 +636,7 @@ function smsPickSheet(all) {
     var on = s.senders.length ? s.senders.indexOf(k) >= 0 : g[k].tx > 0;
     return '<label style="display:flex;gap:10px;align-items:center;margin:0;padding:10px 0;border-bottom:1px solid var(--ln)"><input type="checkbox" data-smn="' + i + '" ' + (on ? 'checked' : '') + ' style="width:22px;height:22px;flex:none"><span style="flex:1"><b>' + esc(k) + '</b><br><span class="mut">' + g[k].tx + ' عملية مالية من ' + g[k].n + ' رسالة</span></span></label>';
   }).join('');
-  $('shb').innerHTML = '<h3>أي بنوك أتابع؟ 💬</h3><p class="mut">هذي المرسلين اللي لقيتهم في آخر 90 يوم. اختاري بنوكك بس. رسائل الأشخاص ما أقراها أبداً.</p>' +
+  $('shb').innerHTML = '<h3>' + ic('chat') + ' أي بنوك أتابع؟</h3><p class="mut">هذي المرسلين اللي لقيتهم في آخر 90 يوم. اختاري بنوكك بس. رسائل الأشخاص ما أقراها أبداً.</p>' +
     (rows || '<div class="mut" style="padding:8px 0">ما لقيت رسائل بنكية بآخر 90 يوم. لو بنكك يرسل من رقم مو اسم، الصقي رسائله في خانة اللصق في الإعدادات.</div>') +
     '<div class="rw">' + (rows ? '<button class="bt" id="smsv">حفظ وابدأي الفحص</button>' : '') + (all ? '' : '<button class="bt g" id="small">عرض كل المرسلين</button>') + '<button class="bt g" id="smcl">إلغاء</button></div>';
   openSh();

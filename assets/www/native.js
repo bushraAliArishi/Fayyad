@@ -30,12 +30,83 @@
   var pickCb = null;
   window.__backupPicked = function (t) { var f = pickCb; pickCb = null; if (f) f(t); };
 
+  /* web reads for prices and news: the phone does the request (only a short list of addresses is allowed there)
+     and answers with the HTTP status (0 = refused or failed) and the text */
+  var httpCbs = {}, httpN = 0;
+  window.__httpDone = function (id, status, text) {
+    var f = httpCbs[id]; delete httpCbs[id];
+    if (f) { try { f(status | 0, text == null ? '' : String(text)); } catch (e) { setTimeout(function () { throw e; }, 0); } }
+  };
+  function httpGet(url, cb) {
+    var id = 'h' + (++httpN) + '_' + Math.floor(Math.random() * 1e6).toString(36);
+    httpCbs[id] = cb;
+    function fail() { var f = httpCbs[id]; delete httpCbs[id]; if (f) f(0, ''); }
+    if (!N || !N.httpGet) { setTimeout(fail, 0); return id; }
+    try { N.httpGet(id, String(url)); } catch (e) { setTimeout(fail, 0); return id; }
+    setTimeout(fail, 35000);   // the phone gives up after 25 s; this only frees the callback if the answer never comes
+    return id;
+  }
+
+  /* the assistant: the phone sends the question to Anthropic with her own key (kept encrypted on the phone) and hands the answer back
+     piece by piece. Each call gets an id; events come to the callback as ('d', text piece), then exactly one ('x', {stop,in,out} as JSON)
+     or ('e', {status,type,message,rid} as JSON). After aiCancel nothing more arrives. The key itself never reaches the page. */
+  var aiCbs = {}, aiN = 0;
+  var AI_IDLE = 100000;   // no event for this long (the phone gives up much sooner): free the screen
+  function aiDrop(id) { var c = aiCbs[id]; delete aiCbs[id]; if (c) clearTimeout(c.t); return c; }
+  function aiArm(id) {
+    var c = aiCbs[id]; if (!c) return;
+    clearTimeout(c.t);
+    c.t = setTimeout(function () {
+      var f = aiDrop(id);
+      if (N && N.aiCancel) { try { N.aiCancel(id); } catch (e) {} }
+      if (f) f.f('e', JSON.stringify({ status: 0, type: 'timeout', message: '', rid: null }));
+    }, AI_IDLE);
+  }
+  window.__aiEvt = function (id, kind, payload) {
+    var c = aiCbs[id]; if (!c) return;
+    kind = String(kind); payload = payload == null ? '' : String(payload);
+    if (kind === 'x' || kind === 'e') aiDrop(id); else aiArm(id);
+    try { c.f(kind, payload); } catch (e) { setTimeout(function () { throw e; }, 0); }
+  };
+  function aiAsk(req, cb) {
+    var id = 'a' + (++aiN) + '_' + Math.floor(Math.random() * 1e6).toString(36);
+    aiCbs[id] = { f: cb, t: 0 };
+    function fail(type) {
+      setTimeout(function () { var f = aiDrop(id); if (f) f.f('e', JSON.stringify({ status: 0, type: type, message: '', rid: null })); }, 0);
+    }
+    if (!N || !N.aiAsk) { fail('network'); return id; }
+    aiArm(id);
+    try { N.aiAsk(id, JSON.stringify(req)); } catch (e) { fail('network'); }
+    return id;
+  }
+  function aiCancel(id) {
+    if (!aiDrop(id)) return;
+    if (N && N.aiCancel) { try { N.aiCancel(id); } catch (e) {} }
+  }
+
   window.NAT = {
     ok: !!N,
+    /* { has, hint (last 4 characters), store: 'secure' | 'session' | 'none', na: true outside the app } */
+    aiStatus: function () {
+      var d = { has: false, hint: '', store: 'none', na: !N || !N.aiStatus };
+      if (d.na) return d;
+      try {
+        var j = JSON.parse(N.aiStatus());
+        d.has = j.has === true; d.hint = d.has ? String(j.hint || '').slice(0, 8) : '';
+        d.store = j.store === 'secure' || j.store === 'session' ? j.store : 'none';
+      } catch (e) {}
+      return d;
+    },
+    /* 'ok', 'bad_format' (not a key of the expected shape) or 'failed' */
+    aiSetKey: function (raw) { if (!N || !N.aiSetKey) return 'failed'; try { return String(N.aiSetKey(String(raw))); } catch (e) { return 'failed'; } },
+    aiClearKey: function () { if (N && N.aiClearKey) { try { N.aiClearKey(); } catch (e) {} } for (var k in aiCbs) if (aiCbs.hasOwnProperty(k)) aiDrop(k); },
+    aiAsk: aiAsk,
+    aiCancel: aiCancel,
     sched: function (json) { if (N) { try { N.scheduleReminders(json); } catch (e) {} } },
     notif: function () { if (!N) return 'na'; try { return N.notifStatus(); } catch (e) { return 'na'; } },
     askNotif: function () { if (N) { try { N.requestNotifPermission(); } catch (e) {} } },
     test: function () { if (N) { try { N.testNotification(); } catch (e) {} } },
+    http: httpGet,
     fetchText: function (id, url) { if (N) { try { N.fetchText(id, url); } catch (e) { if (window.__fetchDone) window.__fetchDone(id, false, ''); } } },
     open: function (url) { if (N) { try { N.openUrl(url); } catch (e) {} } else { try { window.open(url, '_blank', 'noopener'); } catch (e) {} } },
     exportBackup: function (name, json) { if (N) { try { return N.exportBackup(name, json); } catch (e) { return 'تعذر حفظ النسخة'; } } return dl(name, json); },
@@ -56,6 +127,7 @@
       i.click();
     },
     toast: function (s) { if (N) { try { N.toast(String(s)); } catch (e) {} } },
+    haptic: function (kind) { if (N) { try { N.haptic(kind | 0); } catch (e) {} } else { try { if (navigator.vibrate) navigator.vibrate(kind === 1 ? 24 : kind === 2 ? [14, 40, 22] : 8); } catch (e) {} } },
     version: function () { if (!N) return ''; try { return N.version(); } catch (e) { return ''; } },
     openSettings: function () { if (N) { try { N.openAppSettings(); } catch (e) {} } },
     sms: function () { if (!N) return 'na'; try { return N.smsStatus(); } catch (e) { return 'na'; } },

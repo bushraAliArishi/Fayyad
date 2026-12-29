@@ -14,7 +14,9 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.provider.Telephony;
 import android.provider.Settings;
+import android.view.HapticFeedbackConstants;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
 import android.widget.Toast;
 
 import org.json.JSONArray;
@@ -26,9 +28,13 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
 /** The only door between the page and the phone. Exposed to JavaScript as window.SPNative. */
@@ -36,14 +42,34 @@ final class Bridge {
     private static final Pattern KEY = Pattern.compile("^[a-z0-9_.-]{1,40}$");
     private static final Pattern FILE = Pattern.compile("^[A-Za-z0-9._-]{1,80}$");
     private static final Pattern HAS_LETTER = Pattern.compile(".*\\p{L}.*", Pattern.DOTALL);
+    private static final Pattern REQ_ID = Pattern.compile("^[A-Za-z0-9_-]{1,40}$");
     private static final int MAX_VALUE = 1500000;
+    private static final int HTTP_MAX_BYTES = 1500000;
+    private static final int HTTP_MAX_HOPS = 3;
+    private static final int HTTP_MAX_PARALLEL = 6;
+    private static final long HTTP_DEADLINE_MS = 25000;
+    private static final AtomicInteger HTTP_BUSY = new AtomicInteger();
+    private static final int AI_MAX_PARALLEL = 2;
+    private static final AtomicInteger AI_BUSY = new AtomicInteger();
+    private static final ConcurrentHashMap<String, AiClient.Cancel> AI_LIVE = new ConcurrentHashMap<String, AiClient.Cancel>();
 
     private final MainActivity a;
     private final Db db;
+    private final AiKeyStore aiKeys;
+    private final String userAgent;
 
     Bridge(MainActivity activity, Db database) {
         this.a = activity;
         this.db = database;
+        this.aiKeys = new AiKeyStore(activity);
+        String ua = "Mozilla/5.0 (Linux; Android) Wafra";
+        try {
+            // the same string the page's own web view sends, plus the app name; some price sites turn away plain Java clients
+            ua = WebSettings.getDefaultUserAgent(activity) + " Wafra";
+        } catch (RuntimeException e) {
+            // keep the plain one
+        }
+        this.userAgent = ua.replace('\n', ' ').replace('\r', ' ');
     }
 
     // ---- local database ----
@@ -281,6 +307,307 @@ final class Bridge {
         }).start();
     }
 
+    // ---- live prices and news: read-only GET requests to a short list of addresses (see HttpPolicy) ----
+
+    /**
+     * Fetches one address and answers through window.__httpDone(id, status, text).
+     * status is the HTTP status; 0 means the request was refused or failed (blocked address, no network, timeout).
+     * Nothing from the page's data is sent: the page can only choose among the addresses HttpPolicy allows.
+     */
+    @JavascriptInterface
+    public void httpGet(final String id, final String url) {
+        if (id == null || !REQ_ID.matcher(id).matches()) {
+            return;
+        }
+        final URL first = HttpPolicy.parse(url);
+        if (first == null) {
+            httpDone(id, 0, "");
+            return;
+        }
+        if (HTTP_BUSY.incrementAndGet() > HTTP_MAX_PARALLEL) {
+            HTTP_BUSY.decrementAndGet();
+            httpDone(id, 0, "");
+            return;
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                int status = 0;
+                String text = "";
+                long deadline = System.currentTimeMillis() + HTTP_DEADLINE_MS;
+                try {
+                    URL cur = first;
+                    for (int hop = 0; hop <= HTTP_MAX_HOPS; hop++) {
+                        HttpURLConnection c = (HttpURLConnection) cur.openConnection();
+                        try {
+                            c.setInstanceFollowRedirects(false);
+                            c.setConnectTimeout(8000);
+                            c.setReadTimeout(12000);
+                            c.setRequestProperty("Accept", "application/json,application/rss+xml,application/xml,text/xml;q=0.9,*/*;q=0.5");
+                            c.setRequestProperty("User-Agent", userAgent);
+                            int code = c.getResponseCode();
+                            if (code >= 300 && code < 400 && code != 304) {
+                                String loc = c.getHeaderField("Location");
+                                if (loc == null || hop == HTTP_MAX_HOPS || System.currentTimeMillis() > deadline) {
+                                    status = code;
+                                    break;
+                                }
+                                URL next = HttpPolicy.parse(new URL(cur, loc).toString());
+                                if (next == null) {
+                                    status = 0;
+                                    break;
+                                }
+                                cur = next;
+                                continue;
+                            }
+                            status = code;
+                            if (code == 200) {
+                                String body = readCapped(c.getInputStream(), deadline);
+                                if (body == null) {
+                                    status = 413;
+                                } else {
+                                    text = body;
+                                }
+                            }
+                            break;
+                        } finally {
+                            c.disconnect();
+                        }
+                    }
+                } catch (Exception e) {
+                    status = 0;
+                    text = "";
+                } finally {
+                    HTTP_BUSY.decrementAndGet();
+                }
+                httpDone(id, status, text);
+            }
+        }).start();
+    }
+
+    /** The whole body as UTF-8 text, or null when it is bigger than the limit. Throws when the deadline passes. */
+    private static String readCapped(InputStream in, long deadline) throws java.io.IOException {
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            int total = 0;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > HTTP_MAX_BYTES) {
+                    return null;
+                }
+                if (System.currentTimeMillis() > deadline) {
+                    throw new java.io.IOException("too slow");
+                }
+                out.write(buf, 0, n);
+            }
+            return out.toString("UTF-8");
+        } finally {
+            in.close();
+        }
+    }
+
+    private void httpDone(String id, int status, String text) {
+        // the id passed REQ_ID; the text goes through JSONObject.quote, and the two separators that older script engines reject are swapped for spaces
+        String safe = text.replace('\u2028', ' ').replace('\u2029', ' ');
+        a.runJs("window.__httpDone&&window.__httpDone(" + JSONObject.quote(id) + "," + status + "," + JSONObject.quote(safe) + ")");
+    }
+
+    // ---- AI assistant: the user's own Anthropic key, one fixed address, nothing else (see AiPolicy and AiClient) ----
+
+    /** {"has":true,"hint":"ab12","store":"secure"}. The key itself is never returned; hint is its last four characters. */
+    @JavascriptInterface
+    public String aiStatus() {
+        try {
+            String key = aiKeys.get();
+            if (key == null) {
+                return "{\"has\":false,\"hint\":\"\",\"store\":\"none\"}";
+            }
+            return "{\"has\":true,\"hint\":" + Json.quote(AiPolicy.hint(key)) + ",\"store\":" + Json.quote(aiKeys.where()) + "}";
+        } catch (RuntimeException e) {
+            return "{\"has\":false,\"hint\":\"\",\"store\":\"none\"}";
+        }
+    }
+
+    /** Saves a pasted key, encrypted. Answers "ok", "bad_format" (not a key of the expected shape) or "failed". */
+    @JavascriptInterface
+    public String aiSetKey(String raw) {
+        String key = AiPolicy.normalizeKey(raw);
+        if (key == null) {
+            return "bad_format";
+        }
+        try {
+            aiKeys.set(key);
+            return "ok";
+        } catch (RuntimeException e) {
+            return "failed";
+        }
+    }
+
+    /** Removes the saved key and stops anything that is still running with it. */
+    @JavascriptInterface
+    public void aiClearKey() {
+        cancelAllAi();
+        try {
+            aiKeys.clear();
+        } catch (RuntimeException e) {
+            // nothing more to remove
+        }
+    }
+
+    /**
+     * Sends one question and streams the answer back through window.__aiEvt(id, kind, payload):
+     * kind "d" = a piece of text, "x" = finished ({"stop","in","out"}), "e" = failed ({"status","type","message","rid"}).
+     * Exactly one "x" or "e" ends every call (none after aiCancel). The page only chooses a mode, a model size and the
+     * text; the instructions, the address, the limits and the key are all fixed on this side.
+     */
+    @JavascriptInterface
+    public void aiAsk(final String id, final String json) {
+        if (id == null || !REQ_ID.matcher(id).matches()) {
+            return;
+        }
+        final AiPolicy.Request req;
+        try {
+            req = AiPolicy.parse(json, AiPolicy.todayRiyadh());
+        } catch (AiPolicy.Bad e) {
+            aiEvt(id, "e", aiErr(0, "bad_request", e.getMessage(), null));
+            return;
+        } catch (RuntimeException e) {
+            aiEvt(id, "e", aiErr(0, "bad_request", "json", null));
+            return;
+        }
+        final String key = aiKeys.get();
+        if (key == null) {
+            aiEvt(id, "e", aiErr(0, "no_key", "", null));
+            return;
+        }
+        if (AI_BUSY.incrementAndGet() > AI_MAX_PARALLEL) {
+            AI_BUSY.decrementAndGet();
+            aiEvt(id, "e", aiErr(0, "busy", "", null));
+            return;
+        }
+        final AiClient.Cancel cancel = new AiClient.Cancel();
+        if (AI_LIVE.putIfAbsent(id, cancel) != null) {
+            AI_BUSY.decrementAndGet();
+            aiEvt(id, "e", aiErr(0, "busy", "", null));
+            return;
+        }
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final DeltaBatcher batch = new DeltaBatcher(40, 400);
+                try {
+                    AiClient.production().ask(key, req, new AiClient.Listener() {
+                        @Override
+                        public void onText(String piece) {
+                            if (cancel.isOn()) {
+                                return;
+                            }
+                            String out = batch.add(piece, System.currentTimeMillis());
+                            if (out != null) {
+                                aiEvt(id, "d", out);
+                            }
+                        }
+
+                        @Override
+                        public void onDone(String stop, int tokensIn, int tokensOut) {
+                            flush();
+                            if (cancel.isOn()) {
+                                return;
+                            }
+                            aiEvt(id, "x", "{\"stop\":" + Json.quote(stop == null ? "" : stop) + ",\"in\":" + Math.max(0, tokensIn)
+                                    + ",\"out\":" + Math.max(0, tokensOut) + "}");
+                        }
+
+                        @Override
+                        public void onError(int status, String type, String message, String requestId) {
+                            flush();
+                            if (cancel.isOn()) {
+                                return;
+                            }
+                            String m = message == null ? "" : message;
+                            if (m.contains(key)) {
+                                m = m.replace(key, "[key]"); // defence in depth: the key must never travel back to the page
+                            }
+                            aiEvt(id, "e", aiErr(status, type, m, requestId));
+                        }
+
+                        private void flush() {
+                            String rest = batch.drain();
+                            if (rest != null && !cancel.isOn()) {
+                                aiEvt(id, "d", rest);
+                            }
+                        }
+                    }, cancel);
+                } catch (RuntimeException e) {
+                    if (!cancel.isOn()) {
+                        aiEvt(id, "e", aiErr(0, "network", "", null));
+                    }
+                } finally {
+                    AI_LIVE.remove(id);
+                    AI_BUSY.decrementAndGet();
+                }
+            }
+        }, "wafra-ai");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /** Stops one running call: no further events reach the page for it. */
+    @JavascriptInterface
+    public void aiCancel(final String id) {
+        if (id == null || !REQ_ID.matcher(id).matches()) {
+            return;
+        }
+        AiClient.Cancel c = AI_LIVE.get(id);
+        if (c != null) {
+            c.flag();
+            closeLater(c);
+        }
+    }
+
+    /** Stops every running call (the screen is closing, or the key was removed). Safe to call from the main thread. */
+    static void cancelAllAi() {
+        final List<AiClient.Cancel> all = new ArrayList<AiClient.Cancel>(AI_LIVE.values());
+        for (AiClient.Cancel c : all) {
+            c.flag();
+        }
+        if (!all.isEmpty()) {
+            closeLater(all);
+        }
+    }
+
+    private static void closeLater(AiClient.Cancel one) {
+        List<AiClient.Cancel> l = new ArrayList<AiClient.Cancel>(1);
+        l.add(one);
+        closeLater(l);
+    }
+
+    /** Closing a connection can touch the network layer, which the main thread may not do, so it happens on a short-lived thread. */
+    private static void closeLater(final List<AiClient.Cancel> list) {
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                for (AiClient.Cancel c : list) {
+                    c.cancel();
+                }
+            }
+        }, "wafra-ai-close");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static String aiErr(int status, String type, String message, String rid) {
+        return "{\"status\":" + status + ",\"type\":" + Json.quote(type == null ? "" : type) + ",\"message\":"
+                + Json.quote(message == null ? "" : message) + ",\"rid\":" + (rid == null ? "null" : Json.quote(rid)) + "}";
+    }
+
+    /** Json.quote leaves no raw line or paragraph separator and no control character, so the text is safe inside the script line. */
+    private void aiEvt(String id, String kind, String payload) {
+        a.runJs("window.__aiEvt&&window.__aiEvt(" + Json.quote(id) + "," + Json.quote(kind) + "," + Json.quote(payload) + ")");
+    }
+
     @JavascriptInterface
     public void openUrl(final String url) {
         if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) {
@@ -370,6 +697,27 @@ final class Bridge {
             @Override
             public void run() {
                 Toast.makeText(a, s, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    /** A short buzz for long-press and confirm moments. Uses the view's haptic feedback, so it needs no permission and follows the phone's touch-feedback setting. kind: 0 tick, 1 press, 2 confirm. */
+    @JavascriptInterface
+    public void haptic(final int kind) {
+        a.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    int f = HapticFeedbackConstants.KEYBOARD_TAP;
+                    if (kind == 1) {
+                        f = HapticFeedbackConstants.LONG_PRESS;
+                    } else if (kind == 2) {
+                        f = Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.LONG_PRESS;
+                    }
+                    a.getWindow().getDecorView().performHapticFeedback(f);
+                } catch (RuntimeException e) {
+                    // no haptics on this phone
+                }
             }
         });
     }

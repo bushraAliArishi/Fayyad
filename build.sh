@@ -12,8 +12,8 @@ KS="${KS:-keystore/saveplan-release.keystore}"
 KS_PASS_FILE="${KS_PASS_FILE:-keystore/password.txt}"
 WITH_SMS="${WITH_SMS:-0}"
 if [ "$WITH_SMS" = "1" ]; then OUT="${OUT:-build/SavePlan-SMS.apk}"; else OUT="${OUT:-build/SavePlan.apk}"; fi
-VCODE="${VCODE:-8}"
-VNAME="${VNAME:-1.4.1}"
+VCODE="${VCODE:-13}"
+VNAME="${VNAME:-1.8.0}"
 
 [ -f "$ANDROID_JAR" ] || { echo "android.jar not found: $ANDROID_JAR" >&2; exit 1; }
 
