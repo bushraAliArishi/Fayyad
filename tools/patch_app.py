@@ -75,7 +75,7 @@ rep('<div class="rw"><button class="bt g" id="ny">ابدئي سنة ${ny}</butto
 rep(" $('ny').onclick=()=>{newYear(ny);setYear(ny);save();go('m',1)};\n", '')
 rep('value="${S.goal}"', 'value="${S.goal||\'\'}"')
 rep('value="${D.base||0}"', 'value="${D.base||\'\'}"')
-rep('ادخار سابق قبل 2026 (يدخل في حساب الأهداف)', 'ادخار سابق قبل ما تبدين في التطبيق (يدخل في حساب الأهداف)')
+rep('ادخار سابق قبل 2026 (يدخل في حساب الأهداف)', 'ادخار سابق قبل ما تبدين في التطبيق (يدخل في إجمالي ادخارك)')
 rep('القفل في نسخة الويب حاجز بسيط وما يغني عن حماية جوالك؛ القفل بالبصمة الحقيقي في تطبيق الجوال. إخفاء الأرقام لا يشمل خانات الإدخال.',
     'القفل هنا حاجز بسيط داخل التطبيق وما يغني عن قفل الجوال نفسه. إخفاء الأرقام لا يشمل خانات الإدخال.')
 rep('<h3 style="margin-top:14px">النسخ الاحتياطي والحفظ السحابي</h3><div class="mut" id="cst">${CS||(CL?\'متصل بالسحابة ✓\':\'السحابة غير متاحة، البيانات على هذا الجهاز فقط\')}</div>'
@@ -275,6 +275,26 @@ html nav button{min-width:0}html nav button span{display:block;max-width:100%;ov
 }
 """
 rep("</style></head><body>", css + theme + resp + "</style></head><body>")
+
+# ---- the goals are savings boxes (goals.js): its goalsPg and gsheet replace the page's own two functions ----
+def cut(start, end_marker):
+    """removes the text from `start` through the line that holds `end_marker` (each must occur exactly once)"""
+    global s
+    assert s.count(start) == 1 and s.count(end_marker) == 1, 'cut markers: %d / %d' % (s.count(start), s.count(end_marker))
+    a = s.index(start)
+    e = s.index('\n', s.index(end_marker, a)) + 1
+    s = s[:a] + s[e:]
+cut("function goalsPg(){", "D.goals.splice(i,1);save();closeSh();render()}}")
+rep('<script src="ai.js"></script>\n<script src="motion.js"></script>', '<script src="ai.js"></script>\n<script src="goals.js"></script>\n<script src="motion.js"></script>')
+
+# 1.12.0: four more looks (stitch, weave, mosaic, glow), drawn from the pixel and soft drawings, so they load right after pet-looks.js
+rep('<script src="pet-looks.js"></script>\n<script src="pet-core.js"></script>', '<script src="pet-looks.js"></script>\n<script src="pet-looks2.js"></script>\n<script src="pet-core.js"></script>')
+# the salary-split tool talks about the first goal that is not bought yet: what is left in its box, at its own monthly amount
+rep("mo=S.goal/12,gl=D.goals.find(x=>!x.done),need=gl?Math.max(0,gl.p-savings()):0,",
+    "gl=D.goals.find(x=>!x.done),mo=(gl&&GB.mo(gl))||S.goal/12,need=gl?Math.max(0,gl.p-GB.bal(gl)):0,")
+
+# when the extra saving does not shorten the time (the same number of whole months either way) the sentence says so, instead of "from 2 to 2"
+rep('يقرب من ${n0} إلى ${n1} شهر.`', '${n0===n1?`يبقى له ${n0} شهر حتى مع هذا التوفير`:`يقرب من ${n0} إلى ${n1} شهر`}.`')
 
 open(OUT, 'w', encoding='utf-8').write(s)
 print('index.html written:', len(s), 'bytes')

@@ -1,7 +1,7 @@
 /* pet.js: the little companion on the Month page, her picker and her settings.
    Mood = what she may spend per day (after the commitments) as a percent of her daily pay, in twelve states; the drawing is pet-art.js + pet-ch.js (soft 3D) or
    pet-px.js (pixels), the rule is pet-core.js. She speaks in the gender chosen in settings (D.gen, 'f' or 'm'). It reads the page's own globals at call time
-   (D, M, S, save, fm, esc, inPeriod, pend, sod, DAY, msal, isW, render, swPlay) and never writes anything except D.pet = { on, name, three, ch, st } (st = the look: p pixels, d soft, g gems, s sticker).
+   (D, M, S, save, fm, esc, inPeriod, pend, sod, DAY, msal, isW, render, swPlay) and never writes anything except D.pet = { on, name, three, ch, st } (st = the look: p pixels, d soft, g gems, s sticker, t stitch, w weave, m mosaic, n glow; see pet-looks.js and pet-looks2.js).
    Every entry point is wrapped so a mistake here can never break the Month page. */
 var petTaps = 0, petCat = 'all', petPv = 0;
 
@@ -9,7 +9,7 @@ var PET_CARD_CSS =
   '.pet{display:flex;gap:12px;align-items:center;padding:12px;border-radius:22px}' +
   '.pet-art{flex:none;width:112px;height:112px;padding:0;border:0;background:none;border-radius:28px;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
   '.pet-art .pt{width:100%;height:100%;display:block}' +
-  '.pet.px .pet-art,.pet.gm .pet-art{width:96px;height:96px;border-radius:12px}' +
+  '.pet.px .pet-art,.pet.gm .pet-art{width:96px;height:96px;border-radius:12px}.pet.prf .pet-art{width:108px;height:108px;border-radius:14px}' +
   '.pet-art:focus-visible{outline:3px solid var(--ac);outline-offset:3px}' +
   '.pet-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}' +
   '.pet-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
@@ -17,7 +17,7 @@ var PET_CARD_CSS =
   '.pet-say{margin:0;padding:8px 12px;border-radius:16px;background:rgba(91,60,168,.09);color:var(--ink);font-size:14px;line-height:1.55}' +
   '.pet-bars{display:flex;gap:4px}.pet-bars i{flex:1;height:7px;border-radius:4px;background:var(--ln)}.pet-bars i.on{background:var(--ac)}' +
   '.pet-al{color:var(--mut);font-size:13px}' +
-  '.pet-hico{display:inline-block;width:26px;height:26px;vertical-align:-7px;margin-inline-end:6px}.pet-hico.px,.pet-hico.gm{width:32px;height:32px;vertical-align:-10px}.pet-hico .pt{width:100%;height:100%;display:block}' +
+  '.pet-hico{display:inline-block;width:26px;height:26px;vertical-align:-7px;margin-inline-end:6px}.pet-hico.px,.pet-hico.gm,.pet-hico.prf{width:32px;height:32px;vertical-align:-10px}.pet-hico .pt{width:100%;height:100%;display:block}' +
   '.pet-bands{margin:6px 0 2px}.pet-bands summary{cursor:pointer;font-weight:700;font-size:13px;padding:6px 0}' +
   /* the picker */
   '.pet-pick{margin:12px 0 6px;border:1px solid var(--ln);border-radius:16px;padding:0 12px;background:var(--card)}' +
@@ -29,42 +29,53 @@ var PET_CARD_CSS =
   '.pet-pk{padding:2px 0 14px}' +
   '.pet-prev{display:flex;gap:12px;align-items:center;margin:2px 0 12px}' +
   '.pet-prev>button{flex:none;width:112px;height:112px;padding:0;border:0;background:none;border-radius:28px;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
-  '.pet-prev>button:focus-visible,.pet-tile:focus-visible,.pet-chips button:focus-visible,.pet-seg button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}' +
-  '.pet-prev.px>button,.pet-prev.gm>button{width:96px;height:96px;border-radius:12px}.pet-prev .pt{width:100%;height:100%;display:block}' +
+  '.pet-prev>button:focus-visible,.pet-tile:focus-visible,.pet-chips button:focus-visible,.pet-lk:focus-visible{outline:3px solid var(--ac);outline-offset:2px}' +
+  '.pet-prev.px>button,.pet-prev.gm>button{width:96px;height:96px;border-radius:12px}.pet-prev.prf>button{width:108px;height:108px;border-radius:14px}.pet-prev .pt{width:100%;height:100%;display:block}' +
   '.pet-prev p{margin:0;min-width:0;color:var(--mut);font-size:13px;line-height:1.6}.pet-prev b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}' +
   '.pet-tr{display:block;margin-bottom:6px}.pet-prev q{display:block;quotes:none;padding:8px 12px;border-radius:14px;background:rgba(91,60,168,.09);color:var(--ink);font-size:14px;line-height:1.55}' +
   '.pet-chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}' +
-  '.pet-chips button,.pet-seg button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--ln);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}' +
-  '.pet-chips button[aria-pressed=true],.pet-seg button[aria-checked=true]{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}' +
+  '.pet-chips button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--ln);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}' +
+  '.pet-chips button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}' +
   '.pet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}' +
   '.pet-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 10px;border-radius:18px;border:2px solid var(--ln);background:var(--bg);color:var(--ink);font:inherit;min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
   '.pet-tile[aria-pressed=true]{border-color:var(--ac);background:var(--okb)}' +
-  '.pet-tile .pa{width:76px;height:76px}.pet-tile .pa.px,.pet-tile .pa.gm{width:64px;height:64px;margin:6px 0}.pet-tile .pa .pt{width:100%;height:100%;display:block}.pet-tile .pt *{animation:none!important}' +
+  '.pet-tile .pa{width:76px;height:76px}.pet-tile .pa.px,.pet-tile .pa.gm{width:64px;height:64px;margin:6px 0}.pet-tile .pa.prf{width:68px;height:68px;margin:4px 0}.pet-tile .pa .pt{width:100%;height:100%;display:block}.pet-tile .pt *{animation:none!important}' +
   '.pet-tile b{font-size:14px}.pet-tile i{font-style:normal;font-size:12px;color:var(--mut);min-height:16px}' +
-  '.pet-seg{display:flex;width:max-content;max-width:100%;border:1px solid var(--ln);border-radius:999px;overflow:hidden}' +
-  '.pet-seg button{border:0;border-radius:0}' +
+  /* the look: eight small previews of the same character, her current mood, one line under them about the chosen look */
+  '.pet-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px}' +
+  '.pet-lk{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 8px;border-radius:16px;border:2px solid var(--ln);background:var(--bg);color:var(--ink);font:inherit;min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+  '.pet-lk[aria-checked=true]{border-color:var(--ac);background:var(--okb)}' +
+  '.pet-lk .pa{width:56px;height:56px;display:block}.pet-lk .pa .pt{width:100%;height:100%;display:block}.pet-lk .pt *{animation:none!important}.pet-lk b{font-size:13px}' +
+  '.pet-lkd{margin:8px 0 0;color:var(--mut);font-size:13px;line-height:1.6}' +
   '.pet-lb{display:block;margin:12px 0 6px;font-weight:700;font-size:14px}' +
-  '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pet-chips button[aria-pressed=true],:root:not([data-theme="light"]) .pet-seg button[aria-checked=true]{color:#1E1536}}' +
-  ':root[data-theme="dark"] .pet-chips button[aria-pressed=true],:root[data-theme="dark"] .pet-seg button[aria-checked=true]{color:#1E1536}';
+  '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pet-chips button[aria-pressed=true]{color:#1E1536}}' +
+  ':root[data-theme="dark"] .pet-chips button[aria-pressed=true]{color:#1E1536}';
 
 /* The companion's default name is the character's own: the app's name in the gender she chose for the camel and the older ones (فيّاضة, the default, or فيّاض, so the name
    agrees with the mood words next to it), and the name of the persona for each of the ten new animals (pet-voice.js). The names the app itself has used (these and «وفرة»,
    the default before 1.10.0) are not names she typed, so they always show as the default of the character and gender she has now; any other name she typed stays exactly as typed. */
 var PET_OWN = ['فيّاض', 'فيّاضة', 'وفرة'].concat(PET.vnames ? PET.vnames() : []);
 function petDef(ch) { return PET.vhas && PET.vhas(ch) ? PET.vname(ch, petG()) : petT('فيّاضة', 'فيّاض'); }
-/* the four looks: p pixels, d soft, g gems, s sticker (p and g are drawn from the pixel sprite, so they need one for the character) */
-var PET_LK = ['p', 'd', 'g', 's'], PET_CLS = { p: ' px', g: ' gm', s: ' sk' };
+/* the eight looks (pet-looks.js and pet-looks2.js list the ones that are installed in PET.LOOKS, as [letter, name]): p pixels (بكسل), d soft (حرير), g gems (فصوص), s sticker (ملصق),
+   t stitch (تطريز), w weave (سدو), m mosaic (فسيفساء), n glow (وهج). All but the soft one and the glow are drawn from the pixel sprite, so they need one for the character.
+   The class names size the box: px and gm are the 32 by 32 sprites, prf adds the frame of the stitch, weave and mosaic, sk and nw are the soft drawing. */
+var PET_CLS = { p: ' px', g: ' gm', s: ' sk', t: ' gm prf', w: ' gm prf', m: ' gm prf', n: ' nw' };
 function petCls(st) { return PET_CLS[st] || ''; }
 function petPx(ch) { return !!(PET.pix && PET.pxHas && PET.pxHas(ch)); }
+function petLooks() { return PET.LOOKS || [['p', 'بكسل'], ['d', 'حرير']]; }
+/* can this character be drawn in this look (and is the look installed at all) */
+function petCan(st, ch) {
+  var l = petLooks(), i, ok = false; for (i = 0; i < l.length; i++) if (l[i][0] === st) ok = true;
+  if (!ok) return false;
+  return PET.canLook ? PET.canLook(st, ch) : (st === 'd' || (st === 'p' && petPx(ch)));
+}
 /* her choices, always complete and valid (damaged or missing values fall back to the defaults) */
 function petNorm(p) {
   p = (p && typeof p === 'object') ? p : {};
   var ch = (typeof p.ch === 'string' && PET.has(p.ch)) ? p.ch : 'camel';
   var name = (typeof p.name === 'string' ? p.name : '').replace(/\s+/g, ' ').trim().slice(0, 14);
   if (!name || PET_OWN.indexOf(name) >= 0) name = petDef(ch);
-  var st = PET_LK.indexOf(p.st) >= 0 ? p.st : 'p';   // pixels unless she chose another look
-  if ((st === 'p' || st === 'g') && !petPx(ch)) st = 'd';
-  if ((st === 'g' && !PET.gem) || (st === 's' && !PET.stk)) st = 'd';
+  var st = typeof p.st === 'string' && petCan(p.st, ch) ? p.st : (petCan('p', ch) ? 'p' : 'd');   // pixels unless she chose another look (and soft when the character has no pixels)
   return { on: p.on !== 0, name: name, three: p.three === 1, ch: ch, st: st };
 }
 function petCfg() { return petNorm(typeof D === 'object' && D ? D.pet : null); }
@@ -175,9 +186,21 @@ function petPickHtml() {
     var sel = x.id === c.ch, vh = PET.vhas && PET.vhas(x.id), pn = vh ? PET.vname(x.id, g) : '';
     return '<button type="button" class="pet-tile" data-ch="' + x.id + '" aria-pressed="' + sel + '" aria-label="' + (vh ? pn + '، ' + x.name : x.name) + (PET_REG[x.reg] ? ' من ' + PET_REG[x.reg] : '') + '"><span class="pa' + petCls(c.st) + '">' + petArt(3, { ch: x.id, st: c.st }, { uid: 't' + x.id, lite: true }) + '</span><b>' + (vh ? pn : x.name) + '</b><i>' + (vh ? x.name : (PET_REG[x.reg] || '')) + '</i></button>';
   }).join('') + '</div>';
-  var lk = (PET.LOOKS || [['p', 'بكسل'], ['d', 'ناعم']]).filter(function (k) { return PET.canLook ? PET.canLook(k[0], c.ch) : (k[0] !== 'p' || petPx(c.ch)); });
-  h += '<span class="pet-lb" id="ptstl">الشكل</span><div class="pet-seg" role="radiogroup" aria-labelledby="ptstl">' + lk.map(function (k) { return '<button type="button" role="radio" data-st="' + k[0] + '" aria-checked="' + (c.st === k[0]) + '">' + k[1] + '</button>'; }).join('') + '</div>';
+  var lk = petLooks().filter(function (k) { return petCan(k[0], c.ch); });
+  h += '<span class="pet-lb" id="ptstl">الشكل</span><div class="pet-looks" role="radiogroup" aria-labelledby="ptstl">' + lk.map(function (k) {
+    return '<button type="button" class="pet-lk" role="radio" data-st="' + k[0] + '" aria-checked="' + (c.st === k[0]) + '"><span class="pa' + petCls(k[0]) + '">' + petArt(n, { ch: c.ch, st: k[0] }, { uid: 'l' + k[0] }) + '</span><b>' + k[1] + '</b></button>';
+  }).join('') + '</div><p class="pet-lkd" id="ptlkd" aria-live="polite">' + esc(petLookDesc(c.st)) + '</p>';
   return h;
+}
+/* the line under the looks: the name of the chosen look and what it is like */
+function petLookDesc(st) {
+  var l = petLooks(), i; for (i = 0; i < l.length; i++) if (l[i][0] === st) return l[i][1] + (PET.LOOKD && PET.LOOKD[st] ? ': ' + PET.LOOKD[st] : '');
+  return '';
+}
+/* redraw the little previews of the looks in the mood she is looking at (the big preview changed mood) */
+function petLookArts() {
+  var c = petCfg(), n = petPv || 3;
+  Array.prototype.forEach.call(document.querySelectorAll('#ptpk .pet-lk'), function (b) { var pa = b.querySelector('.pa'); if (pa) pa.innerHTML = petArt(n, { ch: c.ch, st: b.getAttribute('data-st') }, { uid: 'l' + b.getAttribute('data-st') }); });
 }
 function petPickFill(focus) {
   try {
@@ -197,6 +220,7 @@ function petPickWire() {
       if (b.id === 'ptpv') {
         petPv = (petPv || 3) % PET.COUNT + 1; petTaps++; var c = petCfg(), qb = $('ptpvq');
         b.innerHTML = petArt(petPv, c, { uid: 'v' }); if (qb) qb.textContent = petLine(c.ch, petPv, petK(), petG());
+        petLookArts();
         try { NAT.haptic(0); } catch (x) { }
       } else if (b.dataset.cat) { petCat = b.dataset.cat; petPickFill('[data-cat="' + petCat + '"]'); }
       else if (b.dataset.ch) { petSave({ ch: b.dataset.ch }); petPickFill('[data-ch="' + b.dataset.ch + '"]'); }

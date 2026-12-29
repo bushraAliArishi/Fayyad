@@ -7,7 +7,9 @@ const SAFE = new Set(('أبقيه أبني أبنيه أسئلتي أساسي أ
   /* 1.11.0, pet-voice.js: the new animals speak about themselves (my eye, my pocket, my home, I protect, we walk) and about a third person; none of these is a "you" */
   'تغري عيني هادي وعيني صاحي شوكي مغري يعني نشتري وأحمي وشوكي أخليه بنمشي إصبعي قلبي نفسي عيشتي يغيرني جحري وجيبي نمشي وهذي علمتني يمشي لجحري مهلي تهمني بيتي ظهري نخطيها برأسي رأسي قوقعتي عشوائي يفوتني راسي مصادري وراسي دافي لأني أمشي وتمشي ينحني نحمي صافي للضروري ' +
   /* the wolf: he hides the extra for tomorrow (يخبّي) and I howl (أعوي) */
-  'يخبي أعوي').split(/\s+/));
+  'يخبي أعوي ' +
+  /* 1.12.0, goals.js: "and it is fine if it goes past the price" (وعادي) */
+  'وعادي').split(/\s+/));
 const PRE = '(?:وب|ول|فب|فل|[وفلبك])?';
 const LOOKS = [
   new RegExp('^' + PRE + '(?!ال)[\\u0621-\\u064A]{3,}ي$'),

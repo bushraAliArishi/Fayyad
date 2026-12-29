@@ -4,7 +4,7 @@
      sticker (ملصق): the flat soft drawing with a white die-cut border, an ink outline and a little lift, on a bright card
    PET.gem(n, opt) and PET.stk(n, opt) take the same options as PET.svg ({ ch, uid, stage, pat, label, attrs }) and return an svg string;
    opt.lite (gems only) leaves the shine out, for the small tiles of the picker. PET.paint(look, n, opt) picks the look by its letter:
-   p pixels, d soft, g gems, s sticker (a look that cannot be drawn for that character falls back to the soft one). */
+   p pixels (بكسل), d soft (حرير), g gems (فصوص), s sticker (ملصق); pet-looks2.js adds four more (a look that cannot be drawn for that character falls back to the soft one). */
 (function (W) {
   'use strict';
   var PET = W.PET;
@@ -82,7 +82,9 @@
   }
 
   /* ---------- the four looks ---------- */
-  var LOOKS = [['p', 'بكسل'], ['d', 'ناعم'], ['g', 'فصوص'], ['s', 'ملصق']];
+  var LOOKS = [['p', 'بكسل'], ['d', 'حرير'], ['g', 'فصوص'], ['s', 'ملصق']];
+  /* one line under the name in the picker: what the look is like */
+  var LOOKD = { p: 'مثل ألعاب زمان', d: 'ناعم ومجسّم', g: 'أحجار صغيرة لامعة', s: 'ملصق بحواف بيضاء' };
   function can(st, ch) { return st === 'd' || st === 's' ? true : !!(PET.pxHas && PET.pxHas(ch)); }
   function paint(st, n, opt) {
     opt = opt || {};
@@ -91,7 +93,7 @@
     if (st === 's') return stk(n, opt);
     return PET.svg(n, opt);
   }
-  PET.gem = gem; PET.stk = stk; PET.paint = paint; PET.LOOKS = LOOKS; PET.canLook = can;
+  PET.gem = gem; PET.stk = stk; PET.paint = paint; PET.LOOKS = LOOKS; PET.LOOKD = LOOKD; PET.canLook = can;
 
   /* the motion of the new looks, and the tempo of the characters (a jerboa hops fast, a turtle takes its time) */
   var T = { jerboa: .55, hoopoe: .8, wolf: 1.15, dhab: 1.35, turtle: 1.7 }, tempo = '', c;
