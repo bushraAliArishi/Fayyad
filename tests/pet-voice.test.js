@@ -61,4 +61,9 @@ const KEY = { wolf: /القطيع|الذيب|أحرس|نحرس|الباب|حار
 for (const id of IDS) { const l = V.voice[id].L.flat(), hit = l.filter(e => KEY[id].test(typeof e === 'string' ? e : e[0])).length; ok(hit >= 9, id + ': at least nine of its eighteen lines use its own words (' + hit + ')'); }
 // and they are not alike: the opening of the richest mood differs and no two characters describe themselves the same way
 ok(new Set(IDS.map(id => V.voice[id].t[0])).size === 10, 'ten different characters');
+// names that every object has are not characters (1.19.0): they get the shared voice and no name of their own, and nothing throws
+for (const id of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf', 'isPrototypeOf']) {
+  let r; try { r = [V.vhas(id), V.vname(id, 'f'), V.vname(id, 'm'), V.vtrait(id, 'f'), V.vtrait(id, 'm'), V.vline(id, 5, 0, 'f'), V.vline(id, 12, 2, 'm')]; } catch (e) { r = 'THROWS ' + e.message; }
+  ok(Array.isArray(r) && r[0] === false && r[1] === '' && r[2] === '' && r[3] === '' && r[4] === '' && r[5] === core.line(5, 0, 'f') && r[6] === core.line(12, 2, 'm'), id + ': no voice of its own, the shared one speaks (' + (Array.isArray(r) ? r.join('|') : r) + ')');
+}
 console.log(bad ? bad + ' FAILED of ' + n : 'all ' + n + ' pet-voice checks pass'); process.exit(bad ? 1 : 0);

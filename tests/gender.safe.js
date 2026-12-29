@@ -26,6 +26,10 @@ const SAFE = new Set(('أبقيه أبني أبنيه أسئلتي أساسي أ
   'تحويلاتي ' +
   /* 1.18.0, identity.js: the Asiri look (عسيري, an adjective like نجدي and جيزاني: the app speaks about the look, not to her) */
   'عسيري ' +
+  /* 1.19.0, pet-loop.js: "Kadi" (the plant's name), "Khawlani" (the coffee beans are named after their origin) and "cartoon-like" (كرتوني, the adjective of the new look). All three are names or adjectives of things, not a "you" */
+  'كاذي خولاني كرتوني ' +
+  /* 1.19.0, splash.js: the label of the film's skip button, «تخطي» ("skipping", the plain noun on a button, the same word on every Arabic player and slideshow); it is not a command to "you" */
+  'تخطي ' +
   /* 1.18.0, more.js: "turned off" (مطفي, a participle that describes the gold-price switch in the settings list; the app speaks about the switch, not to her) */
   'مطفي').split(/\s+/));
 const PRE = '(?:وب|ول|فب|فل|[وفلبك])?';

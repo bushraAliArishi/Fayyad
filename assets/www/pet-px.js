@@ -5,7 +5,7 @@
 (function (W) {
   'use strict';
   var PET = W.PET = W.PET || {}, N = 32, OL = '#3A2A52', DK = '#2D1E55', LX = -.62, LY = -.78;
-  var CH = {}, CACHE = {};
+  var CH = Object.create(null), CACHE = Object.create(null);   /* no prototype, see pet-art.js */
   function M(k) { var t = PET.MAT || {}; return t[k] || t.sand || ['#FFEBC9', '#F3CF93', '#D3A268']; }
   function ext(a, b) { var k, o = {}; for (k in a) o[k] = a[k]; for (k in b) o[k] = b[k]; return o; }
   var TRIM = { n: ['gold'], j: ['red', 'blue', 'leaf', 'gold'], m: ['gold', 'red', 'gold', 'blue', 'gold', 'leaf'] };

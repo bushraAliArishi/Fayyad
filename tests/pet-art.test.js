@@ -108,6 +108,17 @@ for (const bad of [0, 13, -3, NaN, undefined, '7', 99, null, 2.7, Infinity]) for
 for (const L of [...LK, 'z', undefined, 7, null, '']) { const svg = PET.paint(L, 5, { ch: 'no-such-animal', uid: 'j' }); ok(typeof svg === 'string' && svg.startsWith('<svg') && xml(svg) === '', 'an unknown animal in look ' + L + ' falls back to the default'); }
 for (const L of ['z', undefined, 7, null, '']) { const svg = PET.paint(L, 5, { ch: 'wolf', uid: 'j' }); ok(svg === PET.svg(5, { ch: 'wolf', uid: 'j' }), 'an unknown look (' + L + ') is the soft drawing'); }
 for (const L of LK) ok(typeof PET.paint(L, 5, {}) === 'string' && typeof PET.paint(L, 5) === 'string' && PET.paint(L, 5).startsWith('<svg'), 'look ' + L + ': no options at all still draws');
+// names that every object has ("constructor", "__proto__", ...) are not characters: a backup that names one must fall back to the camel instead of losing the picture (1.19.0)
+const INHERITED = ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf', 'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString', '__defineGetter__'];
+for (const id of INHERITED) {
+  ok(!PET.has(id) && !PET.pxHas(id), id + ' is not a character');
+  for (const L of ['p', 'g', 't', 'w', 'm']) ok(!PET.canLook(L, id), id + ': no sprite, so no look ' + L);
+  for (const L of LK) {
+    let svg; try { svg = PET.paint(L, 5, { ch: id, uid: 'j' }); } catch (e) { svg = 'THROWS ' + e.message; }
+    ok(typeof svg === 'string' && svg.startsWith('<svg') && xml(svg) === '', id + ' in look ' + L + ' still draws (' + String(svg).slice(0, 50) + ')');
+    ok(svg === PET.paint(L, 5, { ch: 'no-such-animal', uid: 'j' }), id + ' in look ' + L + ' draws what any unknown name draws');
+  }
+}
 // the label and the attributes arrive already escaped from the caller; every look passes them to the root unchanged
 for (const L of LK) for (const o of [{ ch: 'camel', uid: 'x', pat: 1, label: 'مرحبا', attrs: ' data-q="1"' }, { ch: 'camel', uid: 'x', label: 'a&quot;b&lt;c&gt;&amp;d' }]) { const svg = PET.paint(L, 4, o), root = svg.slice(0, svg.indexOf('>') + 1); ok(xml(svg) === '' && root.includes('aria-label="' + o.label + '"') && root.includes('role="img"') && (!o.attrs || root.includes(o.attrs)) && !/aria-hidden/.test(root), 'look ' + L + ': a label and attributes reach the root of the svg'); }
 for (const L of LK) { const root = PET.paint(L, 4, { ch: 'camel', uid: 'x' }).replace(/>[\s\S]*$/, '>'); ok(/aria-hidden="true"/.test(root) && !/role="img"/.test(root), 'look ' + L + ': without a label the picture is hidden from screen readers'); }

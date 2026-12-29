@@ -320,7 +320,8 @@
   }
 
   /* ---------- the characters register themselves here (pet-ch.js), each as { id, name, cat, lash, draw(g, m) } ---------- */
-  var CH = {}, ORDER = [];
+  /* no prototype: a character name that arrives from a saved backup ("constructor", "__proto__"...) must not find something every object has */
+  var CH = Object.create(null), ORDER = [];
   function add(c) { CH[c.id] = c; ORDER.push(c.id); }
 
   function svg(n, opt) {

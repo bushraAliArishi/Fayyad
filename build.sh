@@ -28,8 +28,8 @@ if [ "$SHARE" = "1" ]; then
   ASSETS="build/share/assets"
   EXTRA_LINK="--custom-package app.saveplan.budget"   # R.java stays in the original package, so the Java code is the same in both apps
 elif [ "$WITH_SMS" = "1" ]; then OUT="${OUT:-build/Fayyad-SMS.apk}"; else OUT="${OUT:-build/Fayyad.apk}"; fi
-VCODE="${VCODE:-29}"
-VNAME="${VNAME:-1.18.1}"
+VCODE="${VCODE:-30}"
+VNAME="${VNAME:-1.19.0}"
 
 [ -f "$ANDROID_JAR" ] || { echo "android.jar not found: $ANDROID_JAR" >&2; exit 1; }
 

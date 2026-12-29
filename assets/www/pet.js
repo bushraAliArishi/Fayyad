@@ -1,7 +1,10 @@
 /* pet.js: the little companion on the Month page, her picker and her settings.
    Mood = what she may spend per day (after the commitments) as a percent of her daily pay, in twelve states; the drawing is pet-art.js + pet-ch.js (soft 3D) or
    pet-px.js (pixels), the rule is pet-core.js. She speaks in the gender chosen in settings (D.gen, 'f' or 'm'). It reads the page's own globals at call time
-   (D, M, S, save, fm, esc, inPeriod, pend, sod, DAY, msal, isW, isReserved, render, swPlay) and never writes anything except D.pet = { on, name, three, ch, st } (st = the look: p pixels, d soft, g gems, s sticker, t stitch, w weave, m mosaic, n glow; see pet-looks.js and pet-looks2.js).
+   (D, M, S, save, fm, esc, inPeriod, pend, sod, DAY, msal, isW, isReserved, render, swPlay) and never writes anything except D.pet = { on, name, three, ch, st } and, once she has picked a look herself, v: 1
+   (st = the look: l cartoon, p pixels, d soft, g gems, s sticker, t stitch, w weave, m mosaic, n glow; see pet-loop.js, pet-looks.js and pet-looks2.js).
+   Until she picks a look herself (no v), a stored p (the look every earlier version started with) is shown as l for the characters that have it. What is stored is her last
+   choice, even when the character she looks at now cannot be drawn in it; what is shown is the nearest look that can.
    Every entry point is wrapped so a mistake here can never break the Month page. */
 var petTaps = 0, petCat = 'all', petPv = 0;
 
@@ -9,7 +12,7 @@ var PET_CARD_CSS =
   '.pet{display:flex;gap:12px;align-items:center;padding:12px;border-radius:22px}' +
   '.pet-art{flex:none;width:112px;height:112px;padding:0;border:0;background:none;border-radius:28px;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
   '.pet-art .pt{width:100%;height:100%;display:block}' +
-  '.pet.px .pet-art,.pet.gm .pet-art{width:96px;height:96px;border-radius:12px}.pet.prf .pet-art{width:108px;height:108px;border-radius:14px}' +
+  '.pet.px .pet-art,.pet.gm .pet-art{width:96px;height:96px;border-radius:12px}.pet.prf .pet-art{width:108px;height:108px;border-radius:14px}.pet.lp .pet-art{border-radius:12px}' +
   '.pet-art:focus-visible{outline:3px solid var(--ac);outline-offset:3px}' +
   '.pet-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}' +
   '.pet-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
@@ -17,7 +20,7 @@ var PET_CARD_CSS =
   '.pet-say{margin:0;padding:8px 12px;border-radius:16px;background:rgba(91,60,168,.09);color:var(--ink);font-size:14px;line-height:1.55}' +
   '.pet-bars{display:flex;gap:4px}.pet-bars i{flex:1;height:7px;border-radius:4px;background:var(--ln)}.pet-bars i.on{background:var(--ac)}' +
   '.pet-al{color:var(--mut);font-size:13px}' +
-  '.pet-hico{display:inline-block;width:26px;height:26px;vertical-align:-7px;margin-inline-end:6px}.pet-hico.px,.pet-hico.gm,.pet-hico.prf{width:32px;height:32px;vertical-align:-10px}.pet-hico .pt{width:100%;height:100%;display:block}' +
+  '.pet-hico{display:inline-block;width:26px;height:26px;vertical-align:-7px;margin-inline-end:6px}.pet-hico.px,.pet-hico.gm,.pet-hico.prf,.pet-hico.lp{width:32px;height:32px;vertical-align:-10px}.pet-hico.lp{border-radius:9px;overflow:hidden}.pet-hico .pt{width:100%;height:100%;display:block}' +
   '.pet-bands{margin:6px 0 2px}.pet-bands summary{cursor:pointer;font-weight:700;font-size:13px;padding:6px 0}' +
   /* the picker */
   '.pet-pick{margin:12px 0 6px;border:1px solid var(--ln);border-radius:16px;padding:0 12px;background:var(--card)}' +
@@ -30,7 +33,7 @@ var PET_CARD_CSS =
   '.pet-prev{display:flex;gap:12px;align-items:center;margin:2px 0 12px}' +
   '.pet-prev>button{flex:none;width:112px;height:112px;padding:0;border:0;background:none;border-radius:28px;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
   '.pet-prev>button:focus-visible,.pet-tile:focus-visible,.pet-chips button:focus-visible,.pet-lk:focus-visible{outline:3px solid var(--ac);outline-offset:2px}' +
-  '.pet-prev.px>button,.pet-prev.gm>button{width:96px;height:96px;border-radius:12px}.pet-prev.prf>button{width:108px;height:108px;border-radius:14px}.pet-prev .pt{width:100%;height:100%;display:block}' +
+  '.pet-prev.px>button,.pet-prev.gm>button{width:96px;height:96px;border-radius:12px}.pet-prev.prf>button{width:108px;height:108px;border-radius:14px}.pet-prev.lp>button{border-radius:12px}.pet-prev .pt{width:100%;height:100%;display:block}' +
   '.pet-prev p{margin:0;min-width:0;color:var(--mut);font-size:13px;line-height:1.6}.pet-prev b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}' +
   '.pet-tr{display:block;margin-bottom:6px}.pet-prev q{display:block;quotes:none;padding:8px 12px;border-radius:14px;background:rgba(91,60,168,.09);color:var(--ink);font-size:14px;line-height:1.55}' +
   '.pet-chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}' +
@@ -42,7 +45,7 @@ var PET_CARD_CSS =
   '.pet-tile .pa{width:76px;height:76px}.pet-tile .pa.px,.pet-tile .pa.gm{width:64px;height:64px;margin:6px 0}.pet-tile .pa.prf{width:68px;height:68px;margin:4px 0}.pet-tile .pa .pt{width:100%;height:100%;display:block}.pet-tile .pt *{animation:none!important}' +
   '.pet-tile b{font-size:14px}.pet-tile i{font-style:normal;font-size:12px;color:var(--mut);min-height:16px}' +
   /* the look: eight small previews of the same character, her current mood, one line under them about the chosen look */
-  '.pet-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px}' +
+  '.pet-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px}.pet-looks.c3{grid-template-columns:repeat(3,1fr)}' +
   '.pet-lk{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 8px;border-radius:16px;border:2px solid var(--ln);background:var(--bg);color:var(--ink);font:inherit;min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
   '.pet-lk[aria-checked=true]{border-color:var(--ac);background:var(--okb)}' +
   '.pet-lk .pa{width:56px;height:56px;display:block}.pet-lk .pa .pt{width:100%;height:100%;display:block}.pet-lk .pt *{animation:none!important}.pet-lk b{font-size:13px}' +
@@ -56,10 +59,11 @@ var PET_CARD_CSS =
    the default before 1.10.0) are not names she typed, so they always show as the default of the character and gender she has now; any other name she typed stays exactly as typed. */
 var PET_OWN = ['فيّاض', 'فيّاضة', 'وفرة'].concat(PET.vnames ? PET.vnames() : []);
 function petDef(ch) { return PET.vhas && PET.vhas(ch) ? PET.vname(ch, petG()) : petT('فيّاضة', 'فيّاض'); }
-/* the eight looks (pet-looks.js and pet-looks2.js list the ones that are installed in PET.LOOKS, as [letter, name]): p pixels (بكسل), d soft (حرير), g gems (فصوص), s sticker (ملصق),
-   t stitch (تطريز), w weave (سدو), m mosaic (فسيفساء), n glow (وهج). All but the soft one and the glow are drawn from the pixel sprite, so they need one for the character.
-   The class names size the box: px and gm are the 32 by 32 sprites, prf adds the frame of the stitch, weave and mosaic, sk and nw are the soft drawing. */
-var PET_CLS = { p: ' px', g: ' gm', s: ' sk', t: ' gm prf', w: ' gm prf', m: ' gm prf', n: ' nw' };
+/* the nine looks (pet-loop.js, pet-looks.js and pet-looks2.js list the ones that are installed in PET.LOOKS, as [letter, name]): l cartoon (كرتون), p pixels (بكسل), d soft (حرير),
+   g gems (فصوص), s sticker (ملصق), t stitch (تطريز), w weave (سدو), m mosaic (فسيفساء), n glow (وهج). The gems, sticker, stitch, weave and mosaic are drawn from the pixel sprite, so they
+   need one for the character; the cartoon has its own drawing and only the thirteen characters of the design (PET.loopHas) have it.
+   The class names size the box: px and gm are the 32 by 32 sprites, prf adds the frame of the stitch, weave and mosaic, sk and nw are the soft drawing, lp the cartoon panel. */
+var PET_CLS = { l: ' lp', p: ' px', g: ' gm', s: ' sk', t: ' gm prf', w: ' gm prf', m: ' gm prf', n: ' nw' };
 function petCls(st) { return PET_CLS[st] || ''; }
 function petPx(ch) { return !!(PET.pix && PET.pxHas && PET.pxHas(ch)); }
 function petLooks() { return PET.LOOKS || [['p', 'بكسل'], ['d', 'حرير']]; }
@@ -69,24 +73,37 @@ function petCan(st, ch) {
   if (!ok) return false;
   return PET.canLook ? PET.canLook(st, ch) : (st === 'd' || (st === 'p' && petPx(ch)));
 }
-/* her choices, always complete and valid (damaged or missing values fall back to the defaults) */
+/* is this letter one of the looks that are installed */
+function petKnown(st) { var l = petLooks(), i; for (i = 0; i < l.length; i++) if (l[i][0] === st) return true; return false; }
+/* the look that is shown for a character: the stored one when the character can be drawn in it, else the newest default (the cartoon) for the characters that have it, else pixels
+   (soft when the character has no pixels). A stored p without v is the look every earlier version started with, not a choice she made, so it shows as the cartoon where there is one. */
+function petShown(st, ch, v) {
+  if (typeof st === 'string' && petCan(st, ch) && !(st === 'p' && !v && petCan('l', ch))) return st;
+  return petCan('l', ch) ? 'l' : (petCan('p', ch) ? 'p' : 'd');
+}
+/* her choices, always complete and valid (damaged or missing values fall back to the defaults); v is 1 once she has picked a look herself */
 function petNorm(p) {
   p = (p && typeof p === 'object') ? p : {};
   var ch = (typeof p.ch === 'string' && PET.has(p.ch)) ? p.ch : 'camel';
   var name = (typeof p.name === 'string' ? p.name : '').replace(/\s+/g, ' ').trim().slice(0, 14);
   if (!name || PET_OWN.indexOf(name) >= 0) name = petDef(ch);
-  var st = typeof p.st === 'string' && petCan(p.st, ch) ? p.st : (petCan('p', ch) ? 'p' : 'd');   // pixels unless she chose another look (and soft when the character has no pixels)
-  return { on: p.on !== 0, name: name, three: p.three === 1, ch: ch, st: st };
+  var v = p.v === 1 ? 1 : 0;
+  return { on: p.on !== 0, name: name, three: p.three === 1, ch: ch, st: petShown(p.st, ch, v), v: v };
 }
 function petCfg() { return petNorm(typeof D === 'object' && D ? D.pet : null); }
 /* the gender she chose in settings: 'f' (the default) or 'm'; petT picks the wording */
 function petG() { try { return typeof D === 'object' && D && D.gen === 'm' ? 'm' : 'f'; } catch (e) { return 'f'; } }
 function petT(f, m) { return petG() === 'm' ? m : f; }
+/* what is stored for the look is her last choice (or the old default she never changed), not what is shown for the character in front of her: a look that one character cannot be drawn in
+   must not be forgotten by looking at that character */
 function petSave(patch) {
-  var c = petCfg(), p = { on: c.on ? 1 : 0, name: c.name, three: c.three ? 1 : 0, ch: c.ch, st: c.st };
+  var c = petCfg(), old = (typeof D === 'object' && D && D.pet && typeof D.pet === 'object') ? D.pet : {};
+  var p = { on: c.on ? 1 : 0, name: c.name, three: c.three ? 1 : 0, ch: c.ch, st: typeof old.st === 'string' ? old.st : c.st, v: c.v };
   for (var k in patch) p[k] = patch[k];
+  if (patch && typeof patch.st === 'string') p.v = 1;
   var n = petNorm(p);
-  D.pet = { on: n.on ? 1 : 0, name: n.name, three: n.three ? 1 : 0, ch: n.ch, st: n.st };
+  D.pet = { on: n.on ? 1 : 0, name: n.name, three: n.three ? 1 : 0, ch: n.ch, st: petKnown(p.st) ? p.st : n.st };
+  if (n.v) D.pet.v = 1;
   save();
 }
 /* the identity (نجدي / جنوبي / مزيج) only colours the trims; identity.js may not be there */
@@ -183,11 +200,12 @@ function petPickHtml() {
     '<p><b id="ptpvn">' + esc(c.name) + '</b>' + (vh ? '<span class="pet-tr" id="ptpvt">' + esc(PET.vtrait(c.ch, g)) + '</span>' : '') + '<q id="ptpvq" aria-live="polite">' + esc(petLine(c.ch, n, petK(), g)) + '</q></p></div>';
   h += '<div class="pet-chips" role="group" aria-label="التصنيف">' + PET_CATS.map(function (k) { return '<button type="button" data-cat="' + k[0] + '" aria-pressed="' + (petCat === k[0]) + '">' + k[1] + '</button>'; }).join('') + '</div>';
   h += '<div class="pet-grid" id="ptgrid">' + chars.filter(function (x) { return petCat === 'all' || x.cat === petCat; }).map(function (x) {
-    var sel = x.id === c.ch, vh = PET.vhas && PET.vhas(x.id), pn = vh ? PET.vname(x.id, g) : '';
-    return '<button type="button" class="pet-tile" data-ch="' + x.id + '" aria-pressed="' + sel + '" aria-label="' + (vh ? pn + '، ' + x.name : x.name) + (PET_REG[x.reg] ? ' من ' + PET_REG[x.reg] : '') + '"><span class="pa' + petCls(c.st) + '">' + petArt(3, { ch: x.id, st: c.st }, { uid: 't' + x.id, lite: true }) + '</span><b>' + (vh ? pn : x.name) + '</b><i>' + (vh ? x.name : (PET_REG[x.reg] || '')) + '</i></button>';
+    var sel = x.id === c.ch, vh = PET.vhas && PET.vhas(x.id), pn = vh ? PET.vname(x.id, g) : '', ts = petShown(c.st, x.id, 1);   // a character that cannot be drawn in her look shows as it will once she picks it
+    return '<button type="button" class="pet-tile" data-ch="' + x.id + '" aria-pressed="' + sel + '" aria-label="' + (vh ? pn + '، ' + x.name : x.name) + (PET_REG[x.reg] ? ' من ' + PET_REG[x.reg] : '') + '"><span class="pa' + petCls(ts) + '">' + petArt(3, { ch: x.id, st: ts }, { uid: 't' + x.id, lite: true }) + '</span><b>' + (vh ? pn : x.name) + '</b><i>' + (vh ? x.name : (PET_REG[x.reg] || '')) + '</i></button>';
   }).join('') + '</div>';
   var lk = petLooks().filter(function (k) { return petCan(k[0], c.ch); });
-  h += '<span class="pet-lb" id="ptstl">الشكل</span><div class="pet-looks" role="radiogroup" aria-labelledby="ptstl">' + lk.map(function (k) {
+  /* nine buttons (a character with the cartoon) fill three rows of three; eight (one without it) fill two rows of four */
+  h += '<span class="pet-lb" id="ptstl">الشكل</span><div class="pet-looks' + (lk.length === 9 ? ' c3' : '') + '" role="radiogroup" aria-labelledby="ptstl">' + lk.map(function (k) {
     return '<button type="button" class="pet-lk" role="radio" data-st="' + k[0] + '" aria-checked="' + (c.st === k[0]) + '"><span class="pa' + petCls(k[0]) + '">' + petArt(n, { ch: c.ch, st: k[0] }, { uid: 'l' + k[0] }) + '</span><b>' + k[1] + '</b></button>';
   }).join('') + '</div><p class="pet-lkd" id="ptlkd" aria-live="polite">' + esc(petLookDesc(c.st)) + '</p>';
   return h;

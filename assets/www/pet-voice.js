@@ -92,12 +92,14 @@
   function gx(g) { return g === 'm' ? 1 : 0; }
   function tier(n) { n = Math.max(1, Math.min(12, n | 0)); return Math.floor((n - 1) / 2); }
   function core() { return W.PET && W.PET.line ? W.PET : (typeof require === 'function' ? require('./pet-core.js') : null); }
-  function has(id) { return !!V[id]; }
-  function name(id, g) { return V[id] ? V[id].n[gx(g)] : ''; }
-  function trait(id, g) { return V[id] ? V[id].t[gx(g)] : ''; }
+  /* only the ten own entries count: a name like "constructor" arriving from a saved backup has no voice */
+  function own(id) { return typeof id === 'string' && Object.prototype.hasOwnProperty.call(V, id) ? V[id] : null; }
+  function has(id) { return !!own(id); }
+  function name(id, g) { var v = own(id); return v ? v.n[gx(g)] : ''; }
+  function trait(id, g) { var v = own(id); return v ? v.t[gx(g)] : ''; }
   /* the line for mood n: k picks one of the three (it wraps, and junk is 0); a character without a voice speaks the shared one */
   function line(id, n, k, g) {
-    var v = V[id], a, e;
+    var v = own(id), a, e;
     if (!v) return core().line(n, k, g);
     a = v.L[tier(n)]; k = Math.abs(+k | 0) || 0; e = a[k % a.length];
     return typeof e === 'string' ? e : e[gx(g)];
