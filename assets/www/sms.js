@@ -2,7 +2,7 @@
 
    How it works
    - On Android the app can read the inbox (READ_SMS): by default every sender whose name has letters (banks, apps; never phone numbers), or only the ones she picked. The page parses them here.
-   - Every transaction becomes a "suggestion" (D.sms.pend). Nothing is added to a month until she confirms it.
+   - Every transaction becomes a "suggestion" (D.sms.pend). Nothing is added to a month until she confirms it, except what she has allowed to be added by itself (see "the switch" below).
    - Pasted messages go through the same parser, so the paste box in Settings doubles as a tester.
    - A date is mapped to a pay period the same way curBlock() does it (day D.pay or later belongs to that month's period).
    - Closed months stay closed: a purchase that falls in one can only be added as a new paid entry, never linked to an existing item or plan payment, and never deleted.
@@ -11,6 +11,12 @@
 
    Data added to D:  D.sms = { v:2, mode:'all'|'pick', senders:[] (pick mode), skip:[] (senders left out in all mode), known:[] (senders seen with transactions),
      since:ms, rng:'blk'|'30'|'90'|'180'|'yr'|'all', seen:{hash:ms}, pend:[...], map:{merchantKey:{t:'i',id}|{t:'x',c,g}} }
+   The switch (off until she turns it on in Settings): D.sms.auto = 1, D.sms.autoFrom = the moment she turned it on, D.sms.alog = the last 40 additions made by itself
+     [{p: the suggestion as it was, y, m: its month, n: name, a: amount, k: the note written on the entry, at: when, u: 1 once she has seen it}].
+     A message is looked at once, when it first arrives (p.chk). It is added by itself only if it came after autoFrom, was read from the inbox (not pasted or shared), is a plain
+     purchase in riyals under SMS_AUTO_MAX with a merchant name, falls in a month that exists and is open, and does not look like something already recorded, an installment or an existing item.
+     Everything else waits in the review list as before. "Undo" removes the entry and puts the suggestion back in the review list for good (p.noauto).
+     A restored backup always comes back with the switch off (applyState), so an old backup can never replay messages.
    Installment plans (D.plans) may carry sn (sender) and kw (words): a matching message marks that plan's payment paid.
    The parser at the top is pure (no DOM) so it is unit-tested in Node. */
 
@@ -172,8 +178,41 @@ function smsGroupGuess(name, sub) {
 }
 var SMS_LABEL = { purchase: 'شراء', atm: 'سحب نقدي', transfer: 'حوالة', bill: 'سداد فاتورة', refund: 'استرداد', salary: 'راتب', deposit: 'إيداع' };
 
+/* ---- the switch: the rule that decides whether one message may be added by itself (pure, no DOM; the page gathers ctx) ---- */
+var SMS_AUTO_MAX = 3000;   /* riyals: a bigger purchase is always looked at by her */
+var SMS_AUTO_KEEP = 40;    /* how many additions made by itself stay in the list */
+var SMS_AUTO_BATCH = 20;   /* the most it adds in one look at the inbox; the rest wait for her (a flood of fake messages cannot fill a month) */
+/* p = a suggestion from smsIngest, ctx = { on, from, year, locked, dup, plan, link, full }. Returns '' when it may be added by itself, otherwise the reason it waits. */
+function smsAutoWhy(p, ctx) {
+  if (!ctx || !ctx.on) return 'off';
+  if (p.chk) return 'seen';
+  if (p.noauto) return 'undone';
+  if (typeof p.src !== 'string' || !p.src) return 'pasted';
+  if (!smsNum(ctx.from) || !(ctx.from > 0) || !smsNum(p.ts) || p.ts < ctx.from) return 'old';
+  if (p.kind !== 'out' || p.sub !== 'purchase') return 'kind';
+  if (p.cur !== 'SAR') return 'cur';
+  if (!smsNum(p.amt) || !(p.amt > 0) || p.amt > SMS_AUTO_MAX) return 'amt';
+  if (typeof p.mer !== 'string' || p.mer.trim().length < 2) return 'mer';
+  if (p.dp) return 'dp';
+  if (!ctx.year) return 'noyr';
+  if (ctx.locked) return 'lock';
+  if (ctx.dup) return 'dup';
+  if (ctx.plan) return 'plan';
+  if (ctx.link) return 'link';
+  if (ctx.full) return 'batch';
+  return '';
+}
+function smsNum(v) { return typeof v === 'number' && isFinite(v); }
+/* the noun after a count: 1 عملية, 2-10 عمليات, 11 and more عملية */
+function smsOpsWord(n) { return n === 1 || n >= 11 ? 'عملية' : 'عمليات'; }
+/* one entry of D.sms.alog must be something the page can show and undo safely (a backup file or an older version can carry anything) */
+function smsAutoOk(e) {
+  return !!e && typeof e === 'object' && typeof e.n === 'string' && typeof e.k === 'string' && smsNum(e.y) && smsNum(e.m) && e.m >= 1 && e.m <= 12 && smsNum(e.a) &&
+    !!e.p && typeof e.p === 'object' && typeof e.p.h === 'string' && smsNum(e.p.ts) && e.p.kind === 'out' && smsNum(e.p.amt);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { smsParse: smsParse, smsSplit: smsSplit, smsKey: smsKey, smsDate: smsDate, smsNorm: smsNorm, smsGroupGuess: smsGroupGuess, smsHash: smsHash };
+  module.exports = { smsParse: smsParse, smsSplit: smsSplit, smsKey: smsKey, smsDate: smsDate, smsNorm: smsNorm, smsGroupGuess: smsGroupGuess, smsHash: smsHash, smsAutoWhy: smsAutoWhy, smsAutoOk: smsAutoOk, smsOpsWord: smsOpsWord, SMS_AUTO_MAX: SMS_AUTO_MAX, SMS_AUTO_BATCH: SMS_AUTO_BATCH, SMS_AUTO_KEEP: SMS_AUTO_KEEP };
 }
 
 /* ============================== data and scanning ============================== */
@@ -184,6 +223,10 @@ function smsD() {
   /* data saved by v1.2.0: from now on every bank is followed; the range is read once more and handled messages are skipped by their hash */
   if (!s.v) { s.v = 2; s.mode = 'all'; s.since = 0; }
   if (!s.mode) s.mode = 'all';
+  /* the switch's own keys, only when they exist: anything else is dropped */
+  if (s.alog !== undefined) s.alog = Array.isArray(s.alog) ? s.alog.filter(smsAutoOk).slice(-SMS_AUTO_KEEP) : [];
+  if (s.auto !== undefined) s.auto = s.auto ? 1 : 0;
+  if (s.autoFrom !== undefined && !(smsNum(s.autoFrom) && s.autoFrom > 0)) s.autoFrom = 0;
   return s;
 }
 function smsPend() { return smsD().pend; }
@@ -240,9 +283,9 @@ function smsIngest(list, paste) {
   smsPrune(s);
   return r;
 }
-var SMSLAST = { n: 0, noyr: 0, trunc: false };
+var SMSLAST = { n: 0, noyr: 0, trunc: false, auto: 0 };
 function smsScan() {
-  var s = smsD(), r = SMSLAST = { n: 0, noyr: 0, trunc: false };
+  var s = smsD(), r = SMSLAST = { n: 0, noyr: 0, trunc: false, auto: 0 };
   if (!NAT.ok || NAT.sms() !== 'granted') return 0;
   if (s.mode === 'pick' && !s.senders.length) return 0;
   var max = (s.rng === 'yr' || s.rng === 'all') ? 3000 : 800;
@@ -252,20 +295,23 @@ function smsScan() {
   r.trunc = list.length >= max;
   if (s.mode !== 'pick' && s.skip.length) list = list.filter(function (m) { return s.skip.indexOf(String(m.a).toLowerCase()) < 0; });
   var g = smsIngest(list, false);
-  r.n = g.n; r.noyr = g.noyr;
+  r.auto = smsAutoRun();
+  r.n = Math.max(0, g.n - r.auto); r.noyr = g.noyr;
   if (newest) s.since = Math.max(s.since || 0, newest);
-  if (r.n || newest) {
+  if (r.n || r.auto || newest) {
     save();
-    if (r.n && typeof V !== 'undefined' && V === 'm' && !$('sh').classList.contains('on')) render();
+    if ((r.n || r.auto) && typeof V !== 'undefined' && V === 'm' && !$('sh').classList.contains('on')) render();
   }
+  if (r.auto && typeof fxToast === 'function') fxToast('أضفت ' + r.auto + (' ' + smsOpsWord(r.auto)) + ' من رسائل البنك بنفسي ✓');
   return r.n;
 }
 function smsReport() {
   var r = SMSLAST, a = [];
-  a.push(r.n ? 'لقيت ' + r.n + (r.n === 1 ? ' عملية جديدة' : ' عمليات جديدة') + ' ✓' : 'ما فيه عمليات جديدة.');
+  if (r.auto) a.push('أضفت ' + r.auto + (' ' + smsOpsWord(r.auto)) + ' بنفسي ✓');
+  a.push(r.n ? 'لقيت ' + r.n + (' ' + smsOpsWord(r.n) + ' جديدة') + ' ✓' : (r.auto ? '' : 'ما فيه عمليات جديدة.'));
   if (r.noyr) a.push(r.noyr + ' أقدم من سنوات التطبيق فتجاهلتها.');
   if (r.trunc) a.push('فيه رسائل أقدم ما قريتها (الحد 3000)، اختاري مدة أقصر.');
-  return a.join(' ');
+  return a.filter(Boolean).join(' ');
 }
 /* text shared from the Messages app (Share, or "process text" on a selected message): same path as the paste box */
 function smsTakeShared() {
@@ -294,15 +340,91 @@ if (typeof window !== 'undefined') {
     if (granted && s.mode === 'pick' && !s.senders.length) { smsPickSheet(false); return; }
     var n = smsScan();
     if (typeof V !== 'undefined' && V === 'g' && !$('sh').classList.contains('on')) render();
-    if (granted && n && typeof fxToast === 'function') fxToast('لقيت ' + n + (n === 1 ? ' عملية' : ' عمليات') + ' تنتظر مراجعتك ✓');
+    if (granted && n && typeof fxToast === 'function') fxToast('لقيت ' + n + (' ' + smsOpsWord(n)) + ' تنتظر مراجعتك ✓');
   };
+}
+
+/* ============================== the switch: add the clear ones by itself ============================== */
+/* what the rule needs to know about one message and her months */
+function smsAutoCtx(p) {
+  var s = smsD(), b = smsBlock(p.ts), Y = D.yrs[b.y];
+  var ctx = { on: !!s.auto, from: s.autoFrom, year: !!Y, locked: false, dup: false, plan: false, link: false, sug: null };
+  if (!Y) return ctx;
+  ctx.locked = fxLocked(b.y, b.m);
+  ctx.dup = !!smsDupOf(p, b, Y);
+  ctx.plan = (D.plans || []).some(function (pl) { return smsPlanHit(pl, p); });
+  ctx.sug = smsSuggest(p, smsLinkable(b, Y), b, []);
+  ctx.link = ctx.sug.t !== 'x';
+  return ctx;
+}
+/* looks at every message that has not been looked at yet; returns how many it added. A message that waits is marked (p.chk) and is never reconsidered later. */
+function smsAutoRun() {
+  var s = smsD();
+  if (!s.auto || !(s.autoFrom > 0)) return 0;
+  var added = [];
+  s.pend.slice().forEach(function (p) {
+    if (p.chk) return;
+    var ctx = smsAutoCtx(p);
+    ctx.full = added.length >= SMS_AUTO_BATCH;
+    var why = smsAutoWhy(p, ctx);
+    p.chk = 1;
+    if (why) return;
+    var b = smsBlock(p.ts), o = { v: 'new', auto: true, learn: false, amt: p.amt, name: ctx.sug.name || p.mer, c: ctx.sug.c == null ? 1 : ctx.sug.c, g: ctx.sug.g || 'other' };
+    if (!smsApply(p, o).ok) return;
+    s.pend.splice(s.pend.indexOf(p), 1);
+    added.push({ p: p, y: b.y, m: b.m, n: o.name, a: p.amt, k: smsNote(p, true), at: Date.now(), u: 0 });
+  });
+  if (added.length) s.alog = (s.alog || []).concat(added).slice(-SMS_AUTO_KEEP);
+  return added.length;
+}
+/* the entry an addition made (the same name, amount and note, still paid); -1 when she changed or deleted it */
+function smsAutoFind(e) {
+  var Y = D.yrs[e.y], x = Y && Y.m[e.m] ? Y.m[e.m].x : [];
+  for (var i = x.length - 1; i >= 0; i--) if (x[i][0] === e.n && x[i][1] === e.a && x[i][2] === 1 && x[i][4] === e.k) return i;
+  return -1;
+}
+/* undo: the entry leaves the month and the suggestion goes back to the review list, where the switch will not touch it again */
+function smsAutoUndo(i) {
+  var s = smsD(), e = (s.alog || [])[i];
+  if (!smsAutoOk(e)) return { ok: false, msg: 'ما لقيتها في القائمة' };
+  if (!D.yrs[e.y] || !D.yrs[e.y].m[e.m]) return { ok: false, msg: 'هذا الشهر ما عاد موجود في التطبيق' };
+  if (fxLocked(e.y, e.m)) return { ok: false, msg: 'هذا الشهر انقفل، ما أقدر أتراجع. احذفيها من الشهر لو تبين.' };
+  var k = smsAutoFind(e);
+  if (k < 0) return { ok: false, msg: 'تغيّرت بعد ما انضافت أو انحذفت، فما أقدر أتراجع عنها لحالي.' };
+  D.yrs[e.y].m[e.m].x.splice(k, 1);
+  e.p.chk = 1; e.p.noauto = 1;
+  if (!s.pend.some(function (q) { return q.h === e.p.h; })) s.pend.push(e.p);
+  s.alog.splice(i, 1);
+  save();
+  return { ok: true, msg: 'رجّعتها لقائمة المراجعة ✓' };
+}
+function smsAutoUnseen() { return (smsD().alog || []).filter(function (e) { return !e.u; }); }
+function smsAutoSheet() {
+  var s = smsD(), al = s.alog || [], rows = '';
+  for (var i = al.length - 1; i >= 0 && i >= al.length - 20; i--) {
+    var e = al[i];
+    rows += '<div class="ln"><span><b>' + esc(e.n) + '</b><br><span class="mut">' + smsFmtDate(e.p.ts) + ' • ' + smsCover({ y: e.y, m: e.m }) + '</span></span><b>' + fm(e.a) + '</b></div>' +
+      '<div class="rw" style="margin:0 0 10px"><button class="bt g" data-sms-undo="' + i + '">تراجعي</button></div>';
+  }
+  al.forEach(function (e) { e.u = 1; });
+  save();
+  $('shb').innerHTML = '<h3>' + ic('chat') + ' اللي أضفته بنفسي</h3>' +
+    (rows ? '<p class="mut">«تراجعي» تشيل العملية من الشهر وترجعها لقائمة المراجعة.</p>' + rows : '<p class="mut">ما أضفت شي بنفسي لين الحين.</p>') +
+    '<div class="rw"><button class="bt g" id="smalx">تمام</button></div>';
+  openSh();
+  $('smalx').onclick = function () { closeSh(); render(); };
 }
 
 /* ============================== month banner ============================== */
 function smsBanner(h) {
-  var n = smsPend().length;
-  if (!n) return h;
-  return '<div class="card" style="border-inline-start:4px solid var(--ac2)"><b>' + ic('chat') + ' ' + (n === 1 ? 'عملية وحدة' : n + ' عمليات') + ' من رسائل البنك تنتظر مراجعتك</b><div class="mut" style="margin-top:4px">ما تنضاف لأي شهر إلا بعد ما توافقين عليها.</div><div class="rw"><button class="bt" data-sms-rev="1">راجعيها</button></div></div>' + h;
+  var n = smsPend().length, u = smsAutoUnseen(), top = '', mid = '';
+  if (u.length) {
+    top = '<div class="card" style="border-inline-start:4px solid var(--ac)"><b>' + ic('chat') + ' أضفت ' + (u.length === 1 ? 'عملية وحدة' : u.length + ' ' + smsOpsWord(u.length)) + ' من رسائل البنك بنفسي</b><div class="mut" style="margin-top:4px">المجموع ' + fm(u.reduce(function (t, e) { return t + e.a; }, 0)) + '. تقدرين تتراجعين عن أي وحدة وترجع لقائمة المراجعة.</div><div class="rw"><button class="bt" data-sms-al="open">شوفيها</button><button class="bt g" data-sms-al="ok">تمام</button></div></div>';
+  }
+  if (n) {
+    mid = '<div class="card" style="border-inline-start:4px solid var(--ac2)"><b>' + ic('chat') + ' ' + (n === 1 ? 'عملية وحدة' : n + ' ' + smsOpsWord(n)) + ' من رسائل البنك تنتظر مراجعتك</b><div class="mut" style="margin-top:4px">ما تنضاف لأي شهر إلا بعد ما توافقين عليها.</div><div class="rw"><button class="bt" data-sms-rev="1">راجعيها</button></div></div>';
+  }
+  return top + mid + h;
 }
 
 /* ============================== installments: link a plan to a sender / keyword ============================== */
@@ -399,11 +521,12 @@ function smsSuggest(p, links, b, cands) {
 }
 /* the one place that writes a confirmed suggestion into a month.
    o = {v:'new'|'i:<id>'|'p:<y>:<m>:<planId>'|'inc'|'skip', name, amt, c, g, learn}. Returns {ok, msg}. */
+function smsNote(p, auto) { return 'رسالة بنك ' + smsFmtDate(p.ts).slice(0, 10) + (p.card ? ' • ' + p.card : '') + (auto ? ' • تلقائي' : ''); }
 function smsApply(p, o) {
   var b = smsBlock(p.ts), Y = D.yrs[b.y];
   if (!Y) return { ok: false, msg: 'هذي السنة مو في التطبيق، تجاهليها.' };
   var lockd = fxLocked(b.y, b.m), d = Y.m[b.m], key = smsKey(p.mer), mp = smsD().map, v = o.v || 'new', learn = o.learn !== false;
-  var note = 'رسالة بنك ' + smsFmtDate(p.ts).slice(0, 10) + (p.card ? ' • ' + p.card : '');
+  var note = smsNote(p, o.auto);
   if (p.kind !== 'out') {
     if (v === 'inc' && !lockd) { d.inc = d.inc || []; d.inc.push([o.name, o.amt]); return { ok: true, msg: 'انضاف الدخل ✓' }; }
     return { ok: true, msg: 'تم التجاهل' };
@@ -535,7 +658,7 @@ function smsBulk() {
     o.n++; o.t += p.amt;
   });
   var keys = Object.keys(by).map(Number).sort(function (a, c) { return a - c; }), anyLock = keys.some(function (k) { return by[k].lk; });
-  var rows = keys.map(function (k) { var o = by[k]; return '<div class="ln"><span>' + (o.lk ? ic('lock', 's') + ' ' : '') + smsCover(o.b) + '<br><span class="mut">' + o.n + (o.n === 1 ? ' عملية' : ' عمليات') + '</span></span><b>' + fm(o.t) + '</b></div>'; }).join('');
+  var rows = keys.map(function (k) { var o = by[k]; return '<div class="ln"><span>' + (o.lk ? ic('lock', 's') + ' ' : '') + smsCover(o.b) + '<br><span class="mut">' + o.n + (' ' + smsOpsWord(o.n)) + '</span></span><b>' + fm(o.t) + '</b></div>'; }).join('');
   var skipLines = [];
   if (sk.dup) skipLines.push(sk.dup + ' ممكن تكون مسجلة أصلاً (نفس المبلغ بنفس الشهر أو وصلت من مرسلين)');
   if (sk.fx) skipLines.push(sk.fx + ' بعملة غير الريال');
@@ -546,7 +669,7 @@ function smsBulk() {
       : '<p class="mut">ما فيه عمليات تنفع للإضافة الجماعية. راجعيها وحدة وحدة.</p>') +
     (skipLines.length ? '<p class="mut" style="margin-top:10px">بتبقى في المراجعة عشان تشوفينها بنفسك:<br>• ' + skipLines.join('<br>• ') + '</p>' : '') +
     (anyLock ? '<p class="mut">' + ic('lock', 's') + ' الأشهر المقفلة تنضاف لها مصروفات جديدة بس، ولا تقدرين تحذفينها بعدين.</p>' : '') +
-    '<div class="rw">' + (ok.length ? '<button class="bt" id="smbgo">أضيفي ' + ok.length + (ok.length === 1 ? ' عملية' : ' عمليات') + '</button>' : '') + '<button class="bt g" id="smbno">رجوع للمراجعة</button></div>';
+    '<div class="rw">' + (ok.length ? '<button class="bt" id="smbgo">أضيفي ' + ok.length + (' ' + smsOpsWord(ok.length)) + '</button>' : '') + '<button class="bt g" id="smbno">رجوع للمراجعة</button></div>';
   openSh();
   $('smbno').onclick = function () { smsReview(0); };
   if ($('smbgo')) $('smbgo').onclick = function () {
@@ -563,7 +686,7 @@ function smsBulk() {
     });
     s.pend = s.pend.filter(function (p) { return !okh[p.h]; }).concat(rest);
     save(); closeSh(); render();
-    fxToast('انضافت ' + done + (done === 1 ? ' عملية' : ' عمليات') + ' على أشهرها ✓');
+    fxToast('انضافت ' + done + (' ' + smsOpsWord(done)) + ' على أشهرها ✓');
   };
 }
 
@@ -580,11 +703,14 @@ function smsSettingsHtml() {
   if (NAT.ok && st !== 'granted' && !noPerm) btns = '<div class="rw"><button class="bt" id="smask">فعّلي قراءة الرسائل</button></div>';
   if (NAT.ok && st === 'granted') btns = '<label>وش أتابع؟</label><select id="smmode"><option value="all"' + (pick ? '' : ' selected') + '>كل البنوك (أسهل: يتابع كل مرسل ترسل عمليات مالية)</option><option value="pick"' + (pick ? ' selected' : '') + '>بنوك أختارها بنفسي</option></select>' +
     '<div class="rw">' + (pick ? '<button class="bt g" id="smpick">اختاري البنوك</button>' : '') + (!pick && s.skip.length ? '<button class="bt g" id="smunskip">رجّعي المستبعدين</button>' : '') + '<button class="bt g" id="smgo">افحصي الحين</button></div>' +
-    '<label>الفحص يبدأ من (للأشهر السابقة اختاري مدة أطول)</label><select id="smrng">' + SMS_RNG.map(function (r) { return '<option value="' + r[0] + '"' + (s.rng === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>';
+    '<label>الفحص يبدأ من (للأشهر السابقة اختاري مدة أطول)</label><select id="smrng">' + SMS_RNG.map(function (r) { return '<option value="' + r[0] + '"' + (s.rng === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>' +
+      '<label>العمليات الواضحة</label><select id="smauto"><option value="0"' + (s.auto ? '' : ' selected') + '>أنتظر موافقتك على كل وحدة</option><option value="1"' + (s.auto ? ' selected' : '') + '>أضيفها بنفسي (وتقدرين تتراجعين)</option></select>' +
+      '<p class="mut">الواضحة: شراء بالريال من متجر له اسم، ما يتعدّى ' + fm(SMS_AUTO_MAX) + ' ريال، في شهر مفتوح، وما يشبه شي مسجّل ولا قسط ولا بند. تنطبق على الرسائل اللي توصل بعد ما تفعّلينها فقط. غيرها، وكل اللي قبلها، ينتظر مراجعتك.</p>' +
+      ((s.alog || []).length ? '<div class="rw"><button class="bt g" id="smal">اللي أضفته بنفسي (' + s.alog.length + ') ←</button></div>' : '');
   var help = noPerm ? '<ol class="mut" style="line-height:1.9;padding-inline-start:20px;margin:8px 0"><li>في تطبيق الرسائل: اضغطي على رسالة البنك مطوّلاً ← «مشاركة» ← «فيّاض». أو حدّدي نص الرسالة وافتحي ⋮ ← «فيّاض».</li><li>أو انسخي الرسالة والصقيها في الخانة تحت.</li></ol><p class="mut">تطلع لك العملية في المراجعة، وتقدرين تعدّلين تاريخها لو الرسالة ما فيها تاريخ.</p>' : NAT.ok && st !== 'granted' ? '<p class="mut">لو ما ظهرت نافذة الإذن أو كان الخيار رمادي: أندرويد يمنع التطبيقات اللي تنزل من خارج المتجر. افتحي «معلومات التطبيق» ← النقاط الثلاث ⋮ ← «السماح بالإعدادات المقيّدة»، وبعدها فعّلي الإذن من «الأذونات ← الرسائل».</p><div class="rw"><button class="bt g" id="smopen">افتحي معلومات التطبيق</button></div>' : '';
-  return '<h3 style="margin-top:14px">' + ic('chat') + ' رسائل البنك</h3><p class="mut">' + (noPerm ? 'يوصل التطبيق رسائل البنك لما تشاركينها له أو تلصقينها، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ.' : 'يقرا التطبيق رسائل المرسلين اللي أسماءهم حروف (البنوك والتطبيقات)، على جوالك، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ. رسائل أرقام الجوالات ما تنقرا أبداً.') + ' ما يرسل شي لأي مكان، وكل عملية تنتظر موافقتك قبل ما تنضاف لشهرها.</p>' +
+  return '<h3 style="margin-top:14px">' + ic('chat') + ' رسائل البنك</h3><p class="mut">' + (noPerm ? 'يوصل التطبيق رسائل البنك لما تشاركينها له أو تلصقينها، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ.' : 'يقرا التطبيق رسائل المرسلين اللي أسماءهم حروف (البنوك والتطبيقات)، على جوالك، ويحتفظ بس بالعمليات المالية: المبلغ والتاجر والتاريخ. رسائل أرقام الجوالات ما تنقرا أبداً.') + ' ما يرسل شي لأي مكان، وكل عملية تنتظر موافقتك قبل ما تنضاف لشهرها' + (s.auto ? '، إلا الواضحة اللي اخترتي إضافتها بنفسي (الخيار تحت).' : '.') + '</p>' +
     '<div class="mut" id="smst">' + perm + '</div>' + btns + help +
-    (n ? '<div class="rw"><button class="bt" id="smrev">' + n + ' عملية تنتظر المراجعة ←</button></div>' : '') +
+    (n ? '<div class="rw"><button class="bt" id="smrev">' + n + ' ' + smsOpsWord(n) + ' تنتظر المراجعة ←</button></div>' : '') +
     '<label>الصقي رسالة بنك (تجربة أو إضافة يدوية). افصلي بين الرسائل بسطر فاضي</label><textarea id="smpt" rows="4" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--ink)"></textarea>' +
     '<div class="rw"><button class="bt g" id="smpa">حلّلي</button></div><div id="smout"></div>';
 }
@@ -602,6 +728,13 @@ function smsWireSettings() {
   };
   if (q('smunskip')) q('smunskip').onclick = function () { var s = smsD(); s.skip = []; s.since = 0; save(); smsScan(); render(); report(); };
   if (q('smrng')) q('smrng').onchange = function () { var s = smsD(); s.rng = q('smrng').value; s.since = 0; save(); smsScan(); render(); report(); };
+  if (q('smauto')) q('smauto').onchange = function () {
+    var s = smsD(), on = q('smauto').value === '1';
+    if (on && !s.auto) s.autoFrom = Date.now();
+    s.auto = on ? 1 : 0; save(); render(); report();
+    fxToast(on ? 'تمام، من الحين أضيف العمليات الواضحة بنفسي ✓' : 'رجعت أنتظر موافقتك على كل وحدة');
+  };
+  if (q('smal')) q('smal').onclick = smsAutoSheet;
   if (q('smrev')) q('smrev').onclick = function () { smsReview(0); };
   if (q('smpa')) q('smpa').onclick = smsAnalyze;
 }
@@ -648,7 +781,7 @@ function smsPickSheet(all) {
     s.mode = 'pick'; s.senders = chosen; s.since = 0;
     var n = smsScan();
     save(); closeSh(); render();
-    fxToast(chosen.length ? (n ? 'لقيت ' + n + (n === 1 ? ' عملية' : ' عمليات') + ' تنتظر مراجعتك ✓' : 'تمام، بتابع ' + chosen.length + (chosen.length === 1 ? ' بنك' : ' بنوك') + ' ✓') : 'ما اخترتي أي بنك');
+    fxToast(chosen.length ? (n ? 'لقيت ' + n + (' ' + smsOpsWord(n)) + ' تنتظر مراجعتك ✓' : 'تمام، بتابع ' + chosen.length + (chosen.length === 1 ? ' بنك' : ' بنوك') + ' ✓') : 'ما اخترتي أي بنك');
   };
 }
 
@@ -657,5 +790,11 @@ if (typeof document !== 'undefined') {
     var b = e.target.closest('button');
     if (!b || b.disabled) return;
     if (b.dataset.smsRev !== undefined) smsReview(0);
+    if (b.dataset.smsAl === 'open') smsAutoSheet();
+    if (b.dataset.smsAl === 'ok') { smsAutoUnseen().forEach(function (x) { x.u = 1; }); save(); render(); }
+    if (b.dataset.smsUndo !== undefined) {
+      var r = smsAutoUndo(+b.dataset.smsUndo);
+      render(); smsAutoSheet(); fxToast(r.msg);
+    }
   });
 }

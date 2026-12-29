@@ -400,7 +400,8 @@ rep("document.addEventListener('visibilitychange',()=>{if(document.hidden)HID=Da
 # the lock belongs to the phone: not in a backup file, and a restored backup does not replace it
 rep("async function exportData(){const j=JSON.stringify(D,null,1);return NAT.exportBackup(",
     "async function exportData(){const o=Object.assign({},D);delete o.pin;delete o.pinf;const j=JSON.stringify(o,null,1);return NAT.exportBackup(")
-rep("function applyState(o){D=o;migrate();", "function applyState(o){const lock={pin:D.pin,pinf:D.pinf};D=o;delete D.pin;delete D.pinf;if(lock.pin)D.pin=lock.pin;if(lock.pinf)D.pinf=lock.pinf;migrate();")
+# a restored backup never switches the automatic adding of bank messages back on: an old backup would otherwise replay every message that came after it (sms.js, "the switch")
+rep("function applyState(o){D=o;migrate();", "function applyState(o){const lock={pin:D.pin,pinf:D.pinf};D=o;delete D.pin;delete D.pinf;if(lock.pin)D.pin=lock.pin;if(lock.pinf)D.pinf=lock.pinf;if(D.sms&&typeof D.sms==='object'){D.sms.auto=0;delete D.sms.autoFrom}migrate();")
 
 open(OUT, 'w', encoding='utf-8').write(s)
 # the content security policy goes in last: it carries the hash of the page's one inline script, so nothing may change the page after this

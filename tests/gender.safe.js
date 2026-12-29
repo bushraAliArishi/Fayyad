@@ -11,7 +11,9 @@ const SAFE = new Set(('أبقيه أبني أبنيه أسئلتي أساسي أ
   /* 1.12.0, goals.js: "and it is fine if it goes past the price" (وعادي) */
   'وعادي ' +
   /* 1.14.0, debts.js: "added to the remaining of ..." (لمتبقي: ل + متبقي, the remaining) */
-  'لمتبقي').split(/\s+/));
+  'لمتبقي ' +
+  /* 1.15.1, sms.js: "on my own" (the app speaks about itself) and "automatic" */
+  'لحالي تلقائي').split(/\s+/));
 const PRE = '(?:وب|ول|فب|فل|[وفلبك])?';
 const LOOKS = [
   new RegExp('^' + PRE + '(?!ال)[\\u0621-\\u064A]{3,}ي$'),
