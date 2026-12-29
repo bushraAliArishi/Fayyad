@@ -100,7 +100,7 @@ sources().forEach(f => {
   let m;
   while ((m = re.exec(s))) {
     const raw = m[0], pl = raw.replace(/[ً-ْـ]/g, '');
-    const looks = LOOKS.some(r => r.test(pl)) || /ِ/.test(raw);
+    const looks = LOOKS.some(r => r.test(pl)) || /ِ/.test(raw) || /ّي$/.test(raw);   /* 1.16.0: a two-letter stem with a shadda (فكّي) is too short for LOOKS */
     if (!looks) continue;
     if (G.word(raw) !== raw) { converted++; continue; }
     if (!SAFE.has(pl)) unknown[pl] = (unknown[pl] || path.relative(ROOT, f));

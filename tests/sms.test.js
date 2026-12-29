@@ -63,6 +63,36 @@ eq(paste.ts === new Date(2026, 11, 2, 9, 0).getTime(), true, 'pasted message use
 const inbox = S.smsParse('Purchase SAR 10.00 at STARBUCKS card 1234 On 02/12/26 09:00', NOW - 5000, NOW);
 eq(inbox.ts, NOW - 5000, 'inbox message uses the received time');
 
+// ---- her real Al Rajhi messages (she pasted these on 22 December 2026; the exact wording and layout are hers) ----
+const PT = (t, now) => { const r = S.smsParse(t, 0, now || NOW); return r ? { kind: r.kind, sub: r.sub, amt: r.amt, cur: r.cur, mer: r.mer, card: r.card, ts: r.ts } : null; };
+const at = (y, m, d, h, mi) => new Date(y, m - 1, d, h, mi).getTime();
+const R = {
+  borrow: 'حوالة داخلية واردة بـSR 100\nلـ1843\nمن2342;عبدالعزيز عريشي\n26/11/26 15:10',
+  loan: 'قسط شركة تمويلية\nمبلغ: SAR 696.67\nمن: 1843\n26/11/26 09:36',
+  dad: 'حوالة داخلية واردة بـSR 200\nلـ1843\nمن3176;علي محمد عريشي\n26/11/24 06:59',
+  tabby: 'بطاقة ائتمانية استرداد مبلغ\nبطاقة: 0868; فيزا\nمبلغ: 8.72 SAR\nالتاجر: TABBY\nفي: 22/11/26 10:31',
+  salary: 'حوالة محلية واردة بـSR 8012.50\nلـ1843\nمن0978;First Imami Co Business Services\n26/11/3 09:01',
+  own: 'حوالة بين حساباتك\nمبلغ:SR 4000\nمن:1843\nالى:0893\n26/11/3 09:05'
+};
+eq(PT(R.borrow), { kind: 'in', sub: 'deposit', amt: 100, cur: 'SAR', mer: 'عبدالعزيز عريشي', card: '', ts: at(2026, 11, 26, 15, 10) }, 'real: money in from a person (the name after the account digits is kept, day/month/year)');
+eq(PT(R.loan), { kind: 'out', sub: 'inst', amt: 696.67, cur: 'SAR', mer: 'قسط شركة تمويلية', card: '', ts: at(2026, 11, 26, 9, 36) }, 'real: a loan instalment is money out (it used to be ignored)');
+eq(PT(R.dad), { kind: 'in', sub: 'deposit', amt: 200, cur: 'SAR', mer: 'علي محمد عريشي', card: '', ts: at(2026, 11, 24, 6, 59) }, 'real: money in from Dad, date written year/month/day');
+eq(PT(R.tabby), { kind: 'in', sub: 'refund', amt: 8.72, cur: 'SAR', mer: 'TABBY', card: '0868', ts: at(2026, 11, 22, 10, 31) }, 'real: a Tabby instalment refund on the credit card');
+eq(PT(R.salary), { kind: 'in', sub: 'deposit', amt: 8012.5, cur: 'SAR', mer: 'First Imami Co Business Services', card: '', ts: at(2026, 11, 3, 9, 1) }, 'real: the salary deposit, 3 November written 26/11/3 (year/month/day)');
+eq(PT(R.own), { kind: 'own', sub: 'own', amt: 4000, cur: 'SAR', mer: '', card: '', ts: at(2026, 11, 3, 9, 5) }, 'real: a move between her own accounts is its own kind');
+eq(P("We've received your payment of SAR 94.55"), { kind: 'out', sub: 'inst', amt: 94.55, cur: 'SAR', mer: '', card: '' }, 'Tabby: "we received your payment" is money she paid, not money in');
+eq(P('تأكيد استلام دفعتك بقيمة SAR 94.55'), { kind: 'out', sub: 'inst', amt: 94.55, cur: 'SAR', mer: '', card: '' }, 'the same confirmation in Arabic');
+eq(P('Outward Internal transfer\nAmount:30SR\nTo: 1234'), { kind: 'out', sub: 'transfer', amt: 30, cur: 'SAR', mer: '', card: '' }, 'STC Bank: outward internal transfer');
+eq(P('شراء عبر Samsung Wallet\nمبلغ: ريال سعودي 30\nمن: STARBUCKS'), { kind: 'out', sub: 'purchase', amt: 30, cur: 'SAR', mer: 'STARBUCKS', card: '' }, 'alinma: Samsung Wallet purchase, amount written "ريال سعودي 30"');
+eq(P('تم رفض العملية: الرصيد غير كاف. العملية: شراء\nمبلغ: SAR 30'), null, 'a declined operation is not money that moved');
+// a salary deposit is only told apart from other money in by her link (the bank says "حوالة محلية واردة"): the parser never calls it salary by itself
+eq(PT(R.salary).sub === 'deposit', true, 'the salary is a plain deposit for the parser: the app knows it from the salary amount or from her link');
+// the date numbers of one message: day/month/year when the first number is the day, year/month/day when it is the year, never in the future, never a Hijri year
+eq(S.smsDate('26/11/26 15:10', NOW) === at(2026, 11, 26, 15, 10), true, 'date 26/11/26 is day/month/year');
+eq(S.smsDate('26/11/3 09:01', NOW) === at(2026, 11, 3, 9, 1), true, 'date 26/11/3 is year/month/day');
+eq(S.smsDate('26/11/24 06:59', NOW) === at(2026, 11, 24, 6, 59), true, 'date 26/11/24 is year/month/day');
+eq(S.smsDate('22/11/26 10:31', NOW) === at(2026, 11, 22, 10, 31), true, 'date 22/11/26 is day/month/year');
+
 // ---- splitting pasted text ----
 eq(S.smsSplit('Purchase SAR 10.00 at A card 1\n\nPurchase SAR 20.00 at B card 2').length, 2, 'two messages separated by a blank line');
 eq(S.smsSplit('Purchase SAR 10.00 at A card 1234\nPurchase SAR 20.00 at B card 5678').length, 2, 'two single-line messages, one per line');

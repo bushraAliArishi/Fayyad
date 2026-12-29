@@ -13,7 +13,7 @@ const why = (p, c) => S.smsAutoWhy(msg(p), ctx(c));
 // ---- the limits are what the settings text promises ----
 eq(S.SMS_AUTO_MAX, 3000, 'a purchase above 3000 riyals is always looked at by her');
 eq(S.SMS_AUTO_BATCH, 20, 'at most 20 additions in one look at the inbox');
-eq(S.SMS_AUTO_KEEP, 40, 'the undo list keeps the last 40');
+eq(S.SMS_AUTO_KEEP, 60, 'the undo list keeps the last 60 (1.16.0: it also lists links and ignored messages)');
 
 // ---- the one case that is added ----
 eq(why(), '', 'a plain riyal purchase from the inbox, after the switch was turned on, in an open month, is added');

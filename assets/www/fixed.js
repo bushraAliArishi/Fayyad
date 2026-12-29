@@ -325,7 +325,7 @@ function fxItemSheet(id) {
   hs.forEach(function (e) { if (e.a != null) last = e.a; });
   var shown = cur != null ? Math.abs(cur) : (last !== '' ? Math.abs(last) : '');
   var catOpts = CATS.map(function (c, i) { return '<option value="' + i + '"' + ((it ? it.c : 0) == i ? ' selected' : '') + '>' + c + '</option>'; }).join('');
-  var grOpts = GR.map(function (g) { return '<option value="' + g[0] + '"' + ((it ? it.g : 'bills') == g[0] ? ' selected' : '') + '>' + g[2] + ' ' + g[1] + '</option>'; }).join('');
+  var grOpts = GR.map(function (g) { return '<option value="' + g[0] + '"' + ((it ? it.g : 'bills') == g[0] ? ' selected' : '') + '>' + g[1] + '</option>'; }).join('');
   $('shb').innerHTML = '<h3>' + (it ? 'تعديل الثابت' : 'ثابت جديد') + '</h3>' +
     '<label>الاسم</label><input id="f1" value="' + esc(it ? it.n : '') + '" placeholder="مثلاً: إيجار">' +
     '<label>المبلغ الشهري (ريال)</label><input id="fxa" type="number" inputmode="decimal" min="0" value="' + shown + '">' +

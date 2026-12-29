@@ -38,7 +38,6 @@ import java.util.regex.Pattern;
 final class Bridge {
     private static final Pattern KEY = Pattern.compile("^[a-z0-9_.-]{1,40}$");
     private static final Pattern FILE = Pattern.compile("^[A-Za-z0-9._-]{1,80}$");
-    private static final Pattern HAS_LETTER = Pattern.compile(".*\\p{L}.*", Pattern.DOTALL);
     private static final Pattern REQ_ID = Pattern.compile("^[A-Za-z0-9_-]{1,40}$");
     private static final int MAX_VALUE = 1500000;
     /** A backup file the page may hand over to be saved (the same limit as for reading one back in MainActivity). */
@@ -203,7 +202,7 @@ final class Bridge {
     /**
      * Inbox messages newer than sinceStr (epoch ms), newest first, as a JSON array of {a: sender, b: body, d: date}.
      * sendersJson: a JSON array of sender names to keep; empty means every sender that has letters in its name
-     * (personal phone numbers are never returned).
+     * or is a short number of 3 to 6 digits (see SmsSenderPolicy). Personal phone numbers are never returned.
      */
     @JavascriptInterface
     public String readSms(String sinceStr, String sendersJson, String maxStr) {
@@ -249,7 +248,7 @@ final class Bridge {
                     if (!allow.contains(ad.toLowerCase(Locale.ROOT))) {
                         continue;
                     }
-                } else if (!HAS_LETTER.matcher(ad).matches()) {
+                } else if (!SmsSenderPolicy.readable(ad)) {
                     continue;
                 }
                 JSONObject o = new JSONObject();

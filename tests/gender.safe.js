@@ -13,7 +13,9 @@ const SAFE = new Set(('أبقيه أبني أبنيه أسئلتي أساسي أ
   /* 1.14.0, debts.js: "added to the remaining of ..." (لمتبقي: ل + متبقي, the remaining) */
   'لمتبقي ' +
   /* 1.15.1, sms.js: "on my own" (the app speaks about itself) and "automatic" */
-  'لحالي تلقائي').split(/\s+/));
+  'لحالي تلقائي ' +
+  /* 1.16.0, sms.js: "my accounts" (what the bank prints), "(the loan) is enough", "and the one that", "I do it", "and N remain" */
+  'حساباتي تكفي واللي أسويها وبقي').split(/\s+/));
 const PRE = '(?:وب|ول|فب|فل|[وفلبك])?';
 const LOOKS = [
   new RegExp('^' + PRE + '(?!ال)[\\u0621-\\u064A]{3,}ي$'),

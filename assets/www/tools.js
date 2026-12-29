@@ -138,7 +138,7 @@ function wkSheet(id) {
   var td = new Date(), dow = r ? r.dow : td.getDay(), f = r ? r.f : wkIso(td), first = wkFirstDay();
   var dayOpts = WK_DAYS.map(function (n, i) { return '<option value="' + i + '"' + (dow === i ? ' selected' : '') + '>' + n + '</option>'; }).join('');
   var catOpts = CATS.map(function (c, i) { return '<option value="' + i + '"' + ((r ? r.c : 0) === i ? ' selected' : '') + '>' + c + '</option>'; }).join('');
-  var grOpts = GR.map(function (g) { return '<option value="' + g[0] + '"' + ((r ? r.gr : 'car') === g[0] ? ' selected' : '') + '>' + g[2] + ' ' + g[1] + '</option>'; }).join('');
+  var grOpts = GR.map(function (g) { return '<option value="' + g[0] + '"' + ((r ? r.gr : 'car') === g[0] ? ' selected' : '') + '>' + g[1] + '</option>'; }).join('');
   var repOpts = '<option value="">لا</option>' + S.items.filter(function (i) { return i.rt == null; }).map(function (i) { return '<option value="' + esc(i.id) + '">' + esc(i.n) + '</option>'; }).join('');
   $('shb').innerHTML = '<h3>' + (r ? 'تعديل المصروف الأسبوعي' : 'مصروف أسبوعي جديد') + '</h3>' +
     '<label>الاسم</label><input id="w1" value="' + esc(r ? r.n : 'بنزين') + '">' +
