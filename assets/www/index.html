@@ -291,7 +291,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TK='<svg class="tk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.5 12.8l4.4 4.4 8.6-9.4"/></svg>';
 const fm=n=>D.hide?'••••':(Math.round(n*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
-function rows(m){const d=S.m[m];return[...S.items.filter(it=>it.rt==null||fxK(fxSY(),m)<it.rt).map(it=>{const e=d.v[it.id]||[0,0];return{k:it.id,n:it.n,c:it.c,g:it.g||'other',dd:it.dd||0,ro:ordId(it.id),pa:it.pa||'',via:e[2]||0,a:e[0],p:e[1],x:0,fx:it.fx?1:0}}),...d.x.map((e,i)=>({k:i,n:e[0],a:e[1],p:e[2],c:e[3],nt:e[4],pl:e[6],ix:e[7],g:e[8]||(e[6]?'inst':e[3]==2?'save':'other'),dd:e[9]||0,ro:100+i,pa:e[10]||'',via:e[11]||0,x:1}))]}
+function rows(m){const d=S.m[m];return[...S.items.filter(it=>it.rt==null||fxK(fxSY(),m)<it.rt).map(it=>{const e=d.v[it.id]||[0,0];return{k:it.id,n:it.n,c:it.c,g:it.g||'other',dd:it.dd||0,ro:ordId(it.id),pa:it.pa||'',via:e[2]||0,a:e[0],p:e[1],x:0,fx:it.fx?1:0}}),...d.x.map((e,i)=>({k:i,n:e[0],a:e[1],p:e[2],c:e[3],nt:e[4],pl:e[6],ix:e[7],g:e[8]||(e[6]?'inst':e[3]==2?'save':'other'),dd:e[9]||0,ro:100+i,pa:e[10]||'',via:e[11]||0,x:1})),...(window.GB&&GB.lines?GB.lines(D,fxSY(),m):[])]}
 const isW=o=>o.c==2&&o.a<0;
 function tot(m){const r=rows(m);const paid=r.reduce((t,o)=>t+(o.p&&!isW(o)?o.a:0),0),plan=r.reduce((t,o)=>t+(isW(o)?0:o.a),0);return{paid,plan,rem:msal(m)-paid,all:msal(m)-plan,r}}
 /* MEM remembers what the last draw of the SAME page showed (p: previous, c: current), so after a tap the numbers roll and the water rises
@@ -321,8 +321,8 @@ const isKid=(o,all)=>!!(o.pa&&all.some(q=>!q.x&&q.k==o.pa));
 const arrange=(rs,all)=>rs.filter(o=>!isKid(o,all)).flatMap(o=>[o,...rs.filter(c=>isKid(c,all)&&c.pa==o.k&&!o.x).sort((a,b)=>a.ro-b.ro)]);
 function row(o,i,all){const ks=o.x?[]:all.filter(c=>c.pa==o.k),kid=isKid(o,all),ksum=ks.reduce((q,c)=>q+c.a,0),left=o.p?0:o.a+ks.filter(c=>!c.p).reduce((q,c)=>q+c.a,0);
  const amt=ks.length?fm(o.a+ksum):(o.a?(isW(o)?'↓ سحب '+fm(-o.a):fm(o.a)):'-');
- const st=ks.length?(o.p?'تم التحويل':'باقي للتحويل '+fm(left)):(o.p?(isW(o)?'تم السحب':kid&&o.via?'مدفوع ضمن التحويل':'مدفوع'):'لم يُدفع');
- return `<div class="it ${kid?'kid ':''}${o.p?'p':o.a?'w':''}" style="animation-delay:${Math.min(i,14)*35}ms"><button class="ck" aria-pressed="${o.p?'true':'false'}" aria-label="تعليم ${esc(o.n)} كمدفوع" data-t="${o.x}|${o.k}">${o.p?TK:''}</button><button class="nm" data-e="${o.x}|${o.k}"><b>${kid?'↳ ':''}${o.fx?ic('pin','s')+' ':''}${esc(o.n)}</b><span class="mut"><span class="tag t${o.c==0?0:1}">${CATS[o.c]}</span>${o.ix?' • قسط '+esc(o.ix):''} • ${st}</span>${ks.length?`<span class="mut" style="display:block">أساسي ${fm(o.a)} + مرتبط ${fm(ksum)} (${ks.map(c=>esc(c.n)).join('، ')})</span>`:''}${o.nt?`<span class="mut" style="display:block">السبب: ${esc(o.nt)}</span>`:''}</button><span class="am ${isW(o)?'wd':''}">${amt}</span></div>`}
+ const st=ks.length?(o.p?'تم التحويل':'باقي للتحويل '+fm(left)):(o.p?(o.bx?'دخل الصندوق':isW(o)?'تم السحب':kid&&o.via?'مدفوع ضمن التحويل':'مدفوع'):'لم يُدفع');
+ return `<div class="it ${kid?'kid ':''}${o.p?'p':o.a?'w':''}" style="animation-delay:${Math.min(i,14)*35}ms"><button class="ck" aria-pressed="${o.p?'true':'false'}" aria-label="${o.bx?'تعديل مبلغ '+esc(o.n):'تعليم '+esc(o.n)+' كمدفوع'}" data-t="${o.bx?'b|'+o.bx:o.x+'|'+o.k}">${o.p?TK:''}</button><button class="nm" data-e="${o.bx?'b|'+o.bx:o.x+'|'+o.k}"><b>${kid?'↳ ':''}${o.fx?ic('pin','s')+' ':''}${o.bx?ic('box','s')+' ':''}${esc(o.n)}</b><span class="mut"><span class="tag t${o.c==0?0:1}">${CATS[o.c]}</span>${o.ix?' • قسط '+esc(o.ix):''} • ${st}</span>${ks.length?`<span class="mut" style="display:block">أساسي ${fm(o.a)} + مرتبط ${fm(ksum)} (${ks.map(c=>esc(c.n)).join('، ')})</span>`:''}${o.nt?`<span class="mut" style="display:block">السبب: ${esc(o.nt)}</span>`:''}</button><span class="am ${isW(o)?'wd':''}">${amt}</span></div>`}
 function month(){const t=tot(M),d=S.m[M],cr=d.cr||0,rem=t.rem+cr,pc=msal(M)?Math.max(0,Math.min(100,t.paid/msal(M)*100)):0;
  let h=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="mut">المتبقي الآن</div><div class="big ${rem<0?'neg':''}" aria-live="polite"><span data-c="${rem}">0</span> <small class="mut">ريال</small></div></div>${wheel(pc,M)}</div><div class="row2" style="margin-top:12px"><button class="gb" data-in="1" style="text-align:start"><div class="mut">الدخل هذي الفترة ${ic('pen','s')}</div><b>${fm(msal(M))}</b></button><div><div class="mut">لو انحسب كل المخطط</div><b class="${t.all+cr<0?'neg':''}">${fm(t.all+cr)}</b></div></div>${d.note?`<div class="mut" style="margin-top:10px">ملاحظة: ${esc(d.note)}</div>`:''}</div>`;
  h+=petCard(t,rem)+tilesHtml(t)+sgHtml(t,rem)+liveCards(t,rem)+(window.AI?AI.card():'')+splitMini(t);
@@ -563,6 +563,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(fxGuard(b))return;
  if(b.dataset.m)go('m',+b.dataset.m)
  else if(b.dataset.v)go(b.dataset.v,M)
+ else if((b.dataset.t||b.dataset.e||'').slice(0,2)=='b|')gbOpen((b.dataset.t||b.dataset.e).slice(2),fxSY(),M)
  else if(b.dataset.t){const[x,k]=b.dataset.t.split('|'),R=b.getBoundingClientRect(),on=toggle(+x,k,S.m[M]);save();render();if(on)burst(R.left+15,R.top+15)}
  else if(b.dataset.e){const[x,k]=b.dataset.e.split('|');sheet(+x,+x?+k:k)}
  else if(b.dataset.ai){if(!(window.AI&&AI.analyze(b)))runAI()}

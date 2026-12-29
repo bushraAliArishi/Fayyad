@@ -335,6 +335,26 @@ function evAddSaving(key, name, target, dateISO) {
   return pl;
 }
 
+/* ---------- the occasion's box: money she puts aside for it, month by month, with no limit ----------
+   The box itself (the numbers, the month chips, the amount editor, the lines it adds to the months) is in goals.js; it lives in D.ev.b[key]. */
+function evBox(key) { var b = D.ev && D.ev.b; return b && typeof b === 'object' && Object.prototype.hasOwnProperty.call(b, key) ? b[key] : null; }
+function evBoxBal(key) { return window.GB ? GB.bal(evBox(key)) : 0; }
+/* the amount the occasion already asks for ("how much do you want to put aside"): shown beside the box, never a limit */
+function evBoxTarget(key) { var m = evMeta(key); return m ? (m.custom ? (+m.c.t || 0) : (+(EV().f[key] || {}).t || 0)) : 0; }
+function evBoxTag(key) { var b = evBoxBal(key); return b > 0 ? ' • ' + ic('box', 's') + ' ' + fm(b) : ''; }
+function evBoxSection(key) { return window.gbBox ? '<label>صندوق تجميع (بدون حد)</label>' + gbBox('e:' + key) : ''; }
+/* the card of the Occasions page: what is in all the boxes (only when some box holds money); a tap opens that occasion */
+function evBoxCard() {
+  var L = window.GB ? GB.occList(D).filter(function (x) { return evMeta(x.key); }) : [], t = 0;
+  if (!L.length) return '';
+  L.forEach(function (x) { t += x.bal; });
+  return '<div class="card"><div class="mut">' + ic('box', 's') + ' في صناديق مناسباتك</div><div class="big">' + fm(t) + ' <small class="mut">ريال</small></div>' +
+    L.slice(0, 5).map(function (x) {
+      var m = evMeta(x.key);
+      return '<button class="gb" data-ev-open="' + esc(x.key + '|') + '" style="text-align:start;display:block;padding:8px 0;border-bottom:1px solid var(--ln)"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>' + icx(m.ic, 's') + ' ' + esc(m.n) + '</b><b>' + fm(x.bal) + '</b></div></button>';
+    }).join('') + (L.length > 5 ? '<div class="mut" style="margin-top:6px">و ' + (L.length - 5) + ' صناديق ثانية</div>' : '') + '</div>';
+}
+
 /* ---------- online update from Google's public holiday calendars ---------- */
 function evFeedKey(n) {
   if (/holiday|day off/i.test(n)) return null;
@@ -475,7 +495,7 @@ function evRow(o) {
   var act = m.custom
     ? '<span class="evk" aria-hidden="true" style="display:grid;place-items:center;border-color:transparent">' + ((m.c.rep && m.c.rep !== '0') ? ic('repeat', 's') : '') + '</span>'
     : '<button class="evk' + (f.on ? ' on' : '') + '" data-ev-bell="' + esc(o.key) + '" aria-pressed="' + (f.on ? 'true' : 'false') + '" aria-label="' + (f.on ? 'إلغاء متابعة ' : 'متابعة ') + esc(m.n) + '">' + ic(f.on ? 'bell' : 'bell-off') + '</button>';
-  return '<div class="evr"><button class="evb" data-ev-open="' + esc(o.key + '|' + o.cid) + '"><i class="evi" style="--c:' + EVCOL[m.cat] + '">' + icx(m.ic) + '</i><span style="min-width:0"><b>' + esc(m.n) + '</b><span class="mut" style="display:block">' + sub + ' ' + evTag(o) + '</span>' + (f.on ? '<span class="mut" style="display:block;color:var(--ac)">' + evLeadSum(f.lead) + '</span>' : '') + '</span></button>' + act + '</div>';
+  return '<div class="evr"><button class="evb" data-ev-open="' + esc(o.key + '|' + o.cid) + '"><i class="evi" style="--c:' + EVCOL[m.cat] + '">' + icx(m.ic) + '</i><span style="min-width:0"><b>' + esc(m.n) + '</b><span class="mut" style="display:block">' + sub + ' ' + evTag(o) + evBoxTag(o.key) + '</span>' + (f.on ? '<span class="mut" style="display:block;color:var(--ac)">' + evLeadSum(f.lead) + '</span>' : '') + '</span></button>' + act + '</div>';
 }
 
 function evListCard() {
@@ -507,7 +527,7 @@ function evCatList() {
     var act = m.custom
       ? '<span class="evk" aria-hidden="true" style="display:grid;place-items:center;border-color:transparent">' + ((m.c.rep && m.c.rep !== '0') ? ic('repeat', 's') : '') + '</span>'
       : '<button class="evk' + (f.on ? ' on' : '') + '" data-ev-bell="' + esc(m.key) + '" aria-pressed="' + (f.on ? 'true' : 'false') + '" aria-label="' + (f.on ? 'إلغاء متابعة ' : 'متابعة ') + esc(m.n) + '">' + ic(f.on ? 'bell' : 'bell-off') + '</button>';
-    return '<div class="evr"><button class="evb" data-ev-open="' + esc(m.key + '|' + (o ? o.cid : '')) + '"><i class="evi" style="--c:' + EVCOL[m.cat] + '">' + icx(m.ic) + '</i><span style="min-width:0"><b>' + esc(m.n) + '</b><span class="mut" style="display:block">' + sub + '</span>' + (f.on ? '<span class="mut" style="display:block;color:var(--ac)">' + evLeadSum(f.lead) + '</span>' : '') + '</span></button>' + act + '</div>';
+    return '<div class="evr"><button class="evb" data-ev-open="' + esc(m.key + '|' + (o ? o.cid : '')) + '"><i class="evi" style="--c:' + EVCOL[m.cat] + '">' + icx(m.ic) + '</i><span style="min-width:0"><b>' + esc(m.n) + '</b><span class="mut" style="display:block">' + sub + evBoxTag(m.key) + '</span>' + (f.on ? '<span class="mut" style="display:block;color:var(--ac)">' + evLeadSum(f.lead) + '</span>' : '') + '</span></button>' + act + '</div>';
   }).join('');
   if (!items.length) {
     h += '<div class="mut" style="margin-bottom:8px">' + (q ? 'ما لقيت «' + esc(EVS.q.trim()) + '» في القائمة.' : 'ما فيه مناسبات في هذا القسم بعد.') + '</div><div class="rw">' + (q ? '<button class="bt g" data-ev-web="' + esc(EVS.q.trim()) + '">ابحثي عنها في الإنترنت</button><button class="bt" data-ev-new="" data-ev-name="' + esc(EVS.q.trim()) + '">أضيفيها بنفسك</button>' : '<button class="bt" data-ev-new="">+ أضيفي مناسبة</button>') + '</div>';
@@ -532,14 +552,14 @@ function evPage() {
   var a = $('app');
   a.classList.remove('noan');
   if (!EVS.y) evInitView();
-  a.innerHTML = evNotifCard() + evNextCard() + evCalCard() + evListCard() + evCatalogCard() + evUpdateCard();
+  a.innerHTML = evNotifCard() + evNextCard() + evBoxCard() + evCalCard() + evListCard() + evCatalogCard() + evUpdateCard();
   evBindSearch();
 }
 function evRedraw() {
   var a = $('app'), y = window.scrollY;
   a.classList.add('noan');
   if (!EVS.y) evInitView();
-  a.innerHTML = evNotifCard() + evNextCard() + evCalCard() + evListCard() + evCatalogCard() + evUpdateCard();
+  a.innerHTML = evNotifCard() + evNextCard() + evBoxCard() + evCalCard() + evListCard() + evCatalogCard() + evUpdateCard();
   evBindSearch();
   window.scrollTo(0, y);
 }
@@ -595,6 +615,7 @@ function evSheet(key, cid) {
     '<div class="rw"><button class="bt ' + (st.on ? '' : 'g') + '" id="evf" aria-pressed="' + st.on + '">' + (st.on ? ic('bell') + ' أتابعها' : ic('bell-off') + ' ما أتابعها') + '</button></div>' +
     '<label>ذكّريني</label>' + evChips(st.lead) + '<div class="mut" id="evlw" style="margin-top:6px"></div>' + dateInput +
     '<label>أبي أدخر لها (ريال، اختياري)</label><input id="evt" type="number" inputmode="decimal" min="0" value="' + (st.t || '') + '"><div class="pv" id="evpv" style="display:none"></div><div class="rw" id="evsvw" style="display:none"><button class="bt g" id="evsv">ضيفيه كبند ادخار في الميزانية</button></div>' +
+    evBoxSection(key) +
     (isList || m.cat === 'fair' ? '<div class="rw"><button class="bt g" id="evsr">ابحثي عن الموعد في الإنترنت</button></div>' : '') +
     '<div class="rw"><button class="bt" id="evok">حفظ</button><button class="bt g" id="evcl2">إغلاق</button></div><div id="evsh" data-d="' + (o ? o.date : '') + '" hidden></div>';
   openSh();
@@ -656,8 +677,9 @@ function evCustomSheet(id, pre) {
     '<label>الرمز</label><div style="display:flex;flex-wrap:wrap;gap:6px" id="evic">' + EVICONS.map(function (x) { return '<button class="bt evc ' + (x === icn ? '' : 'g') + '" data-ev-ic="' + x + '" aria-pressed="' + (x === icn) + '" aria-label="' + EVICN[x] + '" style="font-size:18px">' + ic(x) + '</button>'; }).join('') + '</div>' +
     '<label>مبلغ الهدية أو المصروف (ريال، اختياري)</label><input id="evt" type="number" inputmode="decimal" min="0" value="' + ((c && c.t) || '') + '">' +
     '<div class="pv" id="evpv" style="display:none"></div><div class="rw" id="evsvw" style="display:none"><button class="bt g" id="evsv">ضيفيه كبند ادخار في الميزانية</button></div>' +
+    (add ? '<div class="mut" style="margin-top:10px">' + ic('box', 's') + ' بعد ما تحفظين المناسبة تقدرين تجمعين لها في صندوق بدون حد.</div>' : evBoxSection('c:' + c.id)) +
     '<label>ملاحظة (اختياري)</label><input id="evnt" value="' + esc((c && c.note) || '') + '">' +
-    '<div class="rw"><button class="bt" id="evok">حفظ</button>' + (add ? '' : '<button class="bt d" id="evdel">حذف</button>') + '<button class="bt g" id="evcl2">إلغاء</button></div><div id="evsh" data-d="' + esc(nx ? nx.date : d0) + '" hidden></div>';
+    '<div class="rw"><button class="bt" id="evok">حفظ</button>' + (add ? '' : '<button class="bt d" id="evdel">حذف</button>') + '<button class="bt g" id="evcl2">إلغاء</button></div><div class="mut" id="evdn" style="margin-top:6px" aria-live="polite"></div><div id="evsh" data-d="' + esc(nx ? nx.date : d0) + '" hidden></div>';
   openSh();
   evBindChips(st.lead);
   $('evic').querySelectorAll('[data-ev-ic]').forEach(function (b) {
@@ -700,7 +722,12 @@ function evCustomSheet(id, pre) {
   };
   $('evcl2').onclick = closeSh;
   if (!add) $('evdel').onclick = function () {
-    if (!this.dataset.s) { this.dataset.s = 1; this.textContent = 'تأكيد الحذف'; return; }
+    if (!this.dataset.s) {
+      this.dataset.s = 1; this.textContent = 'تأكيد الحذف';
+      if (evBoxBal('c:' + c.id) > 0) $('evdn').textContent = 'المبالغ اللي دخلت صندوقها تبقى في أشهرها كبنود عادية، وما يتغير شي في ميزانية أي شهر.';
+      return;
+    }
+    if (window.GB) { GB.settle(D, 'e:c:' + c.id); if (D.ev && D.ev.b) delete D.ev.b['c:' + c.id]; }
     e.c.splice(e.c.indexOf(c), 1); save(); evSync(); closeSh(); evRedraw();
   };
   $('evsv').onclick = function () {

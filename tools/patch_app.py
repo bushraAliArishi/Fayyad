@@ -296,5 +296,19 @@ rep("mo=S.goal/12,gl=D.goals.find(x=>!x.done),need=gl?Math.max(0,gl.p-savings())
 # when the extra saving does not shorten the time (the same number of whole months either way) the sentence says so, instead of "from 2 to 2"
 rep('يقرب من ${n0} إلى ${n1} شهر.`', '${n0===n1?`يبقى له ${n0} شهر حتى مع هذا التوفير`:`يقرب من ${n0} إلى ${n1} شهر`}.`')
 
+
+# 1.13.0: the savings boxes (goals.js) are lines of the month. rows() asks goals.js for the paid saving line of every box that has a tick in this month;
+# such a line has bx (the ref of its box) and is drawn like an entry, but a tap on it opens the box's amount sheet instead of ticking it paid.
+rep("ro:100+i,pa:e[10]||'',via:e[11]||0,x:1}))]}",
+    "ro:100+i,pa:e[10]||'',via:e[11]||0,x:1})),...(window.GB&&GB.lines?GB.lines(D,fxSY(),m):[])]}")
+rep("(o.p?(isW(o)?'تم السحب':kid&&o.via?'مدفوع ضمن التحويل':'مدفوع'):'لم يُدفع')",
+    "(o.p?(o.bx?'دخل الصندوق':isW(o)?'تم السحب':kid&&o.via?'مدفوع ضمن التحويل':'مدفوع'):'لم يُدفع')")
+rep('aria-label="تعليم ${esc(o.n)} كمدفوع" data-t="${o.x}|${o.k}">',
+    'aria-label="${o.bx?\'تعديل مبلغ \'+esc(o.n):\'تعليم \'+esc(o.n)+\' كمدفوع\'}" data-t="${o.bx?\'b|\'+o.bx:o.x+\'|\'+o.k}">')
+rep('<button class="nm" data-e="${o.x}|${o.k}"><b>${kid?\'↳ \':\'\'}${o.fx?ic(\'pin\',\'s\')+\' \':\'\'}${esc(o.n)}</b>',
+    '<button class="nm" data-e="${o.bx?\'b|\'+o.bx:o.x+\'|\'+o.k}"><b>${kid?\'↳ \':\'\'}${o.fx?ic(\'pin\',\'s\')+\' \':\'\'}${o.bx?ic(\'box\',\'s\')+\' \':\'\'}${esc(o.n)}</b>')
+rep(" else if(b.dataset.t){const[x,k]=b.dataset.t.split('|'),R=b.getBoundingClientRect(),on=toggle(+x,k,S.m[M]);",
+    " else if((b.dataset.t||b.dataset.e||'').slice(0,2)=='b|')gbOpen((b.dataset.t||b.dataset.e).slice(2),fxSY(),M)\n else if(b.dataset.t){const[x,k]=b.dataset.t.split('|'),R=b.getBoundingClientRect(),on=toggle(+x,k,S.m[M]);")
+
 open(OUT, 'w', encoding='utf-8').write(s)
 print('index.html written:', len(s), 'bytes')

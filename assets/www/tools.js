@@ -226,7 +226,8 @@ var selOn = false, selM = 0, selKeys = {}, selConfirm = false, selSwallow = fals
   document.head.appendChild(s);
 })();
 function selRows() { return Array.prototype.slice.call(document.querySelectorAll('#app .it')); }
-function selKey(row) { var n = row.querySelector('.nm'); return n && n.dataset.e ? n.dataset.e : ''; }
+/* a line that is drawn from a savings box (its key starts with 'b|') is not an entry of the month, so it is never selected or deleted here */
+function selKey(row) { var n = row.querySelector('.nm'); return n && n.dataset.e && n.dataset.e.slice(0, 2) !== 'b|' ? n.dataset.e : ''; }
 function selCount() { return Object.keys(selKeys).length; }
 function selMark() {
   var have = {};
