@@ -25,18 +25,19 @@
   function closed(y, m) { return typeof W.fxLocked === 'function' && !!W.fxLocked(y, m); }
 
   /* the pay period a date belongs to: the same rule as curBlock() of the page (a salary covers the days from its pay day on); null for a date that is not usable */
-  function blockOf(date, pay) {
-    var a = DATE.exec(String(date || '')), p = (+pay) > 0 ? (+pay) | 0 : FALLBACK_PAY_DAY, y, m;
+  function blockOf(date, pay, nx) {
+    var a = DATE.exec(String(date || '')), p = (+pay) > 0 ? (+pay) | 0 : FALLBACK_PAY_DAY, y, m, k = (+nx) > 0 ? (+nx) | 0 : 0;
     if (!a) return null;
     y = +a[1]; m = +a[2];
     if (m < 1 || m > 12 || +a[3] < 1 || +a[3] > 31) return null;
     if (+a[3] < p) { m--; if (m < 1) { m = 12; y--; } }
+    m += k; while (m > 12) { m -= 12; y++; }   /* 1.20.0: nx = how many pay periods after the one of the date it counts in */
     return { y: y, m: m };
   }
   /* what a debt moves: the money she borrowed comes in (+), the money she lent goes out (-) */
   function sign(d) { return d && d.dir === 'owed' ? -1 : 1; }
   function stamp(d, pay) {
-    var b = blockOf(d && d.date, pay), a = num(d && d.amt);
+    var b = blockOf(d && d.date, pay, d && d.nx), a = num(d && d.amt);
     return b && a ? { k: key(b.y, b.m), a: r2(sign(d) * a) } : null;
   }
   function counted(d) { return valid(d && d.cn) ? d.cn : null; }
@@ -126,7 +127,7 @@
         if (!d || typeof d !== 'object') return '';
         var amt = num(d.amt), r = owedLeft(d), pd = amt - r, c = counted(d), st = '', b;
         if (c) st = '<div class="mut" style="margin-top:4px">' + ic('check', 's') + ' محسوب في متبقي ' + esc(per(c.k)) + ' (' + sg(c.a) + ')</div>';
-        else if ((b = blockOf(d.date, D.pay)) && !closed(b.y, b.m)) st = '<div class="rw" style="margin-top:6px"><button class="bt g" data-dc="' + i + '">تسجيله في متبقي ' + esc(covName(b.m)) + '</button></div>';
+        else if ((b = blockOf(d.date, D.pay, d.nx)) && !closed(b.y, b.m)) st = '<div class="rw" style="margin-top:6px"><button class="bt g" data-dc="' + i + '">تسجيله في متبقي ' + esc(covName(b.m)) + '</button></div>';
         return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><div style="min-width:0"><b>' + esc(t(d.who)) + ' • ' + esc(t(d.what)) + '</b>' +
           '<div class="mut">' + (d.dir === 'owe' ? 'عليّ' : 'لي') + ' • ' + esc(t(d.date)) + (d.why ? ' • السبب: ' + esc(d.why) : '') + '</div></div><b>' + fm(amt) + '</b></div>' +
           '<div class="bar"><i data-w="' + (amt ? pd / amt * 100 : 0) + '"></i></div>' +
@@ -149,7 +150,7 @@
     openSh(); $('dc').onclick = closeSh;
     var sel = $('d7');
     function sync() {
-      var dir = $('d1').value, a = num($('d5').value), b = blockOf($('d6').value || today(), D.pay), op = !!b && !closed(b.y, b.m), n = $('d7n'), where = b ? per(key(b.y, b.m)) : '';
+      var dir = $('d1').value, a = num($('d5').value), b = blockOf($('d6').value || today(), D.pay, d.nx), op = !!b && !closed(b.y, b.m), n = $('d7n'), where = b ? per(key(b.y, b.m)) : '';
       $('d7l').textContent = dir === 'owed' ? 'ينخصم من متبقي الفترة؟' : 'يضاف لمتبقي الفترة؟';
       if (fz) { sel.value = '1'; sel.disabled = true; n.textContent = 'انحسب في ' + per(cur.k) + ' (فترة مقفلة) وما يتغير.'; return; }
       sel.disabled = !op; sel.value = op ? want : '0';

@@ -167,6 +167,12 @@
     openSettings: function () { if (N) { try { N.openAppSettings(); } catch (e) {} } },
     sms: function () { if (!N) return 'na'; try { return N.smsStatus(); } catch (e) { return 'na'; } },
     askSms: function () { if (N) { try { N.requestSms(); } catch (e) {} } },
+    /* 1.20.0: a bank message reaches the app the moment it arrives (SMS edition): 'unavailable' | 'need' | 'on' | 'off', 'na' without the app */
+    live: function () { if (!N) return 'na'; try { return N.smsLive ? N.smsLive() : 'unavailable'; } catch (e) { return 'na'; } },
+    askLive: function () { if (N) { try { N.requestSmsLive(); } catch (e) {} } },
+    liveSet: function (on) { if (N) { try { N.smsLiveSet(on ? '1' : '0'); } catch (e) {} } },
+    watch: function (o) { if (N) { try { N.smsWatch(JSON.stringify(o)); } catch (e) {} } },
+    note: function (t, b) { if (N) { try { N.smsNote(String(t), String(b)); } catch (e) {} } },
     shared: function () { if (!N) return ''; try { return N.takeShared() || ''; } catch (e) { return ''; } },
     openInfo: function () { if (N) { try { N.openAppInfo(); } catch (e) {} } },
     readSms: function (since, senders, max) {

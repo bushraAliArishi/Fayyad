@@ -6,8 +6,9 @@
 What it checks (every line is a rule of the security review, so a later change that breaks one cannot ship unnoticed):
   - package, versionCode and versionName are the ones expected;
   - the app is not debuggable, does not allow backups, does not allow clear-text traffic and has no custom network security config;
-  - the permissions are exactly INTERNET, RECEIVE_BOOT_COMPLETED, POST_NOTIFICATIONS (+ READ_SMS in the SMS edition only);
-  - every component says explicitly whether it is exported; only MainActivity is; there is no service and no content provider;
+  - the permissions are exactly INTERNET, RECEIVE_BOOT_COMPLETED, POST_NOTIFICATIONS (+ READ_SMS and RECEIVE_SMS in the SMS edition only);
+  - every component says explicitly whether it is exported; only MainActivity is, and (SMS edition only) SmsReceiver, guarded by the system-only BROADCAST_SMS permission and answering
+    nothing but SMS_RECEIVED; there is no service and no content provider;
   - MainActivity answers exactly three intents (open from the launcher, share text, process text), text/plain only, no web links or custom schemes;
   - targetSdk is not below 33.
 The apk is read with aapt2 (the same tool that built it). Exit code 0 = every rule holds."""
@@ -18,6 +19,10 @@ import sys
 
 BASE_PERMISSIONS = {'android.permission.INTERNET', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.POST_NOTIFICATIONS'}
 SMS_PERMISSION = 'android.permission.READ_SMS'
+SMS_RECEIVE_PERMISSION = 'android.permission.RECEIVE_SMS'   # 1.20.0: the SMS edition also receives a message the moment it arrives
+SMS_RECEIVER = 'SmsReceiver'
+SMS_RECEIVED = 'android.provider.Telephony.SMS_RECEIVED'
+SMS_GUARD = 'android.permission.BROADCAST_SMS'   # only the system may send the broadcast: it is the one exported receiver
 MAIN_ACTIVITY = 'MainActivity'
 MAIN_ACTIONS = {'android.intent.action.MAIN', 'android.intent.action.SEND', 'android.intent.action.PROCESS_TEXT'}
 MIN_TARGET_SDK = 33
@@ -90,7 +95,7 @@ def audit(text, package, version_code, version_name, sms):
     if target < MIN_TARGET_SDK:
         bad.append('targetSdkVersion is %d, below %d' % (target, MIN_TARGET_SDK))
 
-    want = set(BASE_PERMISSIONS) | ({SMS_PERMISSION} if sms else set())
+    want = set(BASE_PERMISSIONS) | ({SMS_PERMISSION, SMS_RECEIVE_PERMISSION} if sms else set())
     have = {p.attrs.get('name') for p in root.find('uses-permission')}
     for extra in sorted(have - want):
         bad.append('permission %s is requested but not allowed in this edition' % extra)
@@ -118,10 +123,22 @@ def audit(text, package, version_code, version_name, sms):
             exported = c.attrs.get('exported')
             if exported is None:
                 bad.append('%s %s does not say whether it is exported' % (kind, name))
+            elif exported is True and name == SMS_RECEIVER and kind == 'receiver':
+                if not sms:
+                    bad.append('receiver %s exists in an edition that does not read messages' % name)
+                elif c.attrs.get('permission') != SMS_GUARD:
+                    bad.append('receiver %s is exported without the system-only guard %s' % (name, SMS_GUARD))
+                else:
+                    acts = {x.attrs.get('name') for f in c.find('intent-filter') for x in f.find('action')}
+                    if acts != {SMS_RECEIVED}:
+                        bad.append('receiver %s answers %s, expected only %s' % (name, sorted(acts), SMS_RECEIVED))
             elif exported is True and name != MAIN_ACTIVITY:
                 bad.append('%s %s is exported' % (kind, name))
             elif exported is False and name == MAIN_ACTIVITY:
                 bad.append('the launcher activity is not exported')
+
+    if sms and not any(short(str(c.attrs.get('name'))) == SMS_RECEIVER for c in app.find('receiver')):
+        bad.append('receiver %s is expected in the SMS edition but missing' % SMS_RECEIVER)
 
     mains = [c for c in app.find('activity') if short(str(c.attrs.get('name'))) == MAIN_ACTIVITY]
     if len(mains) != 1:

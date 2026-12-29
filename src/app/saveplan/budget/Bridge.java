@@ -36,6 +36,8 @@ import java.util.regex.Pattern;
 
 /** The only door between the page and the phone. Exposed to JavaScript as window.SPNative. */
 final class Bridge {
+    /** 1.20.0: what the SMS receiver may know without the page: whether live receiving is on, and her choice of senders (see SmsWatch). */
+    static final String SMS_PREFS = "sp_sms";
     private static final Pattern KEY = Pattern.compile("^[a-z0-9_.-]{1,40}$");
     private static final Pattern FILE = Pattern.compile("^[A-Za-z0-9._-]{1,80}$");
     private static final Pattern REQ_ID = Pattern.compile("^[A-Za-z0-9_-]{1,40}$");
@@ -187,6 +189,73 @@ final class Bridge {
                 a.requestSmsPerm();
             }
         });
+    }
+
+    // ---- 1.20.0: a bank message reaches the app the moment it arrives (SMS edition only; the other builds say "unavailable") ----
+
+    /** "unavailable" (this build cannot receive), "need" (no permission yet), "on" or "off" (her switch). */
+    @JavascriptInterface
+    public String smsLive() {
+        if (!a.declares(Manifest.permission.RECEIVE_SMS)) {
+            return "unavailable";
+        }
+        if (Build.VERSION.SDK_INT >= 23 && a.checkSelfPermission(Manifest.permission.RECEIVE_SMS) != PackageManager.PERMISSION_GRANTED) {
+            return "need";
+        }
+        return a.getSharedPreferences(SMS_PREFS, Context.MODE_PRIVATE).getBoolean("live", true) ? "on" : "off";
+    }
+
+    @JavascriptInterface
+    public void requestSmsLive() {
+        a.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                a.requestSmsLivePerm();
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void smsLiveSet(String on) {
+        a.getSharedPreferences(SMS_PREFS, Context.MODE_PRIVATE).edit().putBoolean("live", "1".equals(on)).apply();
+    }
+
+    /** The senders she follows, as the page keeps them: {m: "all"|"pick", s: [picked], x: [turned off], k: [senders that already gave a bank message]}. Stored as lower-case lines. */
+    @JavascriptInterface
+    public void smsWatch(String json) {
+        try {
+            JSONObject o = new JSONObject(json);
+            a.getSharedPreferences(SMS_PREFS, Context.MODE_PRIVATE).edit()
+                    .putString("mode", "pick".equals(o.optString("m")) ? "pick" : "all")
+                    .putString("senders", lines(o.optJSONArray("s")))
+                    .putString("skip", lines(o.optJSONArray("x")))
+                    .putString("known", lines(o.optJSONArray("k")))
+                    .apply();
+        } catch (JSONException e) {
+            // a list the page could not write: the old one stays
+        }
+    }
+
+    private static String lines(JSONArray arr) {
+        StringBuilder sb = new StringBuilder();
+        if (arr != null) {
+            for (int i = 0; i < arr.length() && i < 80; i++) {
+                String s = arr.optString(i, "").trim().toLowerCase(Locale.ROOT);
+                if (!s.isEmpty() && s.length() <= 40 && s.indexOf('\n') < 0) {
+                    sb.append(sb.length() == 0 ? "" : "\n").append(s);
+                }
+            }
+        }
+        return sb.toString();
+    }
+
+    /** What the page did with a message that arrived while the app was in the background: one quiet notice, with no amount and no name in it. */
+    @JavascriptInterface
+    public void smsNote(String title, String body) {
+        if (title == null || body == null || !"on".equals(smsLive())) {
+            return;
+        }
+        SmsNote.post(a, title.length() > 60 ? title.substring(0, 60) : title, body.length() > 160 ? body.substring(0, 160) : body);
     }
 
     @JavascriptInterface

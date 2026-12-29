@@ -97,5 +97,17 @@ const r0 = rem(DR, 2026, 8); const dd = DR.debts[0]; DB.settle(DR, dd); DR.debts
 ok(r0 === 100 - 10 - 1100 && rem(DR, 2026, 8) === r0, 'deleting a counted loan from a period that is over leaves that period\'s remaining exactly as it was');
 ok(DB.left({ amt: 500, pays: [{ a: 120 }, { a: 30.5 }] }) === 349.5 && DB.left({ amt: 5 }) === 5 && DB.left(null) === 0, 'what is left of a debt');
 
+// ---- 1.20.0: a loan that counts in the pay period AFTER the one of its date (money that arrives the day before the pay day is next period's money) ----
+const BN = (d, p, nx) => { const b = DB.blockOf(d, p, nx); return b ? b.y + '-' + b.m : null; };
+ok(BN('2026-12-24', 26, 1) === '2026-12' && BN('2026-12-24', 26, 0) === '2026-11' && BN('2026-12-24', 26) === '2026-11', 'next period: Dec 24 (period 11) counts in period 12; without nx nothing moves');
+ok(BN('2026-12-30', 26, 1) === '2027-1' && BN('2026-11-27', 26, 1) === '2026-12' && BN('2026-12-11', 26, 2) === '2027-1', 'next period: it crosses the year, and two periods ahead works the same');
+ok(BN('2026-12-24', 26, -1) === '2026-11' && BN('2026-12-24', 26, 'x') === '2026-11' && BN('2026-12-24', 26, null) === '2026-11', 'next period: a negative or junk shift means no shift');
+const dadLoan = { id: 'd9', dir: 'owe', who: 'بابا', what: 'سلفة', why: '', amt: 200, date: '2026-12-24', nx: 1, pays: [] };
+ok(JSON.stringify(DB.stamp(dadLoan, 26)) === '{"k":"2026-12","a":200}' && JSON.stringify(DB.stamp(Object.assign({}, dadLoan, { nx: undefined }), 26)) === '{"k":"2026-11","a":200}', 'next period: the snapshot of a loan sits in the next period; the same loan without nx sits in its own');
+const dl = Object.assign({}, dadLoan);
+ok(DB.apply(dl, true, 26) === 'on' && dl.cn.k === '2026-12' && DB.apply(dl, true, 26) === 'on' && dl.cn.k === '2026-12', 'next period: counting it (again, after an edit) keeps it in the next period');
+ok(DB.flow({ debts: [dl] }, 2026, 12) === 200 && DB.flow({ debts: [dl] }, 2026, 11) === 0, 'next period: only period 12 gets the money');
+const dlOver = Object.assign({}, dadLoan, { date: '2026-10-24' });
+ok(DB.apply(dlOver, true, 26) === 'closed' && !dlOver.cn, 'next period: a loan whose next period is over is not counted (nothing changes)');
 console.log(' (1.14.0 loans in the remaining: done)');
 console.log(bad ? bad + ' FAILED of ' + n : 'all ' + n + ' debts checks pass'); process.exit(bad ? 1 : 0);

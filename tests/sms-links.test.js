@@ -182,5 +182,16 @@ const badE = {
 };
 Object.keys(badE).forEach(k => eq(S.smsAutoOk(badE[k]), false, 'an undo entry with ' + k + ' is refused'));
 
+
+// ---- 1.20.0: a loan or extra income that counts in the pay period after the message's ----
+const LNX = good({ nx: 1 }), INX = good({ a: 'inc', nm: 'بابا', who: undefined, nx: 1 });
+eq([S.smsLinkOk(LNX), S.smsLinkOk(INX)], [true, true], 'next period: a loan link and an income link may carry nx');
+const badNx = { 'nx on a salary link': good({ a: 'sal', who: undefined, nx: 1 }), 'nx on an item link': good({ k: 'out', a: 'item', it: 'i1', itn: 'x', who: undefined, nx: 1 }), 'nx on a new-expense link': good({ k: 'out', a: 'new', who: undefined, nx: 1 }), 'nx 2': good({ nx: 2 }), 'nx true': good({ nx: true }), 'nx 0': good({ nx: 0 }), 'nx as text': good({ nx: '1' }) };
+Object.keys(badNx).forEach(k => eq(S.smsLinkOk(badNx[k]), false, 'next period: a link with ' + k + ' is refused'));
+eq(S.smsLinkOpts(LNX, mp(), null), { v: 'loan', who: 'عبدالعزيز', name: 'عبدالعزيز', amt: 100, nx: 1 }, 'next period: a loan link hands nx to the apply step');
+eq(S.smsLinkOpts(INX, mp(), null), { v: 'inc', name: 'بابا', amt: 100, nx: 1 }, 'next period: so does an income link');
+eq(S.smsLinkOpts(LL, mp(), null).nx, undefined, 'next period: a link without nx makes options without it');
+eq([S.smsLinkLabel(LNX).indexOf('الفترة اللي بعدها') > 0, S.smsLinkLabel(LL).indexOf('الفترة اللي بعدها') < 0], [true, true], 'next period: the label of the link says so (only when it counts there)');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

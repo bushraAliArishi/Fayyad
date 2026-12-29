@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
     private static final int REQ_NOTIF = 11;
     private static final int REQ_PICK = 12;
     private static final int REQ_SMS = 13;
+    private static final int REQ_LIVE = 14;
     private static final String HOME = "file:///android_asset/www/index.html";
     /** The most text taken from another app's Share, and the biggest backup file read back in. */
     private static final int MAX_SHARED_CHARS = 20000;
@@ -38,9 +39,24 @@ public class MainActivity extends Activity {
     private Db db;
     private String shared;
 
+    /** For the SMS receiver (1.20.0): the open screen while it lives, and whether it is on the display right now. Cleared when the activity is destroyed. */
+    private static volatile MainActivity current;
+    private static volatile boolean front;
+
+    /** The screen the receiver may talk to, or null when the page is not alive. */
+    static MainActivity live() {
+        MainActivity m = current;
+        return m != null && !m.isFinishing() && m.web != null ? m : null;
+    }
+
+    static boolean inFront() {
+        return front;
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        current = this;
         db = new Db(this);
         Reminders.ensureChannel(this);
         grabShared(getIntent());
@@ -185,7 +201,43 @@ public class MainActivity extends Activity {
                 return;
             }
             p.edit().putBoolean("asked_sms", true).apply();
-            requestPermissions(new String[] { Manifest.permission.READ_SMS }, REQ_SMS);
+            // the SMS edition also asks for the receiving permission: it is in the same group, so it is one question
+            requestPermissions(declares(Manifest.permission.RECEIVE_SMS)
+                    ? new String[] { Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS }
+                    : new String[] { Manifest.permission.READ_SMS }, REQ_SMS);
+            return;
+        }
+        runJs("window.__smsChanged&&window.__smsChanged()");
+    }
+
+    /** True when this build asks for the permission in its manifest (the plain and friends' builds do not ask for any SMS permission). */
+    boolean declares(String permission) {
+        try {
+            String[] have = getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_PERMISSIONS).requestedPermissions;
+            if (have != null) {
+                for (String h : have) {
+                    if (permission.equals(h)) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            // fall through
+        }
+        return false;
+    }
+
+    /** 1.20.0: the permission to receive a message the moment it arrives (SMS edition). Same shape as requestSmsPerm. */
+    void requestSmsLivePerm() {
+        if (Build.VERSION.SDK_INT >= 23 && declares(Manifest.permission.RECEIVE_SMS) && checkSelfPermission(Manifest.permission.RECEIVE_SMS) != PackageManager.PERMISSION_GRANTED) {
+            SharedPreferences p = getSharedPreferences("sp_ui", MODE_PRIVATE);
+            boolean asked = p.getBoolean("asked_live", false);
+            if (asked && !shouldShowRequestPermissionRationale(Manifest.permission.RECEIVE_SMS)) {
+                openAppInfo();
+                return;
+            }
+            p.edit().putBoolean("asked_live", true).apply();
+            requestPermissions(new String[] { Manifest.permission.RECEIVE_SMS }, REQ_LIVE);
             return;
         }
         runJs("window.__smsChanged&&window.__smsChanged()");
@@ -216,7 +268,7 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(code, perms, res);
         if (code == REQ_NOTIF) {
             runJs("window.__notifChanged&&window.__notifChanged()");
-        } else if (code == REQ_SMS) {
+        } else if (code == REQ_SMS || code == REQ_LIVE) {
             runJs("window.__smsChanged&&window.__smsChanged()");
         }
     }
@@ -303,8 +355,16 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        front = false;
+        runJs("window.__paused&&window.__paused()");
+        super.onPause();
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        front = true;
         runJs("window.__resumed&&window.__resumed()");
     }
 
@@ -333,6 +393,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (current == this) {
+            current = null;
+            front = false;
+        }
         Bridge.cancelAllAi();
         if (web != null) {
             web.removeJavascriptInterface("SPNative");

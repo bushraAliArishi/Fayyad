@@ -28,8 +28,8 @@ if [ "$SHARE" = "1" ]; then
   ASSETS="build/share/assets"
   EXTRA_LINK="--custom-package app.saveplan.budget"   # R.java stays in the original package, so the Java code is the same in both apps
 elif [ "$WITH_SMS" = "1" ]; then OUT="${OUT:-build/Fayyad-SMS.apk}"; else OUT="${OUT:-build/Fayyad.apk}"; fi
-VCODE="${VCODE:-31}"
-VNAME="${VNAME:-1.19.1}"
+VCODE="${VCODE:-32}"
+VNAME="${VNAME:-1.20.0}"
 
 [ -f "$ANDROID_JAR" ] || { echo "android.jar not found: $ANDROID_JAR" >&2; exit 1; }
 
@@ -42,7 +42,7 @@ if [ "$SHARE" = "1" ]; then
   python3 -I tools/share_patch.py
 fi
 if [ "$WITH_SMS" != "1" ]; then
-  grep -v 'android.permission.READ_SMS' AndroidManifest.xml > build/AndroidManifest.nosms.xml
+  sed -e '/<!--SMS-ONLY-->/,/<!--\/SMS-ONLY-->/d' AndroidManifest.xml | grep -v -e 'android.permission.READ_SMS' -e 'android.permission.RECEIVE_SMS' > build/AndroidManifest.nosms.xml
   MANIFEST=build/AndroidManifest.nosms.xml
 fi
 

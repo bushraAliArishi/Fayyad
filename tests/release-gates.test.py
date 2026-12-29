@@ -3,7 +3,7 @@
 
     python3 -I tests/release-gates.test.py
 
-A gate that never says no is worth nothing, so every rule is tested twice: the real manifest of the 1.19.1 build passes, and each deliberate damage
+A gate that never says no is worth nothing, so every rule is tested twice: the real manifest of the 1.20.0 build passes, and each deliberate damage
 to it (the damage is a text edit of the real dump) is refused with the right message. The secret scan gets the same treatment with planted keys. Nothing here
 contains a whole key: they are put together while the test runs, so the scan of the source folder stays clean.
 """
@@ -40,8 +40,9 @@ def ok(cond, message, extra=None):
 
 # ------------------------------------------------------------------ apk_audit
 
-FIXTURE = open(os.path.join(HERE, 'fixtures', 'manifest-1.19.1.xmltree.txt'), encoding='utf-8').read()
-PKG, CODE, NAME = 'app.saveplan.budget', '31', '1.19.1'
+FIXTURE = open(os.path.join(HERE, 'fixtures', 'manifest-1.20.0.xmltree.txt'), encoding='utf-8').read()
+SMS_FIXTURE = open(os.path.join(HERE, 'fixtures', 'manifest-1.20.0-sms.xmltree.txt'), encoding='utf-8').read()
+PKG, CODE, NAME = 'app.saveplan.budget', '32', '1.20.0'
 NS = 'http://schemas.android.com/apk/res/android'
 
 
@@ -99,7 +100,7 @@ def has(msgs, part):
 
 def apk_tests():
     # the real manifest of the release passes
-    ok(audit(FIXTURE) == [], 'the real manifest of the 1.19.1 build passes every rule', audit(FIXTURE))
+    ok(audit(FIXTURE) == [], 'the real manifest of the 1.20.0 build passes every rule', audit(FIXTURE))
     # the friends edition has another package but the same classes
     friends = FIXTURE.replace('package="app.saveplan.budget" (Raw: "app.saveplan.budget")', 'package="app.saveplan.budget.friends" (Raw: "app.saveplan.budget.friends")')
     ok(friends != FIXTURE and audit(friends, package='app.saveplan.budget.friends') == [], 'the friends edition (another package, same classes) passes')
@@ -108,18 +109,35 @@ def apk_tests():
     ok(audit(prefixed.replace('package="app.saveplan.budget" (Raw: "app.saveplan.budget")', 'package="app.saveplan.budget.friends" (Raw: "app.saveplan.budget.friends")'), package='app.saveplan.budget.friends') == [],
        'class names under the friends package are matched by their short name')
 
-    # SMS edition
-    sms_perm = permission_block('android.permission.READ_SMS')
-    with_sms = add_after(FIXTURE, r'      E: uses-permission \(line=\d+\)\n[^\n]*INTERNET[^\n]*\n', sms_perm)
-    ok(audit(with_sms, sms=True) == [], 'the SMS edition with READ_SMS passes when SMS is expected')
-    ok(has(audit(with_sms, sms=False), 'READ_SMS is requested but not allowed'), 'READ_SMS in a normal edition is refused')
-    ok(has(audit(FIXTURE, sms=True), 'READ_SMS is expected but missing'), 'the SMS edition without READ_SMS is refused')
+    # SMS edition (1.20.0: it also receives a message the moment it arrives: RECEIVE_SMS and one exported receiver guarded by the system-only BROADCAST_SMS)
+    ok(audit(SMS_FIXTURE, sms=True) == [], 'the real manifest of the 1.20.0 SMS build passes when SMS is expected', audit(SMS_FIXTURE, sms=True))
+    plain = audit(SMS_FIXTURE, sms=False)
+    ok(has(plain, 'READ_SMS is requested but not allowed') and has(plain, 'RECEIVE_SMS is requested but not allowed'), 'both SMS permissions in a normal edition are refused', plain)
+    ok(has(plain, 'receiver SmsReceiver exists in an edition that does not read messages'), 'the SMS receiver in a normal edition is refused', plain)
+    missing = audit(FIXTURE, sms=True)
+    ok(has(missing, 'READ_SMS is expected but missing') and has(missing, 'RECEIVE_SMS is expected but missing'), 'the SMS edition without the two permissions is refused', missing)
+    ok(has(missing, 'receiver SmsReceiver is expected in the SMS edition but missing'), 'the SMS edition without its receiver is refused', missing)
+    no_recv_perm = re.sub(r'      E: uses-permission \(line=\d+\)\n[^\n]*RECEIVE_SMS[^\n]*\n', '', SMS_FIXTURE)
+    ok(no_recv_perm != SMS_FIXTURE and has(audit(no_recv_perm, sms=True), 'RECEIVE_SMS is expected but missing'), 'the SMS edition without RECEIVE_SMS is refused')
+    no_read_perm = re.sub(r'      E: uses-permission \(line=\d+\)\n[^\n]*READ_SMS[^\n]*\n', '', SMS_FIXTURE)
+    ok(no_read_perm != SMS_FIXTURE and has(audit(no_read_perm, sms=True), 'READ_SMS is expected but missing'), 'the SMS edition without READ_SMS is refused')
+    ok(has(audit(drop_attribute(SMS_FIXTURE, 'permission'), sms=True), 'exported without the system-only guard'), 'the SMS receiver without a guard is refused')
+    weak = once(SMS_FIXTURE, 'permission(0x01010006)="android.permission.BROADCAST_SMS" (Raw: "android.permission.BROADCAST_SMS")', 'permission(0x01010006)="android.permission.RECEIVE_SMS" (Raw: "android.permission.RECEIVE_SMS")')
+    ok(has(audit(weak, sms=True), 'exported without the system-only guard'), 'the SMS receiver guarded by a permission that anyone can hold is refused')
+    other = once(SMS_FIXTURE, '"android.provider.Telephony.SMS_RECEIVED" (Raw: "android.provider.Telephony.SMS_RECEIVED")', '"android.intent.action.BOOT_COMPLETED" (Raw: "android.intent.action.BOOT_COMPLETED")')
+    ok(has(audit(other, sms=True), 'receiver SmsReceiver answers'), 'the SMS receiver answering another action is refused')
+    more = add_after(SMS_FIXTURE, r'[^\n]*"android\.provider\.Telephony\.SMS_RECEIVED"[^\n]*\n',
+                     '                  E: action (line=61)\n                    A: %s:name(0x01010003)="android.intent.action.BOOT_COMPLETED" (Raw: "android.intent.action.BOOT_COMPLETED")\n' % NS)
+    ok(has(audit(more, sms=True), 'receiver SmsReceiver answers'), 'the SMS receiver answering one more action is refused')
+    anchor_sms = r'(?=          E: activity \(line=\d+\)\n)'
+    ok(has(audit(add_after(SMS_FIXTURE, anchor_sms, component_block('receiver', 'app.saveplan.budget.Extra', True)), sms=True), 'receiver Extra is exported'), 'a second exported receiver is refused in the SMS edition too')
+    ok(has(audit(set_exported(SMS_FIXTURE, 'BootReceiver', 'true'), sms=True), 'BootReceiver is exported'), 'an exported boot receiver is refused in the SMS edition too')
 
     # wrong identity
     ok(has(audit(FIXTURE, package='app.other'), 'package is'), 'a different package is refused')
     ok(has(audit(FIXTURE, code='21'), 'versionCode is'), 'a different versionCode is refused')
     ok(has(audit(FIXTURE, name='1.15.1'), 'versionName is'), 'a different versionName is refused')
-    ok(has(audit(once(FIXTURE, 'versionCode(0x0101021b)=31', 'versionCode(0x0101021b)=32')), 'versionCode is'), 'a changed versionCode in the manifest is refused')
+    ok(has(audit(once(FIXTURE, 'versionCode(0x0101021b)=32', 'versionCode(0x0101021b)=33')), 'versionCode is'), 'a changed versionCode in the manifest is refused')
 
     # target sdk
     ok(has(audit(once(FIXTURE, 'targetSdkVersion(0x01010270)=33', 'targetSdkVersion(0x01010270)=30')), 'targetSdkVersion is 30'), 'targetSdk below 33 is refused')
@@ -417,7 +435,8 @@ MUTANTS = [
     ('apk_audit.py', 'the versionName is not checked', "if a.get('versionName') != version_name:", 'if False:'),
     ('apk_audit.py', 'extra permissions are ignored', 'for extra in sorted(have - want):', 'for extra in []:'),
     ('apk_audit.py', 'missing permissions are ignored', 'for missing in sorted(want - have):', 'for missing in []:'),
-    ('apk_audit.py', 'READ_SMS is never expected', '({SMS_PERMISSION} if sms else set())', 'set()'),
+    ('apk_audit.py', 'READ_SMS is never expected', '({SMS_PERMISSION, SMS_RECEIVE_PERMISSION} if sms else set())', 'set()'),
+    ('apk_audit.py', 'READ_SMS is not expected in the SMS edition', '({SMS_PERMISSION, SMS_RECEIVE_PERMISSION} if sms else set())', '({SMS_RECEIVE_PERMISSION} if sms else set())'),
     ('apk_audit.py', 'a debuggable app is accepted', "if app.attrs.get('debuggable') is True:", 'if False:'),
     ('apk_audit.py', 'a missing allowBackup (default true) is accepted', "if app.attrs.get('allowBackup') is not False:", "if app.attrs.get('allowBackup') is True:"),
     ('apk_audit.py', 'a missing clear-text setting is accepted', "if app.attrs.get('usesCleartextTraffic') is not False:", "if app.attrs.get('usesCleartextTraffic') is True:"),
@@ -425,6 +444,11 @@ MUTANTS = [
     ('apk_audit.py', 'services and providers are accepted', "if kind in ('service', 'provider'):", 'if False:'),
     ('apk_audit.py', 'a component without exported is accepted', 'if exported is None:', 'if False:'),
     ('apk_audit.py', 'an exported receiver is accepted', 'elif exported is True and name != MAIN_ACTIVITY:', 'elif False:'),
+    ('apk_audit.py', 'the SMS receiver is accepted in an edition that does not read messages', '                if not sms:\n', '                if False:\n'),
+    ('apk_audit.py', 'the SMS receiver may lack the system-only guard', "elif c.attrs.get('permission') != SMS_GUARD:", 'elif False:'),
+    ('apk_audit.py', 'the SMS receiver may answer other actions', 'if acts != {SMS_RECEIVED}:', 'if False:'),
+    ('apk_audit.py', 'RECEIVE_SMS is not expected in the SMS edition', '({SMS_PERMISSION, SMS_RECEIVE_PERMISSION} if sms else set())', '({SMS_PERMISSION} if sms else set())'),
+    ('apk_audit.py', 'the SMS edition may lack its receiver', 'if sms and not any(short(str(c.attrs.get', 'if False and not any(short(str(c.attrs.get'),
     ('apk_audit.py', 'a launcher that is not exported is accepted', 'elif exported is False and name == MAIN_ACTIVITY:', 'elif False:'),
     ('apk_audit.py', 'activity aliases are not looked at', "COMPONENTS = ('activity', 'activity-alias', 'receiver', 'service', 'provider')", "COMPONENTS = ('activity', 'receiver', 'service', 'provider')"),
     ('apk_audit.py', 'the answered actions are not compared', 'if actions != MAIN_ACTIONS:', 'if False:'),

@@ -330,6 +330,7 @@ function smsLinkOk(L) {
   if (SMS_LINK_ACT[L.a] && SMS_LINK_ACT[L.a] !== L.k) return false;
   if (L.ask !== undefined && L.ask !== 0 && L.ask !== 1) return false;
   if (L.at !== undefined && !smsNum(L.at)) return false;
+  if (L.nx !== undefined && !(L.nx === 1 && (L.a === 'loan' || L.a === 'inc'))) return false;   /* 1.20.0: count it in the pay period after the message's */
   if (L.nm !== undefined && !smsStr(L.nm, 60)) return false;
   if (L.who !== undefined && !smsStr(L.who, 60)) return false;
   if (L.itn !== undefined && !smsStr(L.itn, 60)) return false;
@@ -498,12 +499,14 @@ function smsLinkAutoWhy(p, plan, ctx) {
   return '';
 }
 /* the instruction smsApply takes, built from a link and a message */
+/* 1.20.0: a link that counts in the next pay period tells smsApply so */
+function smsNx(o, L) { if (L && L.nx) o.nx = 1; return o; }
 function smsLinkOpts(L, p, plan) {
   switch (L.a) {
     case 'skip': return { v: 'skip' };
     case 'sal': return { v: 'sal', amt: p.amt, setSal: !(plan && plan.same) };
-    case 'inc': return { v: 'inc', name: L.nm || p.mer || 'دخل إضافي', amt: p.amt };
-    case 'loan': return { v: 'loan', who: L.who, name: L.who, amt: p.amt };
+    case 'inc': return smsNx({ v: 'inc', name: L.nm || p.mer || 'دخل إضافي', amt: p.amt }, L);
+    case 'loan': return smsNx({ v: 'loan', who: L.who, name: L.who, amt: p.amt }, L);
     case 'item': return { v: 'i:' + L.it, amt: p.amt, learn: false };
     case 'new':
       var o = { v: 'new', name: L.nm || p.mer || SMS_LABEL[p.sub] || 'عملية', amt: p.amt, c: L.c == null ? 1 : L.c, g: L.g || 'other', learn: false };
@@ -942,17 +945,61 @@ function smsTakeShared() {
   }
   return r.n;
 }
-function smsInit() { smsD(); setTimeout(function () { smsTakeShared(); smsScan(); }, 500); }
+function smsInit() { smsD(); setTimeout(function () { smsTakeShared(); smsScan(); smsWatchPush(); }, 500); }
+/* ============================== 1.20.0: a message reaches the app the moment it arrives ==============================
+   The SMS edition has a receiver (SmsReceiver.java) that reads the SENDER of an arriving message. When the sender is one she follows it calls window.__smsArrived in the page, if the page is alive.
+   The page then does the ordinary scan: the same parser, links and switch, the same dedup. The phone may store the message a moment after it arrives, so the inbox is read again a few times.
+   When the app is closed nothing runs in the page: the receiver shows a quiet notice, and the next time the app opens it reads the inbox as it always did. */
+var SMS_WATCH_LAST = '', SMS_LIVE_T = [];
+/* tell the phone which senders she follows (a sender that never gave a bank message gets no notice) */
+function smsWatchPush() {
+  var s, o, j, lv;
+  if (!NAT.ok) return;
+  lv = NAT.live();
+  if (lv !== 'on' && lv !== 'off' && lv !== 'need') return;
+  s = smsD(); o = { m: s.mode === 'pick' ? 'pick' : 'all', s: s.senders || [], x: s.skip || [], k: s.known || [] }; j = JSON.stringify(o);
+  if (j === SMS_WATCH_LAST) return;
+  SMS_WATCH_LAST = j; NAT.watch(o);
+}
+/* what the quiet notice says when the scan did something while the app was in the background: counts only, never an amount or a name */
+function smsLiveText(r) {
+  var a = [];
+  if (r.auto) a.push('انضافت ' + r.auto + ' ' + smsOpsWord(r.auto));
+  if (r.ign) a.push('تجاهلت ' + r.ign + ' ' + smsMsgWord(r.ign));
+  if (r.n) a.push(r.n + ' ' + smsOpsWord(r.n) + ' تنتظر المراجعة');
+  return a.join('، ');
+}
+function smsLiveRun() {
+  var r, bg = typeof document !== 'undefined' && (document.hidden || document.visibilityState === 'hidden');
+  smsScan();
+  r = SMSLAST;
+  smsWatchPush();
+  if (!(r.n || r.auto || r.ign)) return false;   /* not in the inbox yet, or not a bank message: the next round looks again */
+  SMS_LIVE_T.forEach(clearTimeout); SMS_LIVE_T = [];
+  if (bg) NAT.note('رسائل البنك', smsLiveText(r));
+  else if (r.n && !r.auto && typeof fxToast === 'function') fxToast('وصلت ' + (r.n === 1 ? 'عملية وحدة' : r.n + ' ' + smsOpsWord(r.n)) + ' من البنك وتنتظر مراجعتك ✓');
+  return true;
+}
+function smsArrived() {
+  if (typeof D === 'undefined' || !NAT.ok || NAT.sms() !== 'granted') return false;
+  SMS_LIVE_T.forEach(clearTimeout); SMS_LIVE_T = [];
+  [1200, 5000, 20000].forEach(function (ms) { SMS_LIVE_T.push(setTimeout(smsLiveRun, ms)); });
+  return true;
+}
 if (typeof window !== 'undefined') {
   (function () {
     var prev = window.__resumed;
-    window.__resumed = function () { if (prev) prev(); if (typeof D !== 'undefined') { smsTakeShared(); smsScan(); } };
+    window.__resumed = function () { if (prev) prev(); if (typeof D !== 'undefined') { smsTakeShared(); smsScan(); smsWatchPush(); } };
   })();
+  /* leaving the app: the phone gets her latest choices (senders, the ones she ignores, the ones that already gave a bank message), so the quiet notice matches them */
+  window.__paused = function () { if (typeof D !== 'undefined') smsWatchPush(); };
+  window.__smsArrived = smsArrived;
   window.__smsChanged = function () {
     if (typeof D === 'undefined') return;
     var s = smsD(), granted = NAT.sms() === 'granted';
     if (granted && s.mode === 'pick' && !s.senders.length) { smsPickSheet(false); return; }
     var n = smsScan();
+    smsWatchPush();
     if (typeof V !== 'undefined' && V === 'g' && !$('sh').classList.contains('on')) render();
     if (granted && n && typeof fxToast === 'function') fxToast('لقيت ' + n + (' ' + smsOpsWord(n)) + ' تنتظر مراجعتك ✓');
   };
@@ -993,9 +1040,10 @@ function smsOweOf(who) {
 }
 function smsOweLeft(who) { return smsOweOf(who).reduce(function (t, x) { return t + DB.left(x); }, 0); }
 function smsLinkEnv(L, p) {
-  var b = smsBlock(p.ts), Y = D.yrs[b.y], env = { year: !!Y, locked: false, dup: '', sal: null, item: null, owe: 0 };
+  var b = smsBlock(p.ts), Y = D.yrs[b.y], env = { year: !!Y, locked: false, dup: '', sal: null, item: null, owe: 0 }, tb = L.nx ? smsShift(b, 1) : b;
   if (!Y) return env;
-  env.locked = fxLocked(b.y, b.m);
+  if (tb !== b && !D.yrs[tb.y]) { env.year = false; return env; }   /* 1.20.0: the next period is in a year the app does not have */
+  env.locked = fxLocked(tb.y, tb.m);
   env.sal = smsSalOf(b, Y);
   if (L.a === 'new' || L.a === 'pay') env.dup = smsDupOf(p, b, Y) || '';
   if (L.a === 'item') env.item = smsItemEnv(b, Y, L.it);
@@ -1011,7 +1059,7 @@ function smsLinkOf(p) {
 }
 /* what one handled message leaves in the list she can undo from */
 function smsLogEntry(p, b, o, r, seen) {
-  var e = { p: p, y: b.y, m: b.m, n: r.n || o.name || SMS_LABEL[p.sub] || 'عملية', a: p.amt, k: smsNote(p, !!o.auto), at: Date.now(), u: seen ? 1 : 0, t: r.t || 'new' };
+  var bb = r.b || b, e = { p: p, y: bb.y, m: bb.m, n: r.n || o.name || SMS_LABEL[p.sub] || 'عملية', a: p.amt, k: smsNote(p, !!o.auto), at: Date.now(), u: seen ? 1 : 0, t: r.t || 'new' };
   if (r.r) e.r = r.r;
   return e;
 }
@@ -1563,10 +1611,11 @@ function smsApply(p, o) {
     if (typeof DB === 'undefined') return { ok: false, msg: 'صفحة الديون ما اشتغلت، جرّبي بعد ما تعيدين فتح التطبيق' };
     var who = String(o.who || o.name || p.mer || '').trim().slice(0, 60) || '—';
     var debt = { id: 'd' + Date.now() + Math.floor(Math.random() * 1000), dir: 'owe', who: who, what: 'سلفة', why: '', amt: o.amt, date: smsIso(p.ts), pays: [] };
+    if (o.nx) debt.nx = 1;   /* 1.20.0: counts in the pay period after its date */
     D.debts = Array.isArray(D.debts) ? D.debts : [];
     D.debts.push(debt);
     var cn = DB.apply(debt, true, D.pay);
-    return { ok: true, msg: 'سجّلت سلفة من ' + who + (cn === 'on' ? ' وانحسبت في متبقي ' + smsCover(b) : ' (فترتها مقفلة فما تنحسب في المتبقي)') + ' ✓', t: 'loan', n: who, r: { did: debt.id } };
+    return { ok: true, msg: 'سجّلت سلفة من ' + who + (cn === 'on' ? ' وانحسبت في متبقي ' + smsCover(o.nx ? smsShift(b, 1) : b) : ' (فترتها مقفلة فما تنحسب في المتبقي)') + ' ✓', t: 'loan', n: who, r: { did: debt.id } };
   }
   if (v === 'pay') {
     if (!(o.amt > 0)) return { ok: false, msg: 'المبلغ بالريال مطلوب' };
@@ -1589,6 +1638,13 @@ function smsApply(p, o) {
     return { ok: true, msg: 'سجّلت سداد ' + fm(o.amt) + ' لـ' + ds[0].who + ' ✓', t: 'pay', n: rn, r: { pays: applied } };
   }
   if (p.kind !== 'out') {
+    if (v === 'inc' && o.nx) {   /* 1.20.0: extra income that counts in the next pay period */
+      var nb = smsShift(b, 1), NY = D.yrs[nb.y], nd = NY && NY.m[nb.m];
+      if (!nd) return { ok: false, msg: 'الفترة اللي بعدها (' + smsCover(nb) + ') مو في التطبيق.' };
+      if (fxLocked(nb.y, nb.m)) return { ok: false, msg: 'الفترة اللي بعدها (' + smsCover(nb) + ') مقفلة.' };
+      nd.inc = nd.inc || []; nd.inc.push([o.name, o.amt]);
+      return { ok: true, msg: 'انضاف الدخل لـ' + smsCover(nb) + ' ✓', t: 'inc', n: o.name, b: nb };
+    }
     if (v === 'inc' && !lockd) { d.inc = d.inc || []; d.inc.push([o.name, o.amt]); return { ok: true, msg: 'انضاف الدخل ✓', t: 'inc', n: o.name }; }
     return { ok: true, msg: 'تم التجاهل', t: 'skip', n: SMS_LABEL[p.sub] || 'رسالة' };
   }
@@ -1758,6 +1814,7 @@ function smsLinkLabel(L) {
   if (L.a === 'item') a = 'يعلّم «' + (L.itn || '') + '» مدفوع';
   else if (L.a === 'loan' || L.a === 'pay') a += ' ' + (L.who || '');
   else if ((L.a === 'inc' || L.a === 'new') && L.nm) a += ': ' + L.nm;
+  if (L.nx) a += ' (تنحسب في الفترة اللي بعدها)';
   if (L.a === 'new' && L.pa !== undefined) a += L.pan ? ' ضمن «' + L.pan + '»' : ' ضمن بند';   /* 1.17.0 */
   return a;
 }
@@ -1773,6 +1830,7 @@ function smsLinkId() { return 'k' + Date.now().toString(36) + Math.random().toSt
 function smsLinkMake(p, spec) {
   var s = smsD(), L = { id: smsLinkId(), k: p.kind, src: smsSrcKey(p.src), sub: p.sub, w: smsWn(spec.w).slice(0, 80), a: spec.a, at: Date.now() };
   if (spec.ask) L.ask = 1;
+  if (spec.nx && (spec.a === 'loan' || spec.a === 'inc')) L.nx = 1;
   if (spec.nm) L.nm = String(spec.nm).slice(0, 60);
   if (spec.who) L.who = String(spec.who).slice(0, 60);
   if (spec.it != null && spec.it !== '') { L.it = spec.it; L.itn = String(spec.itn || '').slice(0, 60); }
@@ -1791,6 +1849,7 @@ function smsLinkSet(L, spec) {
   if (at < 0) return false;
   N = { id: L.id, k: L.k, src: L.src, sub: L.sub, w: L.w, at: L.at, a: spec.a };
   if (L.ask) N.ask = 1;
+  if (spec.nx && (spec.a === 'loan' || spec.a === 'inc')) N.nx = 1;
   if (spec.nm) N.nm = String(spec.nm).slice(0, 60);
   if (spec.who) N.who = String(spec.who).slice(0, 60);
   if (spec.it != null && spec.it !== '') { N.it = spec.it; N.itn = String(spec.itn || '').slice(0, 60); }
@@ -1940,13 +1999,14 @@ function smsReview(i) {
   } else {
     var base = noYear ? null : smsSalOf(b, Y), sameSal = base != null && smsNum(p.amt) && Math.abs(p.amt - base) < 1;
     var wantSal = p.sub === 'salary' || sameSal || (!!L && L.a === 'sal'), nearSal = base > 0 && p.amt >= base * 0.5 && p.amt <= base * 2;
-    var inPre = L ? (L.a === 'sal' ? (sameSal ? 'sal' : 'salset') : L.a === 'inc' ? 'inc' : L.a === 'loan' ? 'loan' : 'skip') : (lockd ? 'skip' : wantSal ? 'sal' : 'inc');
-    if (lockd && inPre !== 'loan') inPre = 'skip';
+    var inPre = L ? (L.a === 'sal' ? (sameSal ? 'sal' : 'salset') : L.a === 'inc' ? (L.nx ? 'incnx' : 'inc') : L.a === 'loan' ? (L.nx ? 'loannx' : 'loan') : 'skip') : (lockd ? 'skip' : wantSal ? 'sal' : 'inc');
+    if (lockd && inPre !== 'loan' && inPre !== 'loannx' && inPre !== 'incnx') inPre = 'skip';
     if (L && (L.a === 'loan') && L.who) nameVal = L.who; else if (L && L.a === 'inc' && L.nm) nameVal = L.nm;
     if (p.nm) nameVal = p.nm;
     var io = [];
     if (!lockd) io.push(['inc', 'دخل إضافي لهذي الفترة'], ['sale', 'بيع أصل (دخل إضافي)'], ['incit', 'دخل لبند معين']);
     io.push(['loan', 'سلفة من شخص (تنحسب عليّ)']);
+    if (!noYear) io.push(['loannx', 'سلفة من شخص: تنحسب في الفترة اللي بعدها'], ['incnx', 'دخل إضافي للفترة اللي بعدها']);   /* 1.20.0 */
     if (!lockd && (sameSal || p.sub === 'salary' || (L && L.a === 'sal'))) io.push(['sal', 'راتب: موجود أصلاً، ما ينضاف']);
     if (!lockd && !sameSal && (p.sub === 'salary' || (L && L.a === 'sal') || nearSal)) io.push(['salset', 'راتب نزل مختلف: تغيير راتب هذا الشهر']);
     io.push(['skip', 'تجاهل']);
@@ -2046,6 +2106,8 @@ function smsReview(i) {
     if (!isOut) {
       if (v === 'sal' || v === 'salset') return { a: 'sal' };
       if (v === 'loan') return { a: 'loan', who: name };
+      if (v === 'loannx') return { a: 'loan', who: name, nx: 1 };
+      if (v === 'incnx') return { a: 'inc', nm: name, nx: 1 };
       return { a: 'inc', nm: name };
     }
     if (v === 'new') {
@@ -2084,12 +2146,18 @@ function smsReview(i) {
       if ($('smpah')) { $('smpah').textContent = pt; $('smpah').style.display = pt ? 'block' : 'none'; }
     } else {
       $('smitw').style.display = v === 'incit' ? 'block' : 'none';
-      $('sm1l').textContent = v === 'loan' ? 'اسم الشخص' : 'الوصف';
-      if (!touched) {
-        var nm = v === 'sale' ? 'بيع أصل' : v === 'incit' ? 'دخل لبند: ' + ($('smit').selectedOptions[0] ? $('smit').selectedOptions[0].textContent : '') : v === 'loan' ? ((L && (L.who || L.nm)) || p.mer || '') : nameVal;
-        if (v === 'inc' || v === 'sale' || v === 'incit' || v === 'loan') $('sm1').value = nm;
+      $('sm1l').textContent = v === 'loan' || v === 'loannx' ? 'اسم الشخص' : 'الوصف';
+      var wy = $('smwhy');
+      if (wy) {   /* 1.20.0: say which period the money lands in */
+        if (wy.getAttribute('data-w0') === null) wy.setAttribute('data-w0', wy.textContent);
+        var nb2 = smsShift(b, 1);
+        wy.textContent = v === 'loannx' || v === 'incnx' ? 'تنحسب في متبقي ' + smsCover(nb2) + (D.yrs[nb2.y] ? '.' : ' (هذي السنة مو في التطبيق).') : wy.getAttribute('data-w0');
       }
-      $('smok').textContent = v === 'skip' ? 'تجاهل' : v === 'loan' ? 'تسجيل السلفة' : 'تأكيد';
+      if (!touched) {
+        var nm = v === 'sale' ? 'بيع أصل' : v === 'incit' ? 'دخل لبند: ' + ($('smit').selectedOptions[0] ? $('smit').selectedOptions[0].textContent : '') : v === 'loan' || v === 'loannx' ? ((L && (L.who || L.nm)) || p.mer || '') : nameVal;
+        if (v === 'inc' || v === 'sale' || v === 'incit' || v === 'loan' || v === 'loannx' || v === 'incnx') $('sm1').value = nm;
+      }
+      $('smok').textContent = v === 'skip' ? 'تجاهل' : v === 'loan' || v === 'loannx' ? 'تسجيل السلفة' : 'تأكيد';
     }
     var on = $('smlkon');
     if ($('smlkc')) $('smlkc').style.display = isOut && v === 'multi' ? 'none' : '';
@@ -2097,7 +2165,7 @@ function smsReview(i) {
       var sp = specOf(v, ($('sm1') && $('sm1').value.trim()) || '');
       on.disabled = !sp;
       if (!sp) on.checked = false;
-      if (!modeTouched && $('smlkm')) $('smlkm').value = (!isOut && (v === 'inc' || v === 'sale' || v === 'incit')) ? 'ask' : 'auto';
+      if (!modeTouched && $('smlkm')) $('smlkm').value = (!isOut && (v === 'inc' || v === 'sale' || v === 'incit' || v === 'incnx')) ? 'ask' : 'auto';
       on.onchange(); 
     }
   }
@@ -2161,6 +2229,8 @@ function smsReview(i) {
       else if (v === 'sal') { o.v = 'sal'; o.setSal = false; }
       else if (v === 'salset') { o.v = 'sal'; o.setSal = true; }
       else if (v === 'loan') o.who = name;
+      else if (v === 'loannx') { o.v = 'loan'; o.who = name; o.nx = 1; }   /* 1.20.0 */
+      else if (v === 'incnx') { o.v = 'inc'; o.nx = 1; }
     } else {
       if (v === 'pay') o.who = $('smwho').value;
       if (v === 'new' && $('sm7') && $('sm7').value) o.pa = $('sm7').value;   /* 1.17.0 */
@@ -2276,6 +2346,15 @@ function smsDot(c) {
 function smsSecHtml(icn, title, body) {
   return '<div style="border-top:1px solid var(--ln);margin-top:18px;padding-top:2px"><h3 style="margin:12px 2px 2px">' + ic(icn) + ' ' + title + '</h3>' + body + '</div>';
 }
+/* 1.20.0: the line and the button for receiving a message the moment it arrives (SMS edition; nothing is drawn in the other builds) */
+function smsLiveRow(lv) {
+  if (lv !== 'on' && lv !== 'off' && lv !== 'need') return '';
+  var t = lv === 'on' ? '<b>الاستقبال اللحظي شغّال.</b> أول ما توصل رسالة من البنك يقراها التطبيق. ولو كان مقفول يوصلك إشعار هادي بدون مبلغ ولا اسم.'
+    : lv === 'off' ? '<b>الاستقبال اللحظي موقوف.</b> التطبيق يقرا الرسائل لما يُفتح أو لما تضغطين «فحص الحين».'
+    : '<b>الاستقبال اللحظي يحتاج إذن.</b> بدونه يقرا التطبيق الرسائل لما يُفتح بس.';
+  return '<p class="mut" id="smlv" style="margin:10px 0 4px">' + t + '</p><div class="rw"><button class="bt g" id="' + (lv === 'on' ? 'smlv0' : lv === 'off' ? 'smlv1' : 'smlv2') + '">' +
+    (lv === 'on' ? 'إيقاف الاستقبال اللحظي' : lv === 'off' ? 'تشغيل الاستقبال اللحظي' : 'تفعيل الاستقبال اللحظي') + '</button></div>';
+}
 function smsSettingsHtml() {
   var s = smsD(), st = NAT.sms(), n = s.pend.length, pick = s.mode === 'pick';
   var noPerm = NAT.ok && st === 'unavailable', on = NAT.ok && st === 'granted', ask = NAT.ok && !on && !noPerm, off = noPerm && !window.ONB;
@@ -2291,6 +2370,7 @@ function smsSettingsHtml() {
   if (n) acts += '<div class="rw"><button class="bt" id="smrev">' + n + ' ' + smsOpsWord(n) + ' تنتظر المراجعة ←</button></div>';
   if (on) {
     acts += '<div class="rw"><button class="' + (n ? 'bt g' : 'bt') + '" id="smgo">فحص الحين</button></div>';
+    acts += smsLiveRow(NAT.live());
     if (smsCanRead()) acts += '<div class="rw"><button class="bt g" id="smrb">إرجاع مصاريف الفترة من الرسائل</button></div><p class="mut">بعد ما تحذفين بنود الشهر (مثل «تنظيف الشهر») يقرا هذا الزر رسائل الفترة ويرجّع العمليات اللي مو موجودة في الشهر.</p>';
     if ((s.links || []).length) lists += '<button class="bt g" id="smlk" style="flex:1 1 150px">روابط الرسائل (' + s.links.length + ') ←</button>';
     if ((s.alog || []).length) lists += '<button class="bt g" id="smal" style="flex:1 1 150px">اللي أضفته بنفسي (' + s.alog.length + ') ←</button>';
@@ -2325,6 +2405,10 @@ function smsWireSettings() {
   var q = function (id) { return $(id); };
   function report() { var st = $('smst'); if (st) st.textContent = smsReport(); }
   if (q('smask')) q('smask').onclick = function () { NAT.askSms(); };
+  if (q('smlv0')) q('smlv0').onclick = function () { NAT.liveSet(false); render(); };
+  if (q('smlv1')) q('smlv1').onclick = function () { NAT.liveSet(true); render(); };
+  if (q('smlv2')) q('smlv2').onclick = function () { NAT.askLive(); };
+  smsWatchPush();
   if (q('smopen')) q('smopen').onclick = function () { NAT.openInfo(); };
   if (q('smpick')) q('smpick').onclick = function () { smsPickSheet(false); };
   if (q('smgo')) q('smgo').onclick = function () { smsScan(); render(); report(); };
