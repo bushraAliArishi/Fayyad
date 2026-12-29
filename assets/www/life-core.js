@@ -6,7 +6,8 @@
              a: first day, x: 1 and xd: the day it was stopped (left out while it runs) }],
        r: { 'YYYY-MM-DD': { c: { h1: 1, h2: 5 }, m: mood 1..6, mn: a short note, s: hours slept } },   (a day with nothing in it is left out)
        g: [{ id: 'g1', n: name, y: year, k: 'k' | 'c', t: target (counts), u: unit (counts), c: so far (counts), d: the day it was reached, '' while open }],
-       a: { achievementId: 'YYYY-MM-DD' } }                                                            (the day each achievement was first earned)
+       a: { achievementId: 'YYYY-MM-DD' },                                                              (the day each achievement was first earned)
+       dr: [{ id: 'd1', n: a few words, t: the day it was added, d: the day it came true ('' while open), img: 'data:image/jpeg;base64,...' }] }   (1.25.0: the dream board, at most 10 small pictures)
    Points are always counted from these records and never stored, so they cannot drift; only the achievements keep the day they were earned
    (an achievement stays earned even when the records behind it change later). Dates are worked out with whole day numbers (no Date object), so the
    result does not depend on the phone's time zone. clean() takes anything (a damaged value, an old backup) and returns a safe copy with the limits applied. */
@@ -17,7 +18,9 @@
 
   /* ---------- limits ---------- */
   var MAXH = 60, MAXG = 120, MAXDAYS = 4000, MAXV = 99999, NAMEMAX = 40, UNITMAX = 12, NOTEMAX = 80, WALK = 1100, MAXSLEEP = 16;
-  L.LIMITS = { habits: MAXH, goals: MAXG, days: MAXDAYS, value: MAXV, name: NAMEMAX, unit: UNITMAX, note: NOTEMAX, walk: WALK, sleep: MAXSLEEP };
+  /* the dream board (1.25.0): how many pictures, the words under one, the biggest picture (the characters of its data address), and the biggest the whole saved data may be once a picture is added */
+  var MAXDR = 10, CAPMAX = 40, IMGMAX = 64000, ROOMMAX = 1000000;
+  L.LIMITS = { habits: MAXH, goals: MAXG, days: MAXDAYS, value: MAXV, name: NAMEMAX, unit: UNITMAX, note: NOTEMAX, walk: WALK, sleep: MAXSLEEP, dreams: MAXDR, cap: CAPMAX, img: IMGMAX, room: ROOMMAX };
 
   /* ---------- the words ---------- */
   L.DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];       /* index = weekday, 0 = Sunday */
@@ -104,7 +107,7 @@
     for (i = 0; i < list.length; i++) { n = +list[i].id.slice(1); if (n > m) m = n; }
     return p + (m + 1);
   }
-  var RXH = /^h[1-9]\d{0,5}$/, RXG = /^g[1-9]\d{0,5}$/;
+  var RXH = /^h[1-9]\d{0,5}$/, RXG = /^g[1-9]\d{0,5}$/, RXR = /^d[1-9]\d{0,5}$/;
   function halves(v) {   /* hours slept, in steps of half an hour, 0.5 .. MAXSLEEP; 0 = not set */
     var n = typeof v === 'number' ? v : NaN;
     if (!isFinite(n) || n <= 0) return 0;
@@ -121,7 +124,7 @@
 
   function moodVal(v) { var n = int(v, -1, 99, 0); return n >= 1 && n <= 6 ? n : 0; }
 
-  L.empty = function () { return { v: 1, h: [], r: {}, g: [], a: {} }; };
+  L.empty = function () { return { v: 1, h: [], r: {}, g: [], a: {}, dr: [] }; };
 
   /* ---------- habits ---------- */
   function normHabit(spec, keep) {
@@ -335,6 +338,15 @@
       }
     }
     if (isObj(r.a)) for (i = 0; i < L.ACH.length; i++) if (own(r.a, L.ACH[i].id) && L.valid(r.a[L.ACH[i].id])) S.a[L.ACH[i].id] = r.a[L.ACH[i].id];
+    seen = {};
+    if (Array.isArray(r.dr)) {
+      for (i = 0; i < r.dr.length && S.dr.length < MAXDR; i++) {
+        src = r.dr[i];
+        if (!isObj(src) || typeof src.id !== 'string' || !RXR.test(src.id) || seen[src.id] || !L.okPic(src.img)) continue;
+        seen[src.id] = 1;
+        S.dr.push({ id: src.id, n: text(src.n, CAPMAX), t: L.valid(src.t) ? src.t : fd, d: L.valid(src.d) ? src.d : '', img: src.img });
+      }
+    }
     return S;
   };
 
@@ -475,6 +487,35 @@
   L.goal = function (S, id) { return byId(S.g, id); };
   L.goalsOf = function (S, year) { var out = [], i; for (i = 0; i < S.g.length; i++) if (S.g[i].y === year) out.push(S.g[i]); return out; };
   L.goalPct = function (g) { return L.goalDone(g) ? 100 : g.k === 'c' ? Math.floor(g.c * 100 / g.t) : 0; };
+
+  /* ---------- the dream board (1.25.0): small pictures with a few words, each one open until it comes true ---------- */
+  /* a picture is kept as the text of its address, and only one kind is accepted: a JPEG ('/9j/' is how the first bytes of every JPEG file read in base64), in valid base64, up to IMGMAX characters */
+  var PICPRE = 'data:image/jpeg;base64,', RXP = /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+\/]+={0,2}$/;
+  L.okPic = function (s) { return typeof s === 'string' && s.length >= 100 && s.length <= IMGMAX && (s.length - PICPRE.length) % 4 === 0 && RXP.test(s); };
+  L.dream = function (S, id) { return byId(S.dr, id); };
+  L.dreamDone = function (d) { return !!d.d; };
+  L.dreamsDone = function (S) { var n = 0, i; for (i = 0; i < S.dr.length; i++) if (S.dr[i].d) n++; return n; };
+  /* spec: { n: the words, img: the picture } */
+  L.addDream = function (S, spec, today) {
+    var s = isObj(spec) ? spec : {};
+    if (S.dr.length >= MAXDR || !L.valid(today) || !L.okPic(s.img)) return null;
+    var d = { id: nextId(S.dr, 'd'), n: text(s.n, CAPMAX), t: today, d: '', img: s.img };
+    S.dr.push(d);
+    return d.id;
+  };
+  /* spec: { n: the words, done: true when it came true }; the picture stays, and the day it came true is kept while it stays done */
+  L.editDream = function (S, id, spec, today) {
+    var d = byId(S.dr, id), s = isObj(spec) ? spec : {};
+    if (!d || !L.valid(today)) return false;
+    d.n = text(s.n, CAPMAX);
+    d.d = s.done ? (d.d || today) : '';
+    return true;
+  };
+  L.removeDream = function (S, id) {
+    var i;
+    for (i = 0; i < S.dr.length; i++) if (S.dr[i].id === id) { S.dr.splice(i, 1); return true; }
+    return false;
+  };
 
   /* what the top of the page shows: points, level, streaks and how today stands */
   L.summary = function (S, today) {

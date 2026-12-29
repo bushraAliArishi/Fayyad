@@ -6,7 +6,9 @@
    first change she makes and never before (a missing or damaged value counts as empty); nothing else in D is touched. The block is cleaned once per object by
    LIFEC.clean and every change goes through mutate(): work on the cleaned copy, and only a change the rules accept is stored, saved and drawn.
    Plain ES5 (the page's CSP forbids evaluating code from text, and there is no build step). Every typed or stored text goes through esc() before it is joined into HTML.
-   Buttons carry data-lf (the action), data-lfi (an id or an index), data-lfd (a date or an offset) and data-lfm (a mood): names no other part of the page uses. */
+   Buttons carry data-lf (the action), data-lfi (an id or an index), data-lfd (a date or an offset) and data-lfm (a mood): names no other part of the page uses.
+   1.25.0, the dream board: up to ten small pictures with a few words each, a mark when one comes true. The picture is chosen with life-pic.js (the phone's picker, or a file chooser
+   in a browser), kept inside D.lf (so the backup and «مسح كل البيانات» treat it like everything else) and checked again by LIFEC.okPic before it is shown. */
 (function (W) {
   'use strict';
   var C = W.LIFEC;
@@ -40,6 +42,7 @@
   function fail() { tell('تعذّر تنفيذ الطلب. بياناتك كما هي.'); }
 
   /* ---------- the stored block ---------- */
+  var PIC = W.LIFEPIC || null;                          /* the picture chooser (life-pic.js); without it the board shows its pictures but cannot add one */
   function today0() { return isoToday(); }
   function selDate(today) {
     if (ST.sel && C.valid(ST.sel) && ST.sel < today) return ST.sel;
@@ -260,6 +263,53 @@
       '<button type="button" class="bt g lf-addb" data-lf="gadd">' + G.plus + 'إضافة هدف</button></div>';
   }
 
+  /* ---------- the dream board (1.25.0) ---------- */
+  /* The page is drawn again after every tap, so the picture elements already made are kept by dream id and put back: the same loaded element, no blink and no decoding again. */
+  var IMGS = {};
+  function imgFor(d) {
+    var c = IMGS[d.id], el;
+    if (!c || c.src !== d.img) {
+      el = new Image();
+      el.className = 'lf-im';
+      el.alt = '';
+      el.draggable = false;
+      el.src = d.img;
+      c = IMGS[d.id] = { src: d.img, el: el };
+    }
+    return c.el;
+  }
+  /* the pictures are put in after the page is drawn (set as a property, never joined into the HTML text) */
+  function fillPics(LS) {
+    var ph = document.querySelectorAll('#app [data-lfimg]'), i, d, keep = {}, k;
+    for (i = 0; i < ph.length; i++) {
+      d = C.dream(LS, ph[i].getAttribute('data-lfimg'));
+      if (d && ph[i].parentNode) { ph[i].parentNode.replaceChild(imgFor(d), ph[i]); keep[d.id] = 1; }
+    }
+    for (k in IMGS) { if (has(IMGS, k) && !keep[k]) delete IMGS[k]; }
+  }
+  function dreamTile(d) {
+    var done = C.dreamDone(d), cap = d.n;
+    return '<button type="button" data-gen-skip class="lf-dt' + (done ? ' done' : '') + '" data-lf="dview" data-lfi="' + E(d.id) + '" aria-label="' + E('حلم' + (cap ? ': ' + cap : ' بدون وصف') + (done ? '، تحقق' : '')) + '">' +
+      '<span class="lf-dimg"><span data-lfimg="' + E(d.id) + '"></span></span><span class="lf-dcap' + (cap ? '' : ' mut') + '">' + E(cap || 'بدون وصف') + '</span>' +
+      (done ? '<span class="lf-dok">' + G.check + 'تحقق</span>' : '') + '</button>';
+  }
+  function dreamsHtml(LS) {
+    var i, tiles = '', n = LS.dr.length, done = C.dreamsDone(LS), full = n >= LIM.dreams;
+    for (i = 0; i < n; i++) tiles += dreamTile(LS.dr[i]);
+    if (PIC && !full) tiles += '<button type="button" class="lf-dnew" data-lf="dadd">' + G.plus + 'إضافة حلم</button>';
+    return '<div class="card lf-dr"><div class="lf-ch"><h2 class="lf-h">لوحة الأحلام</h2>' + (n ? '<span class="mut">' + done + ' من ' + n + ' محققة</span>' : '') + '</div>' +
+      (n ? '' : '<p class="mut lf-dm">صورة لكل حلم، وعلامة عند تحقيقه.</p>') +
+      '<div class="lf-drg' + (n ? '' : ' empty') + '" role="group" aria-label="لوحة الأحلام">' + tiles + '</div>' +
+      (full ? '<p class="mut lf-dmax">وصلت إلى الحد الأقصى: ' + LIM.dreams + ' أحلام</p>' : '') + '</div>';
+  }
+  /* the saved data may not pass LIM.room characters once a picture is added: the phone refuses to keep a bigger value, and then nothing she does would be saved */
+  function roomFor(len) {
+    var n;
+    try { n = JSON.stringify(D).length; } catch (e) { return false; }
+    return n + len + 300 <= LIM.room;
+  }
+  var NOROOM = 'ما فيه مساحة كافية لصورة جديدة. حذف حلم يوفر مساحة.';
+
   /* ---------- the achievements ---------- */
   function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   function achHtml(LS, today) {
@@ -283,11 +333,12 @@
       if (now - ST.t > 300000) ST.sel = '';          /* back after a while: today, not the day she was looking at */
       ST.t = now;
       LS = read(today); sel = selDate(today);
-      h = '<div class="lf">' + heroHtml(LS, today, sel) + weekHtml(LS, today, sel) + habitsHtml(LS, today, sel) + moodHtml(LS, today, sel) + goalsHtml(LS, today) + achHtml(LS, today) + '</div>';
+      h = '<div class="lf">' + heroHtml(LS, today, sel) + weekHtml(LS, today, sel) + habitsHtml(LS, today, sel) + moodHtml(LS, today, sel) + goalsHtml(LS, today) + dreamsHtml(LS) + achHtml(LS, today) + '</div>';
     } catch (e) {
       h = '<div class="card empty"><i class="eic">' + icon('warn') + '</i><b>تعذّر عرض لوحتي</b><p class="mut">بياناتك محفوظة كما هي.</p><button type="button" class="bt" data-lf="retry">إعادة المحاولة</button></div>';
     }
     $('app').innerHTML = h;
+    if (LS) { try { fillPics(LS); } catch (e2) { } }
   }
 
   /* ---------- sheets ---------- */
@@ -422,6 +473,84 @@
     try { $('f1').select(); } catch (e) { }
   }
 
+  /* a dream: choose the picture, then its words (new), or look at it, change its words, mark it, delete it */
+  function dreamCame() {
+    tell('تحقق حلم', 'sparkle');
+    try { burst(innerWidth / 2, innerHeight / 3, 30); } catch (e) { }
+  }
+  /* after a sheet is saved the page has been drawn again, so the tile that opened it is gone: the focus goes to the dream's new tile (or, with no such dream, to the add tile) */
+  function focusDream(id) {
+    var el = typeof id === 'string' && C.dream(read(today0()), id) ? document.querySelector('#app [data-lf="dview"][data-lfi="' + id + '"]') : null;
+    if (!el) el = document.querySelector('#app [data-lf="dadd"]') || document.querySelector('#app .lf-dt');
+    if (el && el.focus) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
+  }
+  function dreamAdd() {
+    var LS = read(today0());
+    if (!PIC) return;
+    if (LS.dr.length >= LIM.dreams) { tell('وصلت إلى الحد الأقصى: ' + LIM.dreams + ' أحلام'); return; }
+    if (!roomFor(4000)) { tell(NOROOM); return; }
+    PIC.pick(function (status, data) {
+      if (status === 'cancel') return;
+      if (status === 'big') { tell('الصورة كبيرة جدًا'); return; }
+      if (status !== 'ok' || !C.okPic(data)) { tell('تعذر فتح هذه الصورة'); return; }
+      if (read(today0()).dr.length >= LIM.dreams) { tell('وصلت إلى الحد الأقصى: ' + LIM.dreams + ' أحلام'); return; }
+      if (!roomFor(data.length)) { tell(NOROOM); return; }
+      dreamAddSheet(data);
+    });
+  }
+  function dreamAddSheet(data) {
+    var pv;
+    $('shb').innerHTML = '<h3>حلم جديد</h3><div class="lf-dview"><img id="lfpv" alt="الصورة المختارة"></div>' +
+      '<label for="f1">الوصف (اختياري)</label><input id="f1" maxlength="' + LIM.cap + '" autocomplete="off" placeholder="وصف قصير">' +
+      '<div class="rw"><button type="button" class="bt" id="lfs">حفظ</button><button type="button" class="bt g" id="lfc">إلغاء</button></div>' +
+      '<div class="mut" id="lfm" aria-live="polite"></div>';
+    pv = $('lfpv'); if (pv) pv.src = data;
+    openSh();
+    $('lfc').onclick = closeSh;
+    $('lfs').onclick = function () {
+      var res;
+      if (!roomFor(data.length)) { msg(NOROOM); return; }
+      res = mutate(function (LS2, td) { return C.addDream(LS2, { n: $('f1').value, img: data }, td); });
+      if (res) { closeSh(); focusDream(res); try { NAT.haptic(0); } catch (e) { } } else msg('تعذر الحفظ');
+    };
+    bindEnter('f1', 'lfs');
+  }
+  function dreamSheet(id) {
+    var today = today0(), LS = read(today), d = C.dream(LS, id), st, chips, ks, pv, was;
+    if (!d) return;
+    was = C.dreamDone(d);
+    st = { done: was };
+    chips = chipBtn('data-st', '0', 'لم يتحقق بعد', !st.done, true) + chipBtn('data-st', '1', 'تحقق', st.done, true);
+    $('shb').innerHTML = '<h3>الحلم</h3><div class="lf-dview"><img id="lfpv" alt="صورة الحلم"></div>' +
+      '<label for="f1">الوصف (اختياري)</label><input id="f1" maxlength="' + LIM.cap + '" autocomplete="off" placeholder="وصف قصير" value="' + E(d.n) + '">' +
+      '<label id="lfsl">الحالة</label><div class="lf-chips" role="radiogroup" aria-labelledby="lfsl">' + chips + '</div>' +
+      (was && d.d ? '<div class="mut">تحقق في ' + E(short(d.d, today)) + '</div>' : '') +
+      '<div class="rw"><button type="button" class="bt" id="lfs">حفظ</button><button type="button" class="bt d" id="lfd">حذف</button><button type="button" class="bt g" id="lfc">إلغاء</button></div>' +
+      '<div class="mut" id="lfm" aria-live="polite"></div>';
+    pv = $('lfpv'); if (pv) pv.src = d.img;
+    openSh();
+    ks = document.querySelectorAll('#shb [data-st]');
+    Array.prototype.forEach.call(ks, function (b) {
+      b.onclick = function () {
+        st.done = b.getAttribute('data-st') === '1';
+        Array.prototype.forEach.call(ks, function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', pressed(on)); });
+      };
+    });
+    $('lfc').onclick = closeSh;
+    $('lfs').onclick = function () {
+      var res = mutate(function (LS2, td) { return C.editDream(LS2, id, { n: $('f1').value, done: st.done }, td); });
+      if (!res) { msg('تعذر الحفظ'); return; }
+      closeSh();
+      focusDream(id);
+      if (st.done && !was) dreamCame();
+    };
+    $('lfd').onclick = function () {
+      if (!this.dataset.s) { this.dataset.s = 1; this.textContent = 'تأكيد الحذف'; msg('يُحذف الحلم مع صورته ولا يمكن الرجوع عنه.'); return; }
+      if (mutate(function (LS2) { return C.removeDream(LS2, id); })) { closeSh(); focusDream(''); }
+    };
+    bindEnter('f1', 'lfs');
+  }
+
   /* ---------- what the buttons do ---------- */
   function dayWas(today, sel) { return C.dayStats(read(today), sel).full; }
   function act(a, id, d, b) {
@@ -476,6 +605,8 @@
         mutate(function (LS2, td) { return C.setSleep(LS2, sel, n, td); });
         return;
       case 'sclr': mutate(function (LS2, td) { return C.setSleep(LS2, sel, 0, td); }); return;
+      case 'dadd': dreamAdd(); return;
+      case 'dview': dreamSheet(id); return;
       case 'gadd': goalSheet(null); return;
       case 'gedit': goalSheet(id); return;
       case 'gy':

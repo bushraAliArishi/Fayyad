@@ -471,7 +471,7 @@ rep("if(window.GEN)GEN.wire();petWireSettings();", "if(window.GEN)GEN.wire();if(
 # life.js draws the screen and listens, life.css is the look (one set of tokens that every look of the app changes). The data is one block, D.lf, written by the first change she makes and
 # never before; nothing else in D is touched. The order matters: the rules file first, then the screen. No new inline script: the page's CSP hash stays what csp.seal computes at the end.
 rep('<link rel="stylesheet" href="games-plain.css">', '<link rel="stylesheet" href="games-plain.css"><link rel="stylesheet" href="life.css">')
-rep('<script src="games-soccer.js"></script>', '<script src="games-soccer.js"></script>\n<script src="life-core.js"></script>\n<script src="life.js"></script>')
+rep('<script src="games-soccer.js"></script>', '<script src="games-soccer.js"></script>\n<script src="life-core.js"></script>\n<script src="life-pic.js"></script>\n<script src="life.js"></script>')   # 1.25.0: life-pic.js (the picture chooser of the dream board) comes before life.js
 rep("k:'الذهب والفضة',g:'الإعدادات'},SB={", "k:'الذهب والفضة',l:'لوحتي',g:'الإعدادات'},SB={")
 rep("k:'أسعار مباشرة بالريال والأخبار',g:'المظهر والتنبيهات والنسخ الاحتياطي'};", "k:'أسعار مباشرة بالريال والأخبار',l:'عاداتك ومزاجك وأهداف سنتك',g:'المظهر والتنبيهات والنسخ الاحتياطي'};")
 rep("k:window.mkPage||month,g:sets})[V]();", "k:window.mkPage||month,l:window.lfPage||month,g:sets})[V]();")

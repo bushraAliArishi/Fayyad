@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     private static final int REQ_PICK = 12;
     private static final int REQ_SMS = 13;
     private static final int REQ_LIVE = 14;
+    private static final int REQ_PIC = 15;
     private static final String HOME = "file:///android_asset/www/index.html";
     /** The most text taken from another app's Share, and the biggest backup file read back in. */
     private static final int MAX_SHARED_CHARS = 20000;
@@ -263,6 +264,53 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * The picture picker of the dream board (1.25.0). From Android 13 the system photo picker (it needs no permission and shows only what she chooses);
+     * on older phones, or when the photo picker is missing, the document picker limited to pictures. The answer comes back through picDone().
+     */
+    void pickPicture() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                startActivityForResult(new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES), REQ_PIC);
+                return;
+            } catch (Exception e) {
+                // no photo picker on this phone: the document picker below
+            }
+        }
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("image/*");
+        try {
+            startActivityForResult(i, REQ_PIC);
+        } catch (Exception e) {
+            picDone(PicLoad.BAD, "");
+        }
+    }
+
+    /** Tells the page how the picking ended: a status word and, for "ok", the picture as a data address. Nothing else leaves here. */
+    private void picDone(String status, String data) {
+        runJs("window.__picPicked&&window.__picPicked(" + JSONObject.quote(status) + "," + JSONObject.quote(data) + ")");
+    }
+
+    /** Reads and shrinks the chosen picture away from the screen thread, then tells the page. */
+    private void picChosen(final Uri uri) {
+        final android.content.ContentResolver cr = getContentResolver();
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                PicLoad r;
+                try {
+                    r = PicLoad.load(cr, uri);
+                } catch (Throwable e) {
+                    r = PicLoad.of(PicLoad.BAD);
+                }
+                picDone(r.status, r.data);
+            }
+        }, "picture-load");
+        t.setDaemon(true);
+        t.start();
+    }
+
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
@@ -276,6 +324,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_PIC) {
+            if (res == RESULT_OK && data != null && data.getData() != null) {
+                picChosen(data.getData());
+            } else {
+                picDone(PicLoad.CANCEL, "");
+            }
+            return;
+        }
         if (req != REQ_PICK) {
             return;
         }

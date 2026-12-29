@@ -71,7 +71,7 @@ function battery(L, deep) {
   /* ---------- habits: adding, naming, limits ---------- */
   {
     const S = L.empty();
-    t(eq(S, { v: 1, h: [], r: {}, g: [], a: {} }), 'empty() is the empty value');
+    t(eq(S, { v: 1, h: [], r: {}, g: [], a: {}, dr: [] }), 'empty() is the empty value');
     t(L.empty() !== L.empty() && L.empty().h !== L.empty().h, 'empty() makes a new value each time');
     const a = L.addHabit(S, { n: '  شرب   الماء  ', k: 'c', t: 8, u: ' كوب ' }, T);
     t(a === 'h1' && eq(S.h[0], { id: 'h1', n: 'شرب الماء', k: 'c', t: 8, u: 'كوب', a: T }), 'a count habit: id, tidy name, target, unit, first day');
@@ -453,6 +453,83 @@ function battery(L, deep) {
     t(eq(L.clean(JSON.parse(JSON.stringify(S))), S), '... also after being saved as text and read back');
   }
 
+  /* ---------- the dream board (1.25.0): a few small pictures, each open until it comes true ---------- */
+  {
+    const P = 'data:image/jpeg;base64,/9j/', pic = k => P + 'QUJD'.repeat(k);        /* a JPEG-looking address of 27 + 4 * k characters */
+    const T2 = '2026-12-29';
+    t(L.LIMITS.dreams === 10 && L.LIMITS.cap === 40 && L.LIMITS.img === 64000 && L.LIMITS.room === 1000000, 'dream limits: 10 pictures, 40 characters of words, 64000 characters a picture, 1000000 characters of data');
+    /* what counts as a picture */
+    t(L.okPic(pic(30)) && L.okPic(pic(19)) && L.okPic(pic(15993)), 'a JPEG address of 103 up to 63999 characters is a picture');
+    t(pic(19).length === 103 && pic(15993).length === 63999 && pic(15994).length === 64003, 'the lengths used here are what they were worked out to be');
+    t(!L.okPic(pic(18)) && !L.okPic(pic(15994)), 'one step under the shortest or over the longest is refused');
+    t(L.okPic(pic(30) + 'QQ==') && L.okPic(pic(30) + 'QUI=') , 'base64 padding at the end is allowed');
+    t(!L.okPic(pic(30) + 'QQ=A') && !L.okPic(pic(30) + '=QUJ') && !L.okPic(pic(30) + 'Q==='), 'padding anywhere else is refused');
+    t(!L.okPic(pic(30) + 'Q') && !L.okPic(pic(30) + 'QU') && !L.okPic(pic(30) + 'QUJ'), 'a length that is not a whole number of base64 groups is refused');
+    t(!L.okPic('data:image/png;base64,/9j/' + 'QUJD'.repeat(30)) && !L.okPic('data:image/jpg;base64,/9j/' + 'QUJD'.repeat(30)) && !L.okPic('DATA:image/jpeg;base64,/9j/' + 'QUJD'.repeat(30)), 'only the JPEG kind, spelled exactly so');
+    t(!L.okPic('data:image/jpeg;base64,iVBO' + 'QUJD'.repeat(30)) && !L.okPic('data:image/jpeg;base64,' + 'QUJD'.repeat(31)), 'a JPEG address whose bytes do not start like a JPEG (/9j/) is refused');
+    t(!L.okPic('http://example.com/a.jpg') && !L.okPic('javascript:alert(1)') && !L.okPic('//x/' + pic(30)) && !L.okPic(' ' + pic(30)) && !L.okPic(pic(30) + ' '), 'addresses that are not data addresses, and spaces around one, are refused');
+    ['<', '>', '"', "'", ' ', '\n', '-', '_', '\u0627', '\\', '(', ')', ';'].forEach(ch => t(!L.okPic(P + 'QUJD'.repeat(29) + 'QUJ' + ch), 'a character that is not base64 is refused: ' + JSON.stringify(ch)));
+    [null, undefined, 5, true, {}, [], ['x'], { length: 200 }, pic].forEach(v => t(!L.okPic(v), 'not text, not a picture: ' + typeof v));
+    /* adding */
+    {
+      const S = L.empty(), img = pic(30);
+      const a = L.addDream(S, { n: '  بيت   صغير  ', img: img }, T);
+      t(a === 'd1' && eq(S.dr[0], { id: 'd1', n: 'بيت صغير', t: T, d: '', img: img }) && S.dr[0].img === img, 'a dream: id, tidy words, the day it was added, open, the picture as it came');
+      t(L.addDream(S, { img: pic(20) }, T) === 'd2' && S.dr[1].n === '', 'words are optional');
+      t(L.addDream(S, { n: 'x'.repeat(60), img: pic(21) }, T) === 'd3' && S.dr[2].n === 'x'.repeat(40), 'words are cut at 40 characters');
+      t(L.addDream(S, { n: 'a\u0000b\nc\u202ed\u2066', img: pic(22) }, T) === 'd4' && S.dr[3].n === 'a b c d', 'control and direction marks in the words become spaces');
+      t(L.addDream(S, { n: 42, img: pic(23) }, T) === 'd5' && S.dr[4].n === '' && L.addDream(S, { n: { x: 1 }, img: pic(24) }, T) === 'd6' && S.dr[5].n === '', 'words that are not text are empty');
+      const before = JSON.stringify(S);
+      t(L.addDream(S, { n: 'x', img: 'data:image/png;base64,/9j/' + 'QUJD'.repeat(30) }, T) === null && L.addDream(S, { n: 'x' }, T) === null && L.addDream(S, null, T) === null && L.addDream(S, 'x', T) === null && L.addDream(S, [], T) === null, 'no picture, or one that is not a JPEG: nothing is added');
+      t(L.addDream(S, { img: pic(30) }, '2026-02-30') === null && L.addDream(S, { img: pic(30) }, '') === null && L.addDream(S, { img: pic(30) }, undefined) === null, 'a bad day: nothing is added');
+      t(JSON.stringify(S) === before, 'a refused dream changes nothing');
+      L.removeDream(S, 'd1'); L.removeDream(S, 'd3');
+      t(L.addDream(S, { img: pic(25) }, T) === 'd7' && eq(S.dr.map(d => d.id), ['d2', 'd4', 'd5', 'd6', 'd7']), 'a new id is one more than the biggest one, so no id is used twice at the same time');
+      while (S.dr.length < 10) L.addDream(S, { img: pic(30) }, T);
+      t(S.dr.length === 10 && L.addDream(S, { img: pic(30) }, T) === null && S.dr.length === 10, 'at most 10 dreams');
+      const spec = { n: 'x', img: pic(30) }; const S2 = L.empty(); L.addDream(S2, spec, T);
+      t(eq(spec, { n: 'x', img: pic(30) }), 'the spec that was handed in is not changed');
+    }
+    /* editing, marking, deleting */
+    {
+      const S = L.empty(); L.addDream(S, { n: 'a', img: pic(30) }, T); L.addDream(S, { n: 'b', img: pic(31) }, T);
+      t(L.dream(S, 'd1') === S.dr[0] && L.dream(S, 'd2') === S.dr[1] && L.dream(S, 'd9') === null && L.dream(S, '') === null && L.dream(S, 'constructor') === null, 'a dream is found by its id, and only by it');
+      t(!L.dreamDone(S.dr[0]) && L.dreamsDone(S) === 0, 'a new dream is open');
+      t(L.editDream(S, 'd1', { n: '  بيت  ', done: false }, T2) === true && S.dr[0].n === 'بيت' && S.dr[0].d === '' && S.dr[0].t === T && S.dr[0].img === pic(30), 'the words change, the picture and the day it was added stay');
+      t(L.editDream(S, 'd1', { n: 'بيت', done: true }, T2) === true && S.dr[0].d === T2 && L.dreamDone(S.dr[0]) && L.dreamsDone(S) === 1, 'marked as come true: the day is kept');
+      t(L.editDream(S, 'd1', { n: 'بيت', done: true }, '2027-01-05') === true && S.dr[0].d === T2, 'saving it again later keeps the first day it came true');
+      t(L.editDream(S, 'd1', { n: 'بيت', done: false }, '2027-01-05') === true && S.dr[0].d === '' && L.dreamsDone(S) === 0, 'taking the mark off opens it again');
+      t(L.editDream(S, 'd1', { n: 'بيت', done: true }, '2027-01-05') === true && S.dr[0].d === '2027-01-05', 'marked again: the new day');
+      t(L.editDream(S, 'd2', { n: 'y'.repeat(70) }, T) === true && S.dr[1].n === 'y'.repeat(40) && S.dr[1].d === '', 'long words are cut; no "done" means open');
+      t(L.editDream(S, 'd9', { n: 'z', done: true }, T) === false && L.editDream(S, 'd1', { n: 'z' }, 'bad') === false && L.editDream(S, 'd1', { n: 'z' }, '') === false, 'an unknown dream, or a bad day: refused');
+      t(L.editDream(S, 'd2', null, T) === true && S.dr[1].n === '' && S.dr[1].d === '', 'no spec at all empties the words and leaves it open');
+      t(L.removeDream(S, 'd9') === false && S.dr.length === 2 && L.removeDream(S, 'd1') === true && eq(S.dr.map(d => d.id), ['d2']) && L.removeDream(S, 'd1') === false, 'deleting: the right one goes, an unknown one is refused');
+    }
+    /* cleaning */
+    {
+      const good = (id, extra) => Object.assign({ id: id, n: 'w' + id, t: '2026-12-01', d: '', img: pic(30) }, extra || {});
+      const raw = { dr: [good('d1', { d: '2026-12-10' }), good('d2', { img: 'data:image/png;base64,/9j/' + 'QUJD'.repeat(30) }), good('x3'), good('d1'), good('d5', { t: '2026-02-30', d: 'zzz' }),
+        { id: 'd6', n: 5, img: pic(30), extra: 1 }, null, 'text', [], { id: 'd7', img: 'x' }, good('d08'), good('d0'), good('D9'), good('d10', { img: pic(15994) })] };
+      const c = L.clean(raw, '2026-12-28');
+      t(eq(c.dr.map(d => d.id), ['d1', 'd5', 'd6']), 'dreams: a bad picture, a bad id, a duplicate and things that are not dreams are dropped, the rest keep their order');
+      t(eq(c.dr[0], { id: 'd1', n: 'wd1', t: '2026-12-01', d: '2026-12-10', img: pic(30) }), 'a good dream is kept as it is');
+      t(eq(c.dr[1], { id: 'd5', n: 'wd5', t: '2026-12-28', d: '', img: pic(30) }), 'a bad day added becomes today, a bad day it came true becomes open');
+      t(eq(c.dr[2], { id: 'd6', n: '', t: '2026-12-28', d: '', img: pic(30) }) && c.dr[2].extra === undefined, 'words that are not text are empty and unknown parts are dropped');
+      t(eq(L.clean(c, '2026-12-28'), c) && eq(L.clean(JSON.parse(JSON.stringify(c)), '2026-12-28'), c), 'cleaning clean dreams changes nothing, also after saving and reading back');
+      const many = { dr: [] }; for (let i = 1; i <= 15; i++) many.dr.push(good('d' + i, { img: pic(19 + i) }));
+      const cm = L.clean(many, T);
+      t(cm.dr.length === 10 && cm.dr[0].id === 'd1' && cm.dr[9].id === 'd10', 'too many dreams: the first 10 are kept');
+      [undefined, null, 5, 'x', {}, true].forEach(v => t(eq(L.clean({ dr: v }, T).dr, []), 'dreams that are not a list are empty: ' + JSON.stringify(v)));
+      t(eq(L.clean(undefined, T).dr, []) && eq(L.clean({ h: [] }, T).dr, []) && eq(L.clean('x', T), L.empty()), 'a value without dreams, or not an object, has none');
+      t(c.dr[0] !== raw.dr[0] && c.dr[0].img === raw.dr[0].img, 'the copy is new, the picture text is the same text');
+      const S = L.empty(); L.addDream(S, { n: 'a', img: pic(30) }, T); L.editDream(S, 'd1', { n: 'a', done: true }, T); L.addHabit(S, { n: 'h' }, T); L.setDone(S, T, 'h1', true, T); L.sync(S, T);
+      t(eq(L.clean(S, T), S) && eq(L.clean(JSON.parse(JSON.stringify(S)), T), S), 'a value built through the changes, dreams too, is what clean() keeps');
+      const P0 = L.points(L.empty()).total, S3 = L.empty(); for (let i = 0; i < 10; i++) { L.addDream(S3, { img: pic(30 + i) }, T); L.editDream(S3, 'd' + (i + 1), { done: true }, T); }
+      t(L.points(S3).total === P0 && L.sync(S3, T).length === 0 && eq(S3.a, {}), 'dreams give no points and no achievements (they are not counted in 1.25.0)');
+      t(L.summary(S3, T).points.total === 0 && L.summary(S3, T).earned === 0, 'the top of the page does not change with dreams');
+    }
+  }
+
   return { n: n, f: f };
 }
 
@@ -545,7 +622,33 @@ const BREAKS = [
   ['clean keeps habit values of unknown habits', 'hs = RXH.test(id) ? byId(S.h, id) : null;\n            if (!hs) continue;', 'hs = byId(S.h, id) || { k: \'c\' };'],
   ['clean trusts the stop day', 'h.xd = L.valid(src.xd) && src.xd >= h.a ? src.xd : h.a;', 'h.xd = src.xd;'],
   ['clean trusts achievement days', 'own(r.a, L.ACH[i].id) && L.valid(r.a[L.ACH[i].id])', 'own(r.a, L.ACH[i].id)'],
-  ['clean returns the original', 'S = L.empty(), r = isObj(raw) ? raw : {},', 'S = raw && raw.h ? raw : L.empty(), r = isObj(raw) ? raw : {},']
+  ['clean returns the original', 'S = L.empty(), r = isObj(raw) ? raw : {},', 'S = raw && raw.h ? raw : L.empty(), r = isObj(raw) ? raw : {},'],
+  /* 1.25.0, the dream board */
+  ['empty has no dream list', "a: {}, dr: [] }; };", "a: {} }; };"],
+  ['a picture may be longer', 's.length <= IMGMAX &&', 's.length <= IMGMAX + 4 &&'],
+  ['a picture may be shorter', 's.length >= 100 &&', 's.length >= 1 &&'],
+  ['a picture may be any length', '(s.length - PICPRE.length) % 4 === 0 &&', ''],
+  ['a picture may be any kind', 'RXP = /^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+\\/]+={0,2}$/;', 'RXP = /^data:image\\/[a-z]+;base64,[A-Za-z0-9+\\/]+={0,2}$/;'],
+  ['a picture may be any bytes', 'RXP = /^data:image\\/jpeg;base64,\\/9j\\/[A-Za-z0-9+\\/]+={0,2}$/;', 'RXP = /^data:image\\/jpeg;base64,[A-Za-z0-9+\\/]+={0,2}$/;'],
+  ['padding anywhere', '[A-Za-z0-9+\\/]+={0,2}$/;', '[A-Za-z0-9+\\/=]+$/;'],
+  ['dream limit', 'if (S.dr.length >= MAXDR || !L.valid(today) || !L.okPic(s.img)) return null;', 'if (!L.valid(today) || !L.okPic(s.img)) return null;'],
+  ['dream picture is not checked', 'if (S.dr.length >= MAXDR || !L.valid(today) || !L.okPic(s.img)) return null;', 'if (S.dr.length >= MAXDR || !L.valid(today)) return null;'],
+  ['dream day is not checked', 'if (S.dr.length >= MAXDR || !L.valid(today) || !L.okPic(s.img)) return null;', 'if (S.dr.length >= MAXDR || !L.okPic(s.img)) return null;'],
+  ['dream words are not cut', 'n: text(s.n, CAPMAX), t: today', 'n: s.n, t: today'],
+  ['edited words are not cut', 'd.n = text(s.n, CAPMAX);', 'd.n = s.n;'],
+  ['a dream comes true again every save', 'd.d = s.done ? (d.d || today) : \'\';', 'd.d = s.done ? today : \'\';'],
+  ['a dream cannot be reopened', 'd.d = s.done ? (d.d || today) : \'\';', 'd.d = s.done ? (d.d || today) : d.d;'],
+  ['editing an unknown dream works', 'if (!d || !L.valid(today)) return false;\n    d.n', 'if (!d) return false;\n    d.n'],
+  ['deleting takes the first dream', 'if (S.dr[i].id === id) { S.dr.splice(i, 1); return true; }', 'if (S.dr[i].id === id) { S.dr.splice(0, 1); return true; }'],
+  ['deleting an unknown dream says yes', 'for (i = 0; i < S.dr.length; i++) if (S.dr[i].id === id) { S.dr.splice(i, 1); return true; }\n    return false;', 'for (i = 0; i < S.dr.length; i++) if (S.dr[i].id === id) { S.dr.splice(i, 1); return true; }\n    return true;'],
+  ['open dreams count as come true', 'if (S.dr[i].d) n++;', 'n++;'],
+  ['clean keeps bad pictures', '|| seen[src.id] || !L.okPic(src.img)) continue;', '|| seen[src.id]) continue;'],
+  ['clean keeps duplicate dreams', '!RXR.test(src.id) || seen[src.id] ||', '!RXR.test(src.id) ||'],
+  ['clean keeps odd dream ids', 'typeof src.id !== \'string\' || !RXR.test(src.id) ||', 'typeof src.id !== \'string\' ||'],
+  ['clean keeps too many dreams', 'i < r.dr.length && S.dr.length < MAXDR; i++', 'i < r.dr.length; i++'],
+  ['clean trusts dream days', 't: L.valid(src.t) ? src.t : fd, d: L.valid(src.d) ? src.d : \'\'', 't: src.t, d: src.d'],
+  ['clean keeps the words as they are', 'S.dr.push({ id: src.id, n: text(src.n, CAPMAX),', 'S.dr.push({ id: src.id, n: src.n,'],
+  ['the saved data may grow without limit', 'ROOMMAX = 1000000', 'ROOMMAX = 100000000']
 ];
 let caught = 0;
 BREAKS.forEach(b => {

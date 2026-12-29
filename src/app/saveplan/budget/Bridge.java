@@ -725,6 +725,17 @@ final class Bridge {
         });
     }
 
+    /** The dream board (1.25.0): opens the system picture picker; the answer comes back to window.__picPicked(status, data). Takes no argument, returns nothing. */
+    @JavascriptInterface
+    public void pickPicture() {
+        a.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                a.pickPicture();
+            }
+        });
+    }
+
     // ---- misc ----
 
     @JavascriptInterface
