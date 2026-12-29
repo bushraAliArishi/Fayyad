@@ -179,7 +179,7 @@
   function answerHtml(t, live, last) {
     var h = '', meta = [];
     if (t.a) h += AIC.md(t.a, hidden());
-    else if (live) h += '<span class="ai-dots" role="status" aria-label="وفرة تكتب"><i></i><i></i><i></i></span>';
+    else if (live) h += '<span class="ai-dots" role="status" aria-label="فيّاض يكتب"><i></i><i></i><i></i></span>';
     if (t.err) h += errHtml(t.err, last ? 'retry' : '');
     if (t.done && t.cost) meta.push('<span title="تقدير تقريبي. الفاتورة الفعلية في حسابك في Anthropic">' + E(t.cost) + '</span>');
     if (t.stop === 'max_tokens') meta.push('<span>الرد انقطع لأنه طويل. اكتبي «كمّلي» لو تبين البقية.</span>');
@@ -200,7 +200,7 @@
   function chatHtml() {
     if (!ST.convo.length) {
       var gen = cfg().c === 'none';
-      return '<div class="ai-hi"><div class="ai-bd ai-tw">' + icon('sparkle') + '</div><h3>اسألي وفرة</h3><p>' +
+      return '<div class="ai-hi"><div class="ai-bd ai-tw">' + icon('sparkle') + '</div><h3>اسألي فيّاض</h3><p>' +
         (gen ? 'أسئلة عامة عن الميزانية والادخار. ما أشوف أرقامك لأن مشاركة بياناتك مقفلة من الإعدادات.' : 'أشوف أرقام الفترة اللي قدامك وأجاوبك عليها. اسألي بالطريقة اللي تعجبك.') +
         '</p></div><div class="ai-ch">' + startersHtml(5) + '</div>';
     }
@@ -216,7 +216,7 @@
   function newsBody() {
     var n = ST.news, h = '';
     if (n.text) h += AIC.md(n.text, hidden());
-    else if (n.status === 'streaming') h += '<span class="ai-dots" role="status" aria-label="وفرة تكتب"><i></i><i></i><i></i></span>';
+    else if (n.status === 'streaming') h += '<span class="ai-dots" role="status" aria-label="فيّاض يكتب"><i></i><i></i><i></i></span>';
     if (n.err) h += errHtml(n.err, 'news');
     return h;
   }
@@ -265,9 +265,9 @@
   function setupHtml() {
     var s = status(), c = cfg(), u = ST.setup, has = s.has, needKey = !has || u.change, needOk = !c.ok || needKey;
     var h = ready() ? '<button type="button" class="ai-bk" data-ax="back">رجوع</button>' : '';
-    if (s.na) return h + '<div class="card"><h3>' + icon('sparkle') + ' مساعد وفرة</h3><p>المساعد يشتغل داخل تطبيق الجوال بس.</p></div>';
-    h += '<div class="card"><h3>' + icon('sparkle') + ' مساعد وفرة</h3>' +
-      '<p>المساعد يستخدم Claude من Anthropic بمفتاحك الخاص. وفرة ما تأخذ منك شي ولا فيه سيرفر بيننا: الأسئلة تروح من جوالك إلى Anthropic مباشرة، والفاتورة تنزل على حسابك عندهم حسب الاستخدام.</p>' +
+    if (s.na) return h + '<div class="card"><h3>' + icon('sparkle') + ' مساعد فيّاض</h3><p>المساعد يشتغل داخل تطبيق الجوال بس.</p></div>';
+    h += '<div class="card"><h3>' + icon('sparkle') + ' مساعد فيّاض</h3>' +
+      '<p>المساعد يستخدم Claude من Anthropic بمفتاحك الخاص. فيّاض ما يأخذ منك شي ولا فيه سيرفر بيننا: الأسئلة تروح من جوالك إلى Anthropic مباشرة، والفاتورة تنزل على حسابك عندهم حسب الاستخدام.</p>' +
       '<ul class="ai-ul"><li>اللي يُرسل: سؤالك، وحسب اختيارك تحت: أرقام الفترة اللي قدامك. أرقام الحسابات والآيبان والإيميلات والروابط تنحذف من أسماء البنود قبل الإرسال.</li>' +
       '<li>الأجوبة ممكن تخطئ. هي معلومات عامة وليست استشارة مالية أو نصيحة استثمار.</li>' +
       '<li>المحادثة تنمسح لما تسكرين التطبيق.</li></ul></div>';
@@ -300,7 +300,7 @@
       var c = cfg(), s = status();
       if (!c.card || s.na) return '';
       var rd = s.has && c.ok === 1;
-      return '<div class="card"><div class="ai-cd"><div class="ai-bd ai-tw">' + icon('sparkle') + '</div><div><h3>اسألي وفرة</h3><p>' +
+      return '<div class="card"><div class="ai-cd"><div class="ai-bd ai-tw">' + icon('sparkle') + '</div><div><h3>اسألي فيّاض</h3><p>' +
         (rd ? 'اسألي عن صرفك، تعلّمي، أو اعرفي أخبار اليوم.' : 'مساعد ذكي يشرح لك صرفك ويعلّمك ويلخّص الأخبار. يشتغل بمفتاحك أنتِ من Anthropic.') + '</p></div></div>' +
         (rd ? '<div class="ai-ch">' + startersHtml(3) + '</div><div class="rw">' + btn('data-ax="open"', icon('chat') + ' افتحي المحادثة', 'g') + '</div>'
             : '<div class="rw">' + btn('data-ax="open"', 'جرّبيه') + '</div>') + '</div>';
@@ -360,7 +360,7 @@
     var tt = byId('ai-tt'), st = byId('ai-st');
     if (!tt || !st) return;
     var s = ST.view === 'setup';
-    tt.textContent = s ? 'إعدادات المساعد' : 'مساعد وفرة';
+    tt.textContent = s ? 'إعدادات المساعد' : 'مساعد فيّاض';
     st.textContent = s ? SETUP_SUB : subtitle();
     var gr = byId('ai-gr'); if (gr) gr.style.visibility = s ? 'hidden' : '';
   }

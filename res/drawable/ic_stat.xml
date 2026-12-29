@@ -4,7 +4,16 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M10.70,1.70h2.6v2.6h-2.6z M7.70,4.70h2.6v2.6h-2.6z M10.70,4.70h2.6v2.6h-2.6z M13.70,4.70h2.6v2.6h-2.6z M4.70,7.70h2.6v2.6h-2.6z M7.70,7.70h2.6v2.6h-2.6z M10.70,7.70h2.6v2.6h-2.6z M13.70,7.70h2.6v2.6h-2.6z M16.70,7.70h2.6v2.6h-2.6z M1.70,10.70h2.6v2.6h-2.6z M4.70,10.70h2.6v2.6h-2.6z M7.70,10.70h2.6v2.6h-2.6z M10.70,10.70h2.6v2.6h-2.6z M13.70,10.70h2.6v2.6h-2.6z M16.70,10.70h2.6v2.6h-2.6z M19.70,10.70h2.6v2.6h-2.6z M4.70,13.70h2.6v2.6h-2.6z M7.70,13.70h2.6v2.6h-2.6z M10.70,13.70h2.6v2.6h-2.6z M13.70,13.70h2.6v2.6h-2.6z M16.70,13.70h2.6v2.6h-2.6z M7.70,16.70h2.6v2.6h-2.6z M10.70,16.70h2.6v2.6h-2.6z M13.70,16.70h2.6v2.6h-2.6z M10.70,19.70h2.6v2.6h-2.6z" />
+    <group
+        android:translateX="3.266016"
+        android:translateY="2"
+        android:scaleX="0.078125"
+        android:scaleY="0.078125">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M70.47 66.89L4.84 132.51A16.54 16.54 0 0 0 4.84 155.9L100.1 251.16A16.54 16.54 0 0 0 123.49 251.16L218.74 155.9A16.54 16.54 0 0 0 218.74 132.51L153.12 66.89L129.73 90.28L183.66 144.21L111.79 216.08L39.92 144.21L93.85 90.28Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M109.55 2.25 Q111.79 0 114.04 2.25 L150.56 38.77 Q152.81 41.01 150.56 43.26 L114.04 79.78 Q111.79 82.03 109.55 79.78 L73.03 43.26 Q70.78 41.01 73.03 38.77Z" />
+    </group>
 </vector>

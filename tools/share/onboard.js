@@ -129,7 +129,7 @@
   /* step 1: how the app talks */
   function show1() {
     open(
-      '<p class="onbk">وفرة</p>' +
+      '<p class="onbk">فيّاض</p>' +
       '<h2 id="onbt" tabindex="-1">أهلاً فيك</h2>' +
       '<p class="mut">ميزانيتك الشخصية. بياناتك تبقى على جوالك بس، وما تطلع لأحد.</p>' +
       '<h3>طريقة الكلام</h3>' +
@@ -161,7 +161,7 @@
   function show2() {
     var d = db(), day = d && d.pay && d.pay !== 26 ? d.pay : 27;
     open(
-      '<p class="onbk">وفرة</p>' +
+      '<p class="onbk">فيّاض</p>' +
       '<h2 id="onbt" tabindex="-1">راتبك ويوم نزوله</h2>' +
       '<p class="mut">من هنا يبدأ كل الحساب. وتقدرين تغيّرينهم بعدين.</p>' +
       '<label for="onb-s">راتبك الشهري بالريال</label>' +

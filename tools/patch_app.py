@@ -28,8 +28,8 @@ def rx(pattern, new, flags=re.S, n=1):
 # ---- head: bundled fonts, title ----
 rep('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
     '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">'
-    '<title>وفرة 2026</title>',
-    '<link rel="stylesheet" href="fonts.css"><title>وفرة</title>')
+    '<title>فيّاض 2026</title>',
+    '<link rel="stylesheet" href="fonts.css"><title>فيّاض</title>')
 rep('<script>\nconst CATS=', '<script src="native.js"></script>\n<script src="icons.js"></script>\n<script src="events.js"></script>\n<script src="fixed.js"></script>\n<script src="sms.js"></script>\n<script src="tools.js"></script>\n<script src="markets.js"></script>\n<script src="motion.js"></script>\n<script>\nconst CATS=')
 
 # ---- nav: Events tab ----

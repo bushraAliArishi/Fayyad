@@ -1,0 +1,54 @@
+/* web.css (the iPhone / web edition only): what the page needs when it runs in Safari or as a Home Screen web app instead of the Android app.
+   Safe areas, 16px inputs and the bottom bars are already handled by the page itself; this file only adds what iOS does differently. */
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
+html.w-ios, html.w-ios body { overscroll-behavior-y: none; }
+
+/* long press on a row starts the multi-select; iOS would otherwise start a text selection and show its callout at the same time */
+#app .it { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select { -webkit-user-select: text; user-select: text; }
+
+/* what needs the Android app is not shown here: the gold and silver page (its prices come through the app) and the occasions tab
+   (it is about reminders, and a web app on an iPhone cannot show a reminder while it is closed) */
+#mk { display: none !important; }
+nav button[data-v="e"] { display: none !important; }
+
+/* messages that the Android app shows natively (the page calls NAT.toast) */
+#wtoast {
+  position: fixed; inset-inline: 16px; margin-inline: auto; max-width: 420px;
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 400;
+  padding: 12px 16px; border-radius: 14px; background: #1E1536; color: #fff;
+  font: 500 14px/1.6 'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; text-align: start;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .3);
+  opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .22s, transform .22s;
+}
+#wtoast.on { opacity: 1; transform: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #wtoast { background: #F2EDFB; color: #1E1536; } }
+@media (prefers-reduced-motion: reduce) { #wtoast { transition: opacity .01s; transform: none; } }
+
+/* Safari without the Home Screen icon: the app is covered by this until it is added (see web.js) */
+#wgate {
+  position: fixed; inset: 0; z-index: 2147483000; display: flex; overflow: auto; -webkit-overflow-scrolling: touch;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: var(--latk, none) 0 0/32px 32px, linear-gradient(160deg, #1E1536, #4B2F86);
+  font-family: 'IBM Plex Sans Arabic', Tahoma, Arial, sans-serif; direction: rtl;
+}
+#wgate .wgc {
+  margin: auto; width: min(420px, 100%); box-sizing: border-box; background: var(--card); color: var(--ink);
+  border-radius: 18px; padding: 22px 18px 18px; box-shadow: 0 18px 50px rgba(0, 0, 0, .38);
+}
+#wgate .wgi { display: block; width: 64px; height: 64px; border-radius: 15px; margin: 0 0 12px; }
+#wgate h1 { margin: 0 0 6px; font-size: 21px; line-height: 1.5; }
+#wgate h1:focus { outline: none; }
+#wgate p { margin: 0 0 10px; line-height: 1.8; }
+#wgate ol { margin: 12px 0 8px; padding: 0; list-style: none; }
+#wgate li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--ln); line-height: 1.7; }
+#wgate li:first-child { border-top: 0; }
+#wgate .wgs { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--bg); color: var(--ac); overflow: hidden; }
+#wgate .wgs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#wgate .wgs img { width: 42px; height: 42px; display: block; }
+#wgate .wgn { margin: 8px 0 0; font-size: 13px; color: var(--mut); }
+@media (prefers-reduced-motion: no-preference) {
+  #wgate .wgc { animation: wgin .5s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes wgin { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+}

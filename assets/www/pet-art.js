@@ -1,4 +1,4 @@
-/* pet-art.js: Wafra's pet engine. PET.svg(n, opt) returns one inline <svg> (n = 1..12, best to worst); opt.ch picks the character (pet-ch.js).
+/* pet-art.js: Fayyad's pet engine. PET.svg(n, opt) returns one inline <svg> (n = 1..12, best to worst); opt.ch picks the character (pet-ch.js).
    "Soft 3D": every body part is a smooth shape filled with a radial gradient lit from the upper left, then a soft highlight, a soft shadow
    where parts meet, a bounce of light on the lower right and a soft contact shadow on the floor. No outlines, no images, no filters, no network:
    it is only strings of SVG, so it runs (and is tested) without a browser. The faces and the props of the 12 moods are shared by every character. */

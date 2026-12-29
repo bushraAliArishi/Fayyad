@@ -718,7 +718,7 @@ function evSettingsHtml() {
   var e = EV(), st = NAT.notif(), hrs = '';
   for (var h = 6; h <= 22; h++) hrs += '<option value="' + h + '"' + (h === e.hr ? ' selected' : '') + '>' + evHourTxt(h) + '</option>';
   var stTxt = !NAT.ok ? 'التنبيهات تشتغل داخل تطبيق الأندرويد.' : st === 'granted' ? 'الإشعارات شغّالة ' + ic('check', 's') : 'الإشعارات مقفلة، فعّليها عشان توصلك التنبيهات.';
-  return '<h3 style="margin-top:14px">' + ic('bell') + ' تنبيهات المناسبات</h3><label>وقت وصول التنبيه</label><select id="evhr">' + hrs + '</select><div class="mut" id="evns" style="margin-top:6px">' + stTxt + '</div><div class="rw"><button class="bt g" id="evtst">اختبري التنبيه الحين</button>' + (NAT.ok && st !== 'granted' ? '<button class="bt g" id="evperm">فعّلي الإشعارات</button>' : '') + '</div><p class="mut">لو ما وصلك التنبيه: افتحي إعدادات الجوال وخلّي «وفرة» بدون قيود على البطارية، لأن بعض الجوالات توقف التنبيهات عن التطبيقات المقفلة.</p>';
+  return '<h3 style="margin-top:14px">' + ic('bell') + ' تنبيهات المناسبات</h3><label>وقت وصول التنبيه</label><select id="evhr">' + hrs + '</select><div class="mut" id="evns" style="margin-top:6px">' + stTxt + '</div><div class="rw"><button class="bt g" id="evtst">اختبري التنبيه الحين</button>' + (NAT.ok && st !== 'granted' ? '<button class="bt g" id="evperm">فعّلي الإشعارات</button>' : '') + '</div><p class="mut">لو ما وصلك التنبيه: افتحي إعدادات الجوال وخلّي «فيّاض» بدون قيود على البطارية، لأن بعض الجوالات توقف التنبيهات عن التطبيقات المقفلة.</p>';
 }
 function evWireSettings() {
   var hr = $('evhr');

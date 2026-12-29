@@ -62,13 +62,13 @@ const STAY = [
   // words that merely end the same way
   'تعيين', 'تنبيه', 'التنبيه', 'تقدرون', 'يقدر', 'تقدر', 'اللي', 'عليها', 'علينا', 'راتبي', 'صرفي', 'حسابي', 'ميزانيتي', 'مناسباتي', 'طريقتي', 'أسئلتي',
   'الشهري', 'اختياري', 'جيزاني', 'نجدي', 'سعودي', 'يغطي', 'يكفي', 'تنتهي', 'ينتهي', 'ماشي', 'باقي', 'متبقي', 'إجمالي', 'عندي', 'لنفسي', 'بنفسي', 'حوالي',
-  'تابي', 'رخصتي', 'نوفي', 'نادي', 'وبتعدي', 'ليش', 'الله', 'وفرة', 'ملكة', 'مبسوط', 'اضغط', 'اختر', 'جرّب', 'علّم', 'تقدر'
+  'تابي', 'رخصتي', 'نوفي', 'نادي', 'وبتعدي', 'ليش', 'الله', 'وفرة', 'فيّاض', 'فيّاضة', 'ملكة', 'مبسوط', 'اضغط', 'اختر', 'جرّب', 'علّم', 'تقدر'
 ];
 STAY.forEach(w => eq(G.text(w), w, 'left alone: ' + w));
 eq(G.text(''), '', 'an empty text stays empty');
 eq(G.text(null), '', 'null is an empty text');
 eq(G.text('123 ريال • 45%'), '123 ريال • 45%', 'numbers and signs are not touched');
-eq(G.text('Wafra budget app'), 'Wafra budget app', 'Latin text is not touched');
+eq(G.text('Fayyad budget app'), 'Fayyad budget app', 'Latin text is not touched');
 eq(G.t('اضغطي'), 'اضغطي', 'GEN.t keeps the feminine when the page is feminine');
 
 /* ---------- 3) the dictionary is consistent ---------- */
@@ -115,6 +115,16 @@ for (let n = 1; n <= PET.COUNT; n++) {
   for (let k = 0; k < 4; k++) { const l = PET.line(n, k, 'm'); eq(G.text(l), l, 'masculine line ' + k + ' of state ' + n + ' is left alone'); }
 }
 [1, 2, 3].forEach(i => { const t = PET.THREE[i]; const nm = PET.name(t, true, 'm'); eq(G.text(nm), nm, 'masculine name in the 3-state mode (' + t + ') is left alone'); });
+
+/* ---------- 6) the app's name (v1.10.0): فيّاض is a masculine noun, it must come through the converter untouched ---------- */
+eq(G.text('فيّاض'), 'فيّاض', 'the name alone is left alone');
+eq(G.text('فيّاضة'), 'فيّاضة', 'the companion\'s feminine default name is left alone');
+eq(G.text('اسألي فيّاض'), 'اسأل فيّاض', 'the command next to the name is converted, the name is not');
+eq(G.text('مساعد فيّاض'), 'مساعد فيّاض', 'the assistant\'s title is left alone');
+eq(G.text('فيّاض يكتب'), 'فيّاض يكتب', 'the writing label is already the same for both');
+eq(G.text('فيّاض ما يأخذ منك شي ولا فيه سيرفر بيننا'), 'فيّاض ما يأخذ منك شي ولا فيه سيرفر بيننا', 'the sentence about the key is the same for both');
+eq(G.text('لما تفتحين فيّاض'), 'لما تفتح فيّاض', '"when you open" next to the name is converted');
+eq(G.text('افتحي إعدادات الجوال وخلّي «فيّاض» بدون قيود'), 'افتح إعدادات الجوال وخلّ «فيّاض» بدون قيود', 'the battery sentence keeps the name in its brackets');
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

@@ -1,4 +1,4 @@
-/* icons.js: the Wafra icon set. Hand-drawn on a 24 grid: a soft outline in the text colour, a lavender wash behind it (.t),
+/* icons.js: the Fayyad icon set. Hand-drawn on a 24 grid: a soft outline in the text colour, a lavender wash behind it (.t),
    and one small gold detail (.a / .as) in almost every icon. The shapes borrow from Najdi buildings (the triangle
    crenellations of the house and the fort), Sadu weaving (diamonds, zigzag) and Islamic geometry (the eight-point star).
    Not emoji, not a library: ic('home') returns an inline <svg>. Old saved emoji are mapped to these names by icFrom().

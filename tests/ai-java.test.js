@@ -6,7 +6,7 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const root = path.join(__dirname, '..'), src = path.join(root, 'src', 'app', 'saveplan', 'budget');
 const env = Object.assign({}, process.env, { JAVA_TOOL_OPTIONS: '', _JAVA_OPTIONS: '' });
 const PURE = ['Json', 'SecretBox', 'SseReader', 'AiPolicy', 'AiStream', 'DeltaBatcher', 'AiClient'].map(n => path.join(src, n + '.java'));
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wafra-ai-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fayyad-ai-'));
 const prod = path.join(tmp, 'prod'), test = path.join(tmp, 'test'); fs.mkdirSync(prod); fs.mkdirSync(test);
 const run = (cmd, args, timeout) => spawnSync(cmd, args, { env, encoding: 'utf8', timeout: timeout || 120000, maxBuffer: 64 * 1024 * 1024 });
 const fail = (why, out) => { console.log('FAIL ' + why); if (out) console.log(out.split('\n').filter(l => l && !l.startsWith('Picked up')).slice(0, 40).join('\n')); process.exit(1); };

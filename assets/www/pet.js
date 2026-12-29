@@ -47,13 +47,19 @@ var PET_CARD_CSS =
   '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pet-chips button[aria-pressed=true],:root:not([data-theme="light"]) .pet-seg button[aria-checked=true]{color:#1E1536}}' +
   ':root[data-theme="dark"] .pet-chips button[aria-pressed=true],:root[data-theme="dark"] .pet-seg button[aria-checked=true]{color:#1E1536}';
 
+/* The companion's default name is the app's own name in the gender she chose: فيّاضة (she, the default) or فيّاض (he), so the name
+   agrees with the mood words next to it. The names the app itself has used (these two, and «وفرة», the default before 1.10.0) are not
+   names she typed, so they always show as the default of the current gender; any other name she typed stays exactly as typed. */
+var PET_OWN = ['فيّاض', 'فيّاضة', 'وفرة'];
+function petDef() { return petT('فيّاضة', 'فيّاض'); }
 /* her choices, always complete and valid (damaged or missing values fall back to the defaults) */
 function petNorm(p) {
   p = (p && typeof p === 'object') ? p : {};
   var name = (typeof p.name === 'string' ? p.name : '').replace(/\s+/g, ' ').trim().slice(0, 14);
+  if (!name || PET_OWN.indexOf(name) >= 0) name = petDef();
   var ch = (typeof p.ch === 'string' && PET.has(p.ch)) ? p.ch : 'camel';
   var st = (p.st !== 'd' && PET.pix && PET.pxHas && PET.pxHas(ch)) ? 'p' : 'd';   // pixels unless she chose the soft look
-  return { on: p.on !== 0, name: name || 'وفرة', three: p.three === 1, ch: ch, st: st };
+  return { on: p.on !== 0, name: name, three: p.three === 1, ch: ch, st: st };
 }
 function petCfg() { return petNorm(typeof D === 'object' && D ? D.pet : null); }
 /* the gender she chose in settings: 'f' (the default) or 'm'; petT picks the wording */

@@ -174,7 +174,7 @@ final class AiClient {
             c.setRequestProperty("content-type", "application/json");
             c.setRequestProperty("accept", "text/event-stream");
             c.setRequestProperty("accept-encoding", "identity");
-            c.setRequestProperty("user-agent", "Wafra/1.7 (Android)");
+            c.setRequestProperty("user-agent", "Fayyad/1.10 (Android)");
             byte[] body = req.bodyJson(compat).getBytes("UTF-8");
             c.setFixedLengthStreamingMode(body.length); // also keeps the library from quietly sending a POST twice
             OutputStream os = c.getOutputStream();

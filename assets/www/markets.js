@@ -746,7 +746,7 @@
       if (!a || !W.NAT || !NAT.ok || byId('mka') || typeof D === 'undefined') return;
       var on = D.mkAuto !== 0, card = document.createElement('div');
       card.className = 'card';
-      card.innerHTML = '<h3>' + ic('gold') + ' الذهب والفضة</h3><div class="swr"><span><b id="mkal">تحديث الأسعار عند فتح التطبيق</b><small class="mut">يجيب سعر الذهب من الإنترنت لما تفتحين وفرة، عشان السهم فوق يكون محدّث. يشتغل بعد ما تفتحين شاشة الذهب أول مرة.</small></span>' +
+      card.innerHTML = '<h3>' + ic('gold') + ' الذهب والفضة</h3><div class="swr"><span><b id="mkal">تحديث الأسعار عند فتح التطبيق</b><small class="mut">يجيب سعر الذهب من الإنترنت لما تفتحين فيّاض، عشان السهم فوق يكون محدّث. يشتغل بعد ما تفتحين شاشة الذهب أول مرة.</small></span>' +
         '<button class="ink" id="mka" type="button" role="switch" aria-checked="' + on + '" aria-labelledby="mkal"><span class="ink-fill"></span><span class="ink-knob"></span></button></div>';
       var first = a.firstElementChild;
       if (first && first.nextSibling) a.insertBefore(card, first.nextSibling); else a.appendChild(card);

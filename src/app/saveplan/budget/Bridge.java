@@ -62,10 +62,10 @@ final class Bridge {
         this.a = activity;
         this.db = database;
         this.aiKeys = new AiKeyStore(activity);
-        String ua = "Mozilla/5.0 (Linux; Android) Wafra";
+        String ua = "Mozilla/5.0 (Linux; Android) Fayyad";
         try {
             // the same string the page's own web view sends, plus the app name; some price sites turn away plain Java clients
-            ua = WebSettings.getDefaultUserAgent(activity) + " Wafra";
+            ua = WebSettings.getDefaultUserAgent(activity) + " Fayyad";
         } catch (RuntimeException e) {
             // keep the plain one
         }
@@ -549,7 +549,7 @@ final class Bridge {
                     AI_BUSY.decrementAndGet();
                 }
             }
-        }, "wafra-ai");
+        }, "fayyad-ai");
         t.setDaemon(true);
         t.start();
     }
@@ -593,7 +593,7 @@ final class Bridge {
                     c.cancel();
                 }
             }
-        }, "wafra-ai-close");
+        }, "fayyad-ai-close");
         t.setDaemon(true);
         t.start();
     }

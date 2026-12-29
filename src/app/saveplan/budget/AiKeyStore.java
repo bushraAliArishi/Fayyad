@@ -19,6 +19,8 @@ import javax.crypto.SecretKey;
  * (never written in plain text), and the page is told so ("session").
  */
 final class AiKeyStore {
+    // These two names keep the app's old name ("Wafra") on purpose: the saved key is stored under them, and renaming them would
+    // leave the key saved by an earlier version unreachable after the update. They are internal and never shown.
     private static final String ALIAS = "wafra_ai_key_v1";
     private static final String PREFS = "wafra_ai";
     private static final String ITEM = "k";

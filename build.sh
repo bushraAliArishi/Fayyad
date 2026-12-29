@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Builds a signed SavePlan.apk without Gradle: aapt2 -> javac -> dex -> zipalign -> apksigner.
-#   ./build.sh                 -> build/SavePlan.apk      WITHOUT the READ_SMS permission (installs from a file even when Play Protect
+# Builds a signed Fayyad.apk without Gradle: aapt2 -> javac -> dex -> zipalign -> apksigner.
+#   ./build.sh                 -> build/Fayyad.apk        WITHOUT the READ_SMS permission (installs from a file even when Play Protect
 #                                                         blocks sideloaded apps that read SMS; bank messages come in by paste / share)
-#   WITH_SMS=1 ./build.sh      -> build/SavePlan-SMS.apk  with READ_SMS (reads the inbox itself; Play Protect blocks installing it from a file)
-#   SHARE=1 ./build.sh         -> build/Wafra-Friends.apk the friends' edition: the same app, EMPTY of the owner's data, with a welcome that asks
+#   WITH_SMS=1 ./build.sh      -> build/Fayyad-SMS.apk    with READ_SMS (reads the inbox itself; Play Protect blocks installing it from a file)
+#   SHARE=1 ./build.sh         -> build/Fayyad-Friends.apk the friends' edition: the same app, EMPTY of the owner's data, with a welcome that asks
 #                                                         for the way of speaking, the salary and the pay day. It is a separate app (its own
 #                                                         application id app.saveplan.budget.friends), so it can sit on the same phone as the
 #                                                         owner's app and cannot reach its data. Never reads SMS. The build stops, and the file
@@ -23,13 +23,13 @@ ASSETS="assets"
 EXTRA_LINK=""
 if [ "$SHARE" = "1" ]; then
   [ "$WITH_SMS" != "1" ] || { echo "the friends' edition never reads SMS: do not combine SHARE=1 with WITH_SMS=1" >&2; exit 1; }
-  OUT="${OUT:-build/Wafra-Friends.apk}"
+  OUT="${OUT:-build/Fayyad-Friends.apk}"
   APP_ID="app.saveplan.budget.friends"
   ASSETS="build/share/assets"
   EXTRA_LINK="--custom-package app.saveplan.budget"   # R.java stays in the original package, so the Java code is the same in both apps
-elif [ "$WITH_SMS" = "1" ]; then OUT="${OUT:-build/SavePlan-SMS.apk}"; else OUT="${OUT:-build/SavePlan.apk}"; fi
-VCODE="${VCODE:-14}"
-VNAME="${VNAME:-1.9.0}"
+elif [ "$WITH_SMS" = "1" ]; then OUT="${OUT:-build/Fayyad-SMS.apk}"; else OUT="${OUT:-build/Fayyad.apk}"; fi
+VCODE="${VCODE:-15}"
+VNAME="${VNAME:-1.10.0}"
 
 [ -f "$ANDROID_JAR" ] || { echo "android.jar not found: $ANDROID_JAR" >&2; exit 1; }
 
