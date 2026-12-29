@@ -328,3 +328,7 @@ html[data-skin="drawn"] .hold .hl small{opacity:1}
 
 /* ---------- lock screen ---------- */
 html[data-skin="drawn"] .lk{background:var(--latk) 0 0/32px 32px,linear-gradient(160deg,#172044,#2C3E6B)!important}
+
+/* ---------- the games (1.22.0): the full-screen game wears the same outline and hard shadow as the cards; the field's frame is gold on navy ---------- */
+html[data-skin="drawn"] .gmv{--gb:3px;--gbd:var(--navy);--gx:3px;--gs:var(--shadow);--gr:var(--r4);--gring:var(--gold);--gring2:var(--navy);--fld:var(--paper)}
+html[data-skin="drawn"] .gm-tile{border:3px solid var(--navy);border-radius:var(--r3);box-shadow:3px 3px 0 var(--shadow)}

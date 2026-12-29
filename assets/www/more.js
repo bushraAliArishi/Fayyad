@@ -47,6 +47,7 @@
     },
     ai: function () { return W.AI && AI.summary ? AI.summary() || '' : ''; },
     mk: function () { return D.mkAuto !== 0 ? 'تحديث السعر عند الفتح شغّال' : 'تحديث السعر عند الفتح مطفي'; },
+    games: function () { return W.GAMES && GAMES.summary ? GAMES.summary() : ''; },
     priv: function () { return (D.pin ? 'القفل شغّال' : 'بدون قفل') + (D.hide ? ' · الأرقام مخفية' : ''); },
     data: function () { return 'حفظ نسخة أو استيرادها'; },
     danger: function () { return 'حذف كل البيانات والبدء من جديد'; }
@@ -61,6 +62,7 @@
     { id: 'sms', g: 'app', t: 'رسائل البنك', i: 'card', on: function () { return typeof smsSettingsHtml === 'function' && smsSettingsHtml().length > 0; } },
     { id: 'ai', g: 'app', t: 'المساعد الذكي', i: 'sparkle', on: function () { return !!(W.AI && AI.summary && AI.summary()); } },
     { id: 'mk', g: 'app', t: 'الذهب والفضة', i: 'gold', on: function () { return !!(W.NAT && NAT.ok && W.mkWireSettings); } },
+    { id: 'games', g: 'app', t: 'ألعاب', i: 'game', on: function () { return !!(W.GAMES && GAMES.settingsHtml); } },
     { id: 'priv', g: 'safe', t: 'الخصوصية والقفل', i: 'lock', on: function () { return true; } },
     { id: 'data', g: 'safe', t: 'النسخ الاحتياطي والبيانات', i: 'backup', on: function () { return true; } },
     { id: 'danger', g: 'dz', t: 'مسح البيانات', i: 'warn', on: function () { return true; } }

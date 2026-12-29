@@ -59,9 +59,13 @@ html[data-skin="glass"] .bt.g{background:rgba(255,255,255,.55);border:1px solid 
 
 html[data-skin="glass"][data-theme="dark"] .bt.g{background:rgba(255,255,255,.12);border-color:var(--hair)}
 html[data-skin="glass"][data-theme="dark"] .gta{color:var(--ink)}
+/* 1.22.0: the gold glow behind the right edge of the page brought the group headings of Settings to 4.47:1 (they use the muted ink); a paler lavender gives 5.6:1 */
+html[data-skin="glass"][data-theme="dark"] .mgh{color:#D5CCEA}
 @media (prefers-color-scheme:dark){
 html[data-skin="glass"]:not([data-theme="light"]) .bt.g{background:rgba(255,255,255,.12);border-color:var(--hair)}
 html[data-skin="glass"]:not([data-theme="light"]) .gta{color:var(--ink)}
+/* 1.22.0: the gold glow behind the right edge of the page brought the group headings of Settings to 4.47:1 (they use the muted ink); a paler lavender gives 5.6:1 */
+html[data-skin="glass"]:not([data-theme="light"]) .mgh{color:#D5CCEA}
 }
 html[data-skin="glass"] .chip{background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4)}
 html[data-skin="glass"] .chip.on{background:rgba(255,255,255,.92);border-color:#fff}
@@ -117,3 +121,10 @@ html[data-skin="glass"] .lk{-webkit-backdrop-filter:blur(2px)}
  html[data-skin="glass"]:not([data-theme="light"]) .sh>div{background:#1B1432}
 }
 }
+
+/* ---------- the games (1.22.0): frosted keys and number plates over the page; the frame of the field is milk glass ---------- */
+html[data-skin="glass"] .gmv{--gb:1px;--gbd:var(--hair);--gr:16px;--gring:rgba(255,255,255,.8);--gring2:rgba(75,47,134,.4)}
+html[data-skin="glass"] .gmv-ib,html[data-skin="glass"] .gmv-k,html[data-skin="glass"] .gmv-s,html[data-skin="glass"] .gmv-strip,html[data-skin="glass"] .gmv-card{box-shadow:var(--sh1),var(--edge);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}
+html[data-skin="glass"] .gm-tile{border:1px solid var(--hair);border-radius:20px;box-shadow:var(--sh1),var(--edge)}
+/* 1.22.0: the gold of the title «فيّاض» measured 2.82:1 on the light header (large text needs 3:1); a paler gold gives 3.5:1 and is still the same colour family */
+html[data-skin="glass"] .hd h1 .gd{color:#EBCB86}

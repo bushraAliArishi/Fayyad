@@ -1,0 +1,111 @@
+/* games.css (1.22.0): the page of the games in the settings and the full-screen game.
+   The page's own variables decide the colours, so day, night and the five looks carry over. The pixel looks (console, arcade) also set the border width, the corner,
+   the hard shadow and the glow on the root; they are read here with a plain fallback, so the classic page needs no extra rule. Only the field itself is always the same dark indigo.
+   The letters of the numbers and titles are Handjet (bundled, see fonts.css). Nothing here loads from the network. */
+
+/* ---- the page in the settings ---- */
+.gm-in{margin:2px 0 4px}
+.gm-list{display:grid;gap:10px;margin:10px 0 6px}
+.gm-tile{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:10px;border:var(--bw2,2px) solid var(--tilebd,var(--ln));border-radius:var(--r4,18px);background:var(--card);color:var(--ink);font:inherit;text-align:start;cursor:pointer;transition:transform .15s ease,border-color .2s ease}
+.gm-tile:active{transform:scale(.985)}
+.gm-tile:focus-visible{outline:3px solid var(--focus,var(--ac2));outline-offset:2px}
+.gm-pv{flex:none;display:block;width:96px;height:72px;border-radius:var(--r5,12px);overflow:hidden;background:#1D1245;box-shadow:inset 0 0 0 2px rgba(255,255,255,.1)}
+.gm-svg{display:block;width:100%;height:100%}
+.gm-tx{flex:1;min-width:0;display:block}
+.gm-tx b{display:block;font-size:16px;line-height:1.3}
+.gm-tx small{display:block;margin-top:2px;font-size:12px;line-height:1.55;color:var(--mut)}
+.gm-tx em{display:block;margin-top:5px;font-style:normal;font-size:12px;font-weight:700;color:var(--ac)}
+.gm-go{flex:none;padding:7px 14px;font-size:13px}
+
+/* ---- the game ---- */
+.gmv{--gk:var(--cink,var(--ink));--gm:var(--cmut,var(--mut));--ga:var(--cac,var(--ac));--gb:var(--bw2,2px);--gr:var(--r4,14px);--gx:var(--so2,0px);--gs:var(--sh,transparent);--gbd:var(--tilebd,var(--ln));--gg:var(--glbox2,0 0 0 0 transparent);--gring:#5A3FB0;--gring2:#1B1140;--gfoc:var(--focus,var(--ac2));
+  position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);overscroll-behavior:contain;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;outline:none;animation:gmv-in .3s cubic-bezier(.2,.8,.25,1) both}
+@keyframes gmv-in{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+.gmv-in{flex:1 1 auto;min-height:0;width:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 14px calc(10px + env(safe-area-inset-bottom,0px))}
+.gmv button:focus-visible{outline:3px solid var(--gfoc);outline-offset:2px}
+
+/* the parts that are drawn as cards share one frame: the look's own border, corner, hard shadow and glow */
+.gmv-ib,.gmv-k,.gmv-s,.gmv-strip,.gmv-card{border:var(--gb) solid var(--gbd);border-radius:var(--gr);background:var(--card);color:var(--gk);box-shadow:var(--gx) var(--gx) 0 var(--gs),var(--gg)}
+
+.gmv-top{display:flex;align-items:center;gap:8px}
+.gmv-t{flex:1;min-width:0;margin:0;font:700 26px/1.1 'Handjet','IBM Plex Sans Arabic',system-ui,sans-serif;letter-spacing:0;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmv-ib{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;cursor:pointer}
+.gmv-ib:active,.gmv-k:active{transform:translate(var(--gx),var(--gx)) scale(.96)}
+
+.gmv-hud{display:flex;gap:6px}
+.gmv-s{flex:1 1 0;min-width:0;padding:4px 6px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.gmv-s i{display:block;font-style:normal;font-size:11px;line-height:1.3;color:var(--gm);white-space:nowrap}
+.gmv-s b{display:block;font:700 26px/1.05 'Handjet','IBM Plex Sans Arabic',system-ui,sans-serif;color:var(--gk);font-variant-numeric:tabular-nums}
+.gmv-lv{display:inline-flex;align-items:center;gap:3px;height:27px;direction:ltr}
+.gmv-lv i{display:block;width:18px;height:18px;opacity:.28;filter:grayscale(1);transition:opacity .2s ease,filter .2s ease}
+.gmv-lv i.on{opacity:1;filter:none}
+.gmv-di{display:block;width:100%;height:100%}
+.gmv-pop{animation:gmv-pop2 .28s ease-out}
+@keyframes gmv-pop2{0%{transform:scale(1.35)}100%{transform:none}}
+
+.gmv-fld{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:14px;touch-action:none}
+.gmv-stg{position:relative;flex:none;display:block;line-height:0}
+.gmv-cv{display:block;flex:none;image-rendering:crisp-edges;image-rendering:pixelated;background:#1D1245;border-radius:3px;box-shadow:0 0 0 3px var(--gring),0 0 0 6px var(--gring2),0 14px 30px rgba(30,21,54,.4)}
+
+.gmv-msg{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:12px;border-radius:3px;background:rgba(18,10,44,.72);line-height:normal}
+.gmv-msg[hidden],.gmv-hint[hidden]{display:none}
+.gmv-card{width:min(100%,300px);padding:16px 16px 14px;text-align:center;background:linear-gradient(var(--card),var(--card)),var(--bg);box-shadow:var(--gx) var(--gx) 0 var(--gs),var(--gg),0 14px 34px rgba(0,0,0,.4);animation:gmv-card .28s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes gmv-card{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+.gmv-card h3{margin:0 0 6px;font:700 26px/1.15 'Handjet','IBM Plex Sans Arabic',system-ui,sans-serif;color:var(--gk)}
+.gmv-card p{margin:0;font-size:13px;line-height:1.7;color:var(--gm)}
+.gmv-bts{display:flex;gap:8px;margin-top:14px}
+.gmv-bts .bt{min-height:46px;padding:10px 12px}
+.gmv-col{flex-direction:column}
+.gmv-res{display:flex;gap:8px;margin-top:8px}
+.gmv-res span{flex:1 1 0;padding:6px 4px;border-radius:var(--r5,12px);background:var(--fld,var(--bg))}
+.gmv-res i{display:block;font-style:normal;font-size:11px;line-height:1.4;color:var(--gm)}
+.gmv-res b{display:block;font:700 30px/1.1 'Handjet','IBM Plex Sans Arabic',system-ui,sans-serif;color:var(--gk);font-variant-numeric:tabular-nums}
+.gmv-card .gmv-rec{margin-top:10px;font-size:14px;font-weight:700;color:var(--ga)}
+
+.gmv-ban{position:absolute;top:12px;left:50%;z-index:2;padding:4px 16px;border-radius:99px;background:rgba(18,10,44,.85);color:#FFE08A;font:700 22px/1.2 'Handjet','IBM Plex Sans Arabic',system-ui,sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,0)}
+.gmv-ban.on{opacity:1;animation:gmv-ban 1.4s ease both}
+@keyframes gmv-ban{0%{opacity:0;transform:translate(-50%,-12px)}12%,78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}
+.gmv-hint{position:absolute;top:50%;left:50%;z-index:2;transform:translate(-50%,-50%);padding:6px 16px;border-radius:99px;background:rgba(18,10,44,.85);color:#FFF1C9;font-size:13px;line-height:1.4;font-weight:700;white-space:nowrap;pointer-events:none;animation:gmv-blink 1.6s ease-in-out infinite}
+@keyframes gmv-blink{0%,100%{opacity:1}50%{opacity:.6}}
+
+.gmv-ctl{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;direction:ltr;padding-top:2px}
+.gmv-k{flex:none;width:56px;height:56px;padding:0;display:grid;place-items:center;cursor:pointer;touch-action:none}
+.gmv-dp{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:56px 56px;gap:8px}
+.gmv-ku{grid-column:2;grid-row:1}
+.gmv-kl{grid-column:1;grid-row:2}
+.gmv-kd{grid-column:2;grid-row:2}
+.gmv-kr{grid-column:3;grid-row:2}
+.gmv-c-c .gmv-k{width:64px}
+.gmv-strip{position:relative;flex:1 1 auto;min-width:0;height:56px;overflow:hidden;touch-action:none}
+.gmv-strip::before{content:"";position:absolute;left:14px;right:14px;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:var(--gbd);opacity:.55}
+.gmv-thumb{position:absolute;top:50%;left:50%;display:block;width:52px;height:8px;font-style:normal;transform:translate(-50%,-50%)}
+.gmv-mt{display:block;width:100%;height:100%}
+.gmv-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* a short screen (a small phone): smaller keys and numbers (the round buttons on top stay 44 px) */
+@media (max-height:640px){
+  .gmv-in{gap:6px;padding-top:calc(6px + env(safe-area-inset-top,0px))}
+  .gmv-t{font-size:23px}
+  .gmv-s b{font-size:23px}
+  .gmv-k{width:50px;height:50px}
+  .gmv-dp{grid-template-columns:repeat(3,50px);grid-template-rows:50px 50px;gap:6px}
+  .gmv-c-c .gmv-k{width:58px}
+  .gmv-strip{height:50px}
+}
+
+/* a phone on its side: numbers on one side, the field in the middle, the keys on the other side */
+@media (orientation:landscape) and (max-height:560px){
+  .gmv-in{max-width:none;display:grid;grid-template-columns:minmax(100px,1fr) minmax(0,1.6fr) minmax(168px,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:'top top top' 'hud fld ctl';gap:6px 12px;padding:6px 14px 8px}
+  .gmv-top{grid-area:top}
+  .gmv-hud{grid-area:hud;flex-direction:column;align-self:start}
+  .gmv-fld{grid-area:fld}
+  .gmv-ctl{grid-area:ctl;flex-direction:row}
+  .gmv-k{width:48px;height:48px}
+  .gmv-dp{grid-template-columns:repeat(3,48px);grid-template-rows:48px 48px;gap:6px}
+  .gmv-c-c .gmv-k{width:48px}
+  .gmv-c-c{flex-direction:column}
+  .gmv-c-c .gmv-strip{width:100%;flex:none}
+}
+
+@media (prefers-reduced-motion:reduce){.gmv,.gmv *{animation:none!important;transition:none!important}.gmv-ban.on{animation:none!important}}
+body.nomo .gmv,body.nomo .gmv *{animation:none!important;transition:none!important}

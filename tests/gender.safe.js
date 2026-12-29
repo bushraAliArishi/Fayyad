@@ -31,7 +31,9 @@ const SAFE = new Set(('أبقيه أبني أبنيه أسئلتي أساسي أ
   /* 1.19.0, splash.js: the label of the film's skip button, «تخطي» ("skipping", the plain noun on a button, the same word on every Arabic player and slideshow); it is not a command to "you" */
   'تخطي ' +
   /* 1.18.0, more.js: "turned off" (مطفي, a participle that describes the gold-price switch in the settings list; the app speaks about the switch, not to her) */
-  'مطفي').split(/\s+/));
+  'مطفي ' +
+  /* 1.22.0, games.js: "record" (قياسي, an adjective of the noun رقم, «رقم قياسي جديد» on the end card of a game); it is not a command to "you" */
+  'قياسي').split(/\s+/));
 const PRE = '(?:وب|ول|فب|فل|[وفلبك])?';
 const LOOKS = [
   new RegExp('^' + PRE + '(?!ال)[\\u0621-\\u064A]{3,}ي$'),

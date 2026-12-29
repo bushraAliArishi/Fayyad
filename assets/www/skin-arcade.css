@@ -282,3 +282,9 @@ html[data-skin="arcade"] .hd::before{box-shadow:0 6px 22px -8px var(--gl)}
 @keyframes arcBulbs{0%{background-position:0 calc(var(--bandh) - 38px),0 calc(var(--bandh) - 38px),0 0}50%{background-position:18px calc(var(--bandh) - 38px),18px calc(var(--bandh) - 38px),0 0}}
 @keyframes arcOn{0%{clip-path:inset(49.5% 0 49.5% 0);filter:brightness(2.2)}40%{clip-path:inset(49.5% 0 49.5% 0);filter:brightness(1.6)}100%{clip-path:inset(0);filter:none}}
 @keyframes arcFlick{0%{opacity:.2}12%{opacity:1}22%{opacity:.35}34%{opacity:1}46%{opacity:.6}58%,100%{opacity:1}}
+
+/* ---------- the games (1.22.0): neon frame with a glow around the field, the scan pattern over the keys and plates ---------- */
+html[data-skin="arcade"] .gmv{--gring:var(--n1);--gring2:#0B0720}
+html[data-skin="arcade"] .gmv-cv{box-shadow:0 0 0 3px var(--gring),0 0 0 6px var(--gring2),0 0 20px var(--gl),0 14px 30px rgba(0,0,0,.5)}
+html[data-skin="arcade"] .gmv-s,html[data-skin="arcade"] .gmv-ib,html[data-skin="arcade"] .gmv-k,html[data-skin="arcade"] .gmv-strip{background-image:var(--scan)}
+html[data-skin="arcade"] .gmv-card{background-image:var(--scan),linear-gradient(var(--card),var(--card))}

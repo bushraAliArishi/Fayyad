@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-86BrTsIt+nTUCZNkz7stHZpTOYJ9mJo15/26QISWjuc='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-nbjuyRAapvIHvq767vCRG/3v+TgFyezD0AwSbszAjgY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4B2F86"><link rel="stylesheet" href="fonts.css"><title>فيّاض</title>
 <style>
@@ -224,7 +224,7 @@ html nav button{min-width:0}html nav button span{display:block;max-width:100%;ov
  .fab{width:48px;height:48px;font-size:26px}
  .big{font-size:30px}
 }
-</style><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="skin.css"><link rel="stylesheet" href="skin-glass.css"><link rel="stylesheet" href="skin-console.css"><link rel="stylesheet" href="skin-arcade.css"><link rel="stylesheet" href="splash.css"><script src="splash-gate.js"></script></head><body><div id="spl" role="presentation"></div>
+</style><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="skin.css"><link rel="stylesheet" href="skin-glass.css"><link rel="stylesheet" href="skin-console.css"><link rel="stylesheet" href="skin-arcade.css"><link rel="stylesheet" href="splash.css"><link rel="stylesheet" href="games.css"><script src="splash-gate.js"></script></head><body><div id="spl" role="presentation"></div>
 <div class="hd"><div class="kzs" aria-hidden="true"><b class="lat"></b><b class="nj"></b><i class="kz" style="--x:5%;--h:38px;--o:0.5;--d:-1.0s;--t:6.8s"></i><i class="kz" style="--x:14%;--h:52px;--o:0.92;--d:-3.1s;--t:5.6s"></i><i class="kz" style="--x:24%;--h:42px;--o:0.55;--d:-0.4s;--t:7.2s"></i><i class="kz" style="--x:35%;--h:56px;--o:0.95;--d:-4.0s;--t:6.2s"></i><i class="kz" style="--x:47%;--h:40px;--o:0.5;--d:-2.2s;--t:7.6s"></i><i class="kz" style="--x:58%;--h:54px;--o:0.92;--d:-1.6s;--t:5.9s"></i><i class="kz" style="--x:69%;--h:44px;--o:0.55;--d:-3.6s;--t:6.9s"></i><i class="kz" style="--x:80%;--h:56px;--o:0.95;--d:-0.8s;--t:6.0s"></i><i class="kz" style="--x:90%;--h:46px;--o:0.6;--d:-2.7s;--t:7.1s"></i><i class="kz" style="--x:96%;--h:36px;--o:0.45;--d:-4.4s;--t:7.7s"></i></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1>فيّاض 2026</h1><div style="display:flex;gap:8px;align-items:center;flex:none"><button id="mk" aria-label="الذهب والفضة" style="border:0;border-radius:99px;min-height:36px;min-width:36px;background:rgba(255,255,255,.22);font-size:16px;color:#fff"></button><button id="eye" aria-label="إخفاء أو إظهار الأرقام" style="border:0;border-radius:99px;min-height:36px;min-width:36px;background:rgba(255,255,255,.22);font-size:16px;color:#fff"></button><select id="ys" aria-label="السنة"></select></div></div><small id="sub"></small><div class="chips" id="chips"></div></div>
 <main class="wrap" id="app"></main>
 <button class="fab" id="fab" aria-label="إضافة بند">+</button>
@@ -258,6 +258,8 @@ html nav button{min-width:0}html nav button span{display:block;max-width:100%;ov
 <script src="ai.js"></script>
 <script src="goals.js"></script>
 <script src="debts.js"></script>
+<script src="games-core.js"></script>
+<script src="games.js"></script>
 <script src="motion.js"></script>
 <script src="look.js"></script>
 <script>
@@ -362,10 +364,11 @@ ${evH?`<section class="card sg2" id="sg-ev"${H('ev')}><h2 class="sgh">${ic('bell
 ${smH?`<section class="card sg2" id="sg-sms"${H('sms')}><h2 class="sgh">${ic('receipt')} رسائل البنك</h2>${smH}</section>`:''}
 ${aiH?`<section class="card sg2" id="sg-ai"${H('ai')}><h2 class="sgh">${ic('sparkle')} المساعد الذكي</h2>${strip(aiH)}</section>`:''}
 ${window.NAT&&NAT.ok&&window.mkWireSettings?`<section class="card sg2" id="sg-mk"${H('mk')}><h2 class="sgh">${ic('gold')} الذهب والفضة</h2></section>`:''}
+${window.GAMES?`<section class="card sg2" id="sg-games"${H('games')}><h2 class="sgh">${ic('game')} ألعاب</h2>${GAMES.settingsHtml()}</section>`:''}
 <section class="card sg2" id="sg-data"${H('data')}><h2 class="sgh">${ic('backup')} النسخ الاحتياطي والبيانات</h2><p class="mut">بياناتك محفوظة في قاعدة بيانات على هذا الجوال فقط، بدون حساب وبدون إنترنت. لو انحذف التطبيق أو ضاع الجوال ما تبقى إلا النسخة المحفوظة يدويًا.</p><div class="mut" id="cst">${CS||''}</div><div class="rw"><button class="bt g" id="ce">حفظ نسخة</button><button class="bt g" id="cim">استيراد نسخة</button></div><div id="cokw" class="rw"></div><div class="rw"><button class="bt g" id="rh">إرجاع بيانات الشييت (يستبدل كل شي)</button></div></section>
 <section class="card sg2 sgdz" id="sg-danger"${H('danger')}><h2 class="sgh">${ic('warn')} مسح البيانات</h2><p class="mut">يحذف كل البيانات من هذا الجوال ويبدأ من جديد. الأفضل حفظ نسخة قبله.</p><div class="rw"><button class="bt d" id="rs">مسح كل البيانات والبدء من جديد</button></div></section>`;
  $('ss').onclick=()=>{S.goal=+$('s3').value||0;D.base=+$('s5').value||0;const op=payD();D.pay=Math.min(MAX_PAY_DAY,Math.max(MIN_PAY_DAY,+$('s6').value||DEFAULT_PAY_DAY));if(!fxLocked(fxSY(),M))S.m[M].note=$('s4').value;save();go('m',D.pay!==op&&typeof fxBoot==='function'?(M=fxBoot().m):M)};
- $('mo').onclick=()=>{const was=D.mo!==0;D.mo=was?0:1;save();render();swPlay('mo',was)};evWireSettings();smsWireSettings();if(window.IDN)IDN.wire();if(window.SKIN)SKIN.wire();if(window.SPL&&SPL.wire)SPL.wire();if(window.GEN)GEN.wire();petWireSettings();if(window.mkWireSettings)mkWireSettings();{const mk=$('mka'),c=mk&&mk.closest('.card'),t=$('sg-mk');if(c&&t){const sw=c.querySelector('.swr');if(sw)t.appendChild(sw);c.remove()}}
+ $('mo').onclick=()=>{const was=D.mo!==0;D.mo=was?0:1;save();render();swPlay('mo',was)};evWireSettings();smsWireSettings();if(window.IDN)IDN.wire();if(window.SKIN)SKIN.wire();if(window.SPL&&SPL.wire)SPL.wire();if(window.GEN)GEN.wire();if(window.GAMES)GAMES.wire();petWireSettings();if(window.mkWireSettings)mkWireSettings();{const mk=$('mka'),c=mk&&mk.closest('.card'),t=$('sg-mk');if(c&&t){const sw=c.querySelector('.swr');if(sw)t.appendChild(sw);c.remove()}}
  $('hd').onclick=()=>{const was=!!D.hide;D.hide=!D.hide;save();render();swPlay('hd',was)};
  $('pset').onclick=()=>{const v=PINLOCK.normalize($('pn').value);if(!PINLOCK.valid(v)){NAT.toast('الرمز لازم يكون 4 أرقام');return}$('pset').disabled=true;PINLOCK.create(v).then(r=>{D.pin=r;delete D.pinf;save();$('pn').value='';render()},()=>{$('pset').disabled=false;NAT.toast('تعذر تعيين الرمز')})};
  if($('prm'))$('prm').onclick=()=>{delete D.pin;delete D.pinf;save();render()};

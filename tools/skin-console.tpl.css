@@ -56,3 +56,6 @@
 @keyframes cnsWalk{from{transform:translateX(calc(100vw - 60px))}to{transform:translateX(0)}}
 @keyframes cnsStep{0%{background-position:0 0}50%{background-position:-48px 0}}
 @keyframes cnsPop{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- the games (1.22.0): the field is framed in the first stripe colour and the outline colour ---------- */
+~~ .gmv{--gring:var(--s1);--gring2:var(--bd)}
