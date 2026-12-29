@@ -24,9 +24,17 @@ Personal budget app: an Android WebView app (owner edition `app.saveplan.budget`
 ## Release
 1. Change the source, then `python3 -I tools/patch_app.py`.
 2. Bump `AndroidManifest.xml` and the `VCODE`/`VNAME` defaults in `build.sh` together, add `tests/fixtures/manifest-<version>.xmltree.txt` and `manifest-<version>-sms.xmltree.txt` (from `aapt2 dump xmltree`), and update the version in `tests/release-gates.test.py`.
-3. Build in the order of `release-tools/build_1250_final.sh`: friends' edition (`SHARE=1 ./build.sh`), iPhone site (`python3 -I tools/pwa_patch.py`), plain (`./build.sh`), SMS (`WITH_SMS=1 ./build.sh`). It needs a JDK 11+, the Android build-tools and an API 33 `android.jar` (`ANDROID_JAR`).
+3. Build in the order of `release-tools/build_1260_final.sh`: friends' edition (`SHARE=1 ./build.sh`), iPhone site (`python3 -I tools/pwa_patch.py`), plain (`./build.sh`), SMS (`WITH_SMS=1 ./build.sh`). It needs a JDK 11+, the Android build-tools and an API 33 `android.jar` (`ANDROID_JAR`).
 4. Test: every `tests/*.test.js` with node, `python3 -I tests/release-gates.test.py`, and the page suites in `uitests/` (see `uitests/README.md`). Run them one after the other and never together with a build; the sandbox has two cores. `uitests/period.ui.test.js` is a known flaky suite (it fails the same way on 1.24.0).
-5. Pack with `release-tools/pack_fayyad_1250.py` and `pack_sms_1250.py` (copy them and bump the version). Before the first delivery of a session, write a baseline with `cd /mnt/user-data/outputs && find . -type f -print0 | sort -z | xargs -0 sha256sum > <baseline>`, and check earlier deliveries again afterwards with `release-tools/verify_outputs.py <baseline>`.
+5. Pack with `release-tools/pack_fayyad_1260.py` and `pack_sms_1260.py` (rename them with `git mv` and bump the version). They write the plain app, the friends' edition, the SMS build and the iPhone zip; there is no source zip, the repository is the source. Before the first delivery of a session, write a baseline with `cd /mnt/user-data/outputs && find . -type f -print0 | sort -z | xargs -0 sha256sum > <baseline>`, and check earlier deliveries again afterwards with `release-tools/verify_outputs.py <baseline>`.
+6. Commit the update on its own branch and open the pull request (next section).
+
+## How an update goes out
+- Every update gets its own branch from `main`, named `update/<version>` (for example `update/1.26.0`), and goes in as one pull request that she merges herself. Nothing is pushed to `main` directly.
+- A merged branch is deleted. The sandbox cannot switch on "Automatically delete head branches" (the proxy refuses writes to the repository settings), so she turns it on once under Settings, General, Pull Requests. Until it is on, delete a branch with `git push origin --delete <branch>` as soon as its pull request shows as merged. Before starting the next update, look at whether the last pull request was merged; if it was not, say so and start the new branch from the old one.
+- Version tags cannot be pushed from here: the push is refused with HTTP 403. The tags `v1.4.1` to `v1.25.0` exist only in the local clone. Do not retry them and do not look for a way round.
+- Run one git network command at a time; the proxy lets two through. "push negotiation failed" on its own is no failure, so check `git ls-remote origin` before pushing again.
+- Commit messages, pull request text, README entries and the wording inside the app read like a person wrote them: plain sentences, no em or en dashes, no "not X but Y", no lists padded to three, no chatbot closers, and nothing invented. Use the humanizer and unslop skills when they are listed.
 
 ## The owner
 She writes Gulf Arabic (sometimes on an English keyboard), works on an Android phone and is often in a hurry. Answer in short Gulf Arabic, keep code and configs in English, skip the step-by-step recap and offer at most one next step.
