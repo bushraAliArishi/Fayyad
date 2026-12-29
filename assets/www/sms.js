@@ -258,13 +258,20 @@ function smsCellOk(c) {
   return !!c && typeof c === 'object' && smsNum(c.y) && smsNum(c.m) && c.m >= 1 && c.m <= 12 && (typeof c.id === 'string' || smsNum(c.id)) &&
     (c.was === null || smsArr(c.was)) && smsArr(c.now) && (c.au === 0 || c.au === 1);
 }
+/* 1.16.2: a line of the month that was ticked together with an item (the undo finds it again by its name, amount and item) */
+function smsXsOk(q) {
+  return !!q && typeof q === 'object' && smsNum(q.y) && smsNum(q.m) && q.m >= 1 && q.m <= 12 && typeof q.n === 'string' && q.n.length <= 200 && smsNum(q.a) &&
+    ((typeof q.p === 'string' && q.p.length <= 60) || smsNum(q.p));
+}
 function smsAutoOk(e) {
   if (!e || typeof e !== 'object' || typeof e.n !== 'string' || typeof e.k !== 'string' || !smsNum(e.y) || !smsNum(e.m) || e.m < 1 || e.m > 12 || !smsNum(e.a)) return false;
   if (!e.p || typeof e.p !== 'object' || typeof e.p.h !== 'string' || !smsNum(e.p.ts) || !smsNum(e.p.amt)) return false;
   var t = e.t === undefined ? 'new' : e.t, kd = e.p.kind, r = e.r;
   if (typeof t !== 'string' || !Object.prototype.hasOwnProperty.call(SMS_ALOG_T, t)) return false;
   if (SMS_ALOG_T[t] ? kd !== SMS_ALOG_T[t] : (kd !== 'out' && kd !== 'in' && kd !== 'own')) return false;
-  if (t === 'item') return !!r && typeof r === 'object' && Array.isArray(r.cells) && r.cells.length >= 1 && r.cells.length <= 8 && r.cells.every(smsCellOk);
+  if (t === 'item') return !!r && typeof r === 'object' && Array.isArray(r.cells) && r.cells.length >= 1 && r.cells.length <= 8 && r.cells.every(smsCellOk) &&
+    (r.kids === undefined || (Array.isArray(r.kids) && r.kids.length <= SMS_KID_MAX && r.kids.every(smsCellOk))) &&
+    (r.xs === undefined || (Array.isArray(r.xs) && r.xs.length <= SMS_KID_MAX && r.xs.every(smsXsOk)));
   if (t === 'loan') return !!r && typeof r === 'object' && typeof r.did === 'string' && r.did.length > 0 && r.did.length <= 60;
   if (t === 'pay') return !!r && typeof r === 'object' && Array.isArray(r.pays) && r.pays.length >= 1 && r.pays.length <= 20 &&
     r.pays.every(function (q) { return !!q && typeof q === 'object' && typeof q.did === 'string' && q.did.length > 0 && q.did.length <= 60 && smsNum(q.a) && typeof q.d === 'string' && q.d.length <= 12; });
@@ -341,7 +348,7 @@ function smsLinkFor(links, p) {
 }
 /* What a link would do with one message. env = the facts the page gathers about her months:
    { year: the year exists, locked: the month is closed, dup: the name of an equal payment already in the month or '', sal: the month's salary,
-     item: { found, paid, amt } of the linked item, owe: what she still owes the linked person }.
+     item: { found, paid, amt, open } of the linked item (open = what is still unpaid of the items and lines linked under it, 1.16.2), owe: what she still owes the linked person }.
    Returns { t: the action, ok: it may be done without asking her, why: the reason it waits ('' when ok), same / set: for the salary }.
    Nothing here decides whether the switch is on: smsLinkAutoWhy does. */
 function smsLinkPlan(L, p, env) {
@@ -361,9 +368,12 @@ function smsLinkPlan(L, p, env) {
     else if ((L.a === 'inc' || L.a === 'loan' || L.a === 'new' || L.a === 'item') && p.amt > SMS_AUTO_MAX) r.why = 'amt';
     else if (p.dp) r.why = 'dp';
     else if (L.a === 'item') {
+      var iown = env.item ? +env.item.amt || 0 : 0, iopen = env.item ? +env.item.open || 0 : 0;
       if (!env.item || !env.item.found) r.why = 'noitem';
       else if (env.item.paid) r.why = 'paid';
-      else if (p.amt > (+env.item.amt || 0) + 0.01) r.why = 'over';
+      else if (iopen > 0.004) {   /* 1.16.2: items are linked under it: the message is the item alone or the item with what is open under it, nothing in between */
+        if (Math.abs(p.amt - iown) >= 0.01 && Math.abs(p.amt - iown - iopen) >= 0.01) r.why = p.amt > iown + iopen + 0.01 ? 'over' : 'kids';
+      } else if (p.amt > iown + 0.01) r.why = 'over';
     } else if (L.a === 'new') { if (env.dup) r.why = 'dup'; }
     else if (L.a === 'pay') {   /* the repayment may already be in the month: the loan is smaller because of it, so that reason comes first */
       if (env.dup) r.why = 'dup'; else if (!(smsNum(env.owe) && env.owe >= p.amt - 0.01)) r.why = 'owe';
@@ -469,24 +479,75 @@ function smsInstWord(n) { return n === 2 ? 'قسطين' : n >= 3 && n <= 10 ? '�
 function smsRowWord(n) { return n === 2 ? 'بندين' : n >= 3 && n <= 10 ? 'بنود' : 'بند'; }
 /* a count with its noun: «قسطين» for 2 (the noun already says it), «3 أقساط» for the rest */
 function smsCountOf(n, word) { return n === 2 ? word(2) : n + ' ' + word(n); }
+/* ---- an item with items linked under it (1.16.2) ----
+   A monthly transfer is ONE bank message (4000), but in the app it can be one item (1500) with an instalment (2500) linked under it («مرتبط»).
+   The month shows the item as «أساسي 1500 + مرتبط 2500», and ticking the item ticks what is linked under it. So a message has to be read against the item together with what is
+   linked under it, not against the item's own amount alone. Everything here is pure: the page passes in the month (d), the items and the month of the message (b). */
+var SMS_KID_MAX = 20;   /* the most items and lines looked at under one item */
+/* what is linked under the item with this id in a month: first the items (their amount in the month, not a retired item, not an empty amount), then the one-month lines (q[10] = the item).
+   One entry: { k: 'i' (item, ref = its id) | 'x' (line, ref = its place in the month's lines), n: name, a: amount, paid: 0|1, via: 0|1 (ticked together with the item) } */
+function smsKidsIn(d, items, id, b) {
+  var out = [], sid = id == null ? '' : String(id), cells;
+  if (!d || typeof d !== 'object' || !Array.isArray(items) || !sid) return out;
+  cells = d.v && typeof d.v === 'object' ? d.v : {};
+  items.forEach(function (z) {
+    var e;
+    if (!z || z.pa == null || String(z.pa) !== sid || String(z.id) === sid) return;
+    if (b && z.rt != null && b.y * 12 + b.m - 1 >= z.rt) return;
+    e = cells[z.id];
+    if (Array.isArray(e) && +e[0] > 0) out.push({ k: 'i', ref: z.id, n: z.n, a: +e[0], paid: e[1] ? 1 : 0, via: e[2] ? 1 : 0 });
+  });
+  (Array.isArray(d.x) ? d.x : []).forEach(function (q, ix) {
+    if (Array.isArray(q) && q[10] != null && String(q[10]) === sid && +q[1] > 0) out.push({ k: 'x', ref: ix, n: q[0], a: +q[1], paid: q[2] ? 1 : 0, via: q[11] ? 1 : 0 });
+  });
+  return out.slice(0, SMS_KID_MAX);
+}
+function smsKidsOf(b, Y, id) { return Y && Y.m && Y.m[b.m] ? smsKidsIn(Y.m[b.m], Y.items, id, b) : []; }
+/* what an item stands for: own = its own amount, open = what is still unpaid under it, left = what is still to send (nothing when the item is paid),
+   sent = its own amount with what was paid together with it, all = its own amount with everything linked under it (the total the month shows) */
+function smsItemSum(own, kids, paid) {
+  var o = +own || 0, open = 0, sent = 0, all = 0;
+  (kids || []).forEach(function (k) {
+    all += k.a;
+    if (!k.paid) open += k.a; else if (k.via) sent += k.a;
+  });
+  return { own: smsRound(o), open: smsRound(open), left: paid ? 0 : smsRound(o + open), sent: smsRound(o + sent), all: smsRound(o + all) };
+}
+/* what a message of this amount pays when it is put on the item: 'with' = the item and everything open under it (the item gets the rest), 'only' = the item alone, what is
+   linked under it stays as it is. The whole is meant when the amount reaches what is open under the item, unless it is exactly the item's own amount. */
+function smsKidsMode(own, open, amt) {
+  if (!(open > 0.004) || Math.abs(amt - own) < 0.01) return 'only';
+  return amt >= open - 0.005 ? 'with' : 'only';
+}
+/* the amounts a paid item could have been sent as: its own amount, the amount with what was paid together with it, and the total the month shows (an amount that is twice is listed once) */
+function smsPaidAmts(d, items, it, b) {
+  var e = d && d.v && it ? d.v[it.id] : null, out = [], s;
+  if (!e || !e[1]) return out;
+  out.push(Math.abs(+e[0]));
+  s = smsItemSum(Math.abs(+e[0]), smsKidsIn(d, items, it.id, b), true);
+  [s.sent, s.all].forEach(function (a) { if (out.every(function (x) { return Math.abs(x - a) >= 0.005; })) out.push(a); });
+  return out;
+}
 /* the paid entries of a month with this amount (the lines she added, then the items): what a bank message of that amount could be the same as.
    Same rule as smsDupOf, but all of them, and what the sheet needs to name and link each one: k 'x' (a line, ref = its place in the month's lines) or 'i' (an item, ref = its id);
-   debt = the line is a repayment of a loan («سداد دين: …» in the debts group). */
-function smsPaidMatches(d, items, amt) {
+   debt = the line is a repayment of a loan («سداد دين: …» in the debts group). An item with items linked under it also counts with them (smsPaidAmts): b = the month of the message. */
+function smsPaidMatches(d, items, amt, b) {
   var out = [];
   if (!d || typeof d !== 'object' || !smsNum(amt) || !(amt > 0)) return out;
   (Array.isArray(d.x) ? d.x : []).forEach(function (q, ix) {
     if (Array.isArray(q) && q[2] && Math.abs(Math.abs(+q[1]) - amt) < 0.01) out.push({ k: 'x', ref: ix, n: q[0], a: +q[1], debt: q[8] === 'debt' && String(q[0]).indexOf(SMS_PAY_PFX) === 0 });
   });
   (Array.isArray(items) ? items : []).forEach(function (it) {
-    var e = it && d.v ? d.v[it.id] : null;
-    if (e && e[1] && Math.abs(Math.abs(+e[0]) - amt) < 0.01) out.push({ k: 'i', ref: it.id, n: it.n, a: +e[0] });
+    var e = it && d.v ? d.v[it.id] : null, hit = null;
+    if (!e || !e[1]) return;
+    smsPaidAmts(d, items, it, b).forEach(function (a) { if (hit === null && Math.abs(a - amt) < 0.01) hit = a; });
+    if (hit !== null) out.push({ k: 'i', ref: it.id, n: it.n, a: Math.abs(Math.abs(+e[0]) - amt) < 0.01 ? +e[0] : hit });
   });
   return out;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { smsParse: smsParse, smsWn: smsWn, smsWordIn: smsWordIn, smsBillWord: smsBillWord, smsSenderGroup: smsSenderGroup, smsLinkOk: smsLinkOk, smsLinkHit: smsLinkHit, smsLinkFor: smsLinkFor, smsLinkPlan: smsLinkPlan, smsOwnPlan: smsOwnPlan, smsLinkAutoWhy: smsLinkAutoWhy, smsLinkOpts: smsLinkOpts, smsDebtorFor: smsDebtorFor, smsWho: smsWho, smsSameWho: smsSameWho, smsPickSum: smsPickSum, smsMultiCheck: smsMultiCheck, smsInstWord: smsInstWord, smsRowWord: smsRowWord, smsCountOf: smsCountOf, smsMultiPick: smsMultiPick, smsPaidMatches: smsPaidMatches, smsSrcKey: smsSrcKey, SMS_LINK_MAX: SMS_LINK_MAX, smsSplit: smsSplit, smsKey: smsKey, smsDate: smsDate, smsNorm: smsNorm, smsGroupGuess: smsGroupGuess, smsHash: smsHash, smsAutoWhy: smsAutoWhy, smsAutoOk: smsAutoOk, smsOpsWord: smsOpsWord, SMS_AUTO_MAX: SMS_AUTO_MAX, SMS_AUTO_BATCH: SMS_AUTO_BATCH, SMS_AUTO_KEEP: SMS_AUTO_KEEP };
+  module.exports = { smsParse: smsParse, smsWn: smsWn, smsWordIn: smsWordIn, smsBillWord: smsBillWord, smsSenderGroup: smsSenderGroup, smsLinkOk: smsLinkOk, smsLinkHit: smsLinkHit, smsLinkFor: smsLinkFor, smsLinkPlan: smsLinkPlan, smsOwnPlan: smsOwnPlan, smsLinkAutoWhy: smsLinkAutoWhy, smsLinkOpts: smsLinkOpts, smsDebtorFor: smsDebtorFor, smsWho: smsWho, smsSameWho: smsSameWho, smsPickSum: smsPickSum, smsMultiCheck: smsMultiCheck, smsInstWord: smsInstWord, smsRowWord: smsRowWord, smsCountOf: smsCountOf, smsMultiPick: smsMultiPick, smsPaidMatches: smsPaidMatches, smsKidsIn: smsKidsIn, smsItemSum: smsItemSum, smsKidsMode: smsKidsMode, smsPaidAmts: smsPaidAmts, SMS_KID_MAX: SMS_KID_MAX, smsSrcKey: smsSrcKey, SMS_LINK_MAX: SMS_LINK_MAX, smsSplit: smsSplit, smsKey: smsKey, smsDate: smsDate, smsNorm: smsNorm, smsGroupGuess: smsGroupGuess, smsHash: smsHash, smsAutoWhy: smsAutoWhy, smsAutoOk: smsAutoOk, smsOpsWord: smsOpsWord, SMS_AUTO_MAX: SMS_AUTO_MAX, SMS_AUTO_BATCH: SMS_AUTO_BATCH, SMS_AUTO_KEEP: SMS_AUTO_KEEP };
 }
 
 /* ============================== data and scanning ============================== */
@@ -658,7 +719,7 @@ function smsItemEnv(b, Y, id) {
   var it = Y.items.filter(function (z) { return String(z.id) === String(id); })[0];
   if (!it || (it.rt != null && fxK(b.y, b.m) >= it.rt)) return { found: false };
   var cell = Y.m[b.m].v[it.id];
-  return { found: true, name: it.n, paid: !!(cell && cell[1]), amt: cell ? +cell[0] || 0 : 0 };
+  return { found: true, name: it.n, paid: !!(cell && cell[1]), amt: cell ? +cell[0] || 0 : 0, open: smsItemSum(0, smsKidsOf(b, Y, it.id), false).open };
 }
 /* the open loans she took from one person (matched by name) */
 function smsOweOf(who) {
@@ -756,16 +817,40 @@ function smsAutoUndo(i) {
     if (k < 0) return gone;
     d.inc.splice(k, 1);
   } else if (t === 'item') {
+    var kc = Array.isArray(e.r.kids) ? e.r.kids : [], xs = Array.isArray(e.r.xs) ? e.r.xs : [], kds = [], xhit = [], xused = {};
     for (j = 0; j < e.r.cells.length; j++) {
       var c = e.r.cells[j], cy = D.yrs[c.y], cd = cy && cy.m[c.m];
       if (!cd || fxLocked(c.y, c.m) || JSON.stringify(cd.v[c.id]) !== JSON.stringify(c.now)) return gone;
       cds.push(cd);
+    }
+    /* 1.16.2: what was ticked together with the item (items linked under it, and lines) must still be as it was left; one change anywhere and nothing is undone */
+    for (j = 0; j < kc.length; j++) {
+      var k2 = kc[j], ky = D.yrs[k2.y], kd = ky && ky.m[k2.m];
+      if (!kd || fxLocked(k2.y, k2.m) || JSON.stringify(kd.v[k2.id]) !== JSON.stringify(k2.now)) return gone;
+      kds.push(kd);
+    }
+    for (j = 0; j < xs.length; j++) {
+      var xq = xs[j], xy = D.yrs[xq.y], xd = xy && xy.m[xq.m], xi = -1;
+      if (!xd || fxLocked(xq.y, xq.m)) return gone;
+      for (var i4 = 0; i4 < xd.x.length && xi < 0; i4++) {
+        var q4 = xd.x[i4];
+        if (!xused[xq.y + ':' + xq.m + ':' + i4] && q4[0] === xq.n && +q4[1] === xq.a && q4[2] === 1 && q4[11] === 1 && String(q4[10]) === String(xq.p)) xi = i4;
+      }
+      if (xi < 0) return gone;
+      xused[xq.y + ':' + xq.m + ':' + xi] = 1;
+      xhit.push(xd.x[xi]);
     }
     e.r.cells.forEach(function (c2, ix) {
       var cd2 = cds[ix];
       if (c2.was) cd2.v[c2.id] = c2.was.slice(); else delete cd2.v[c2.id];
       if (c2.au) { cd2.au = cd2.au || {}; cd2.au[c2.id] = 1; }
     });
+    kc.forEach(function (k3, ix) {
+      var kd3 = kds[ix];
+      if (k3.was) kd3.v[k3.id] = k3.was.slice(); else delete kd3.v[k3.id];
+      if (k3.au) { kd3.au = kd3.au || {}; kd3.au[k3.id] = 1; }
+    });
+    xhit.forEach(function (q5) { q5[2] = 0; q5[11] = 0; });
   } else if (t === 'loan') {
     k = -1;
     (D.debts || []).forEach(function (x, ix) { if (x && String(x.id) === e.r.did) k = ix; });
@@ -924,7 +1009,10 @@ function smsDupOf(p, b, Y) {
   if (!Y || !(p.amt > 0) || p.cur !== 'SAR' || p.kind !== 'out') return null;
   var d = Y.m[b.m], r = null, a = p.amt;
   d.x.forEach(function (q) { if (!r && q[2] && Math.abs(Math.abs(q[1]) - a) < 0.01) r = q[0]; });
-  Y.items.forEach(function (it) { var e = d.v[it.id]; if (!r && e && e[1] && Math.abs(Math.abs(e[0]) - a) < 0.01) r = it.n; });
+  Y.items.forEach(function (it) {
+    var e = d.v[it.id];
+    if (!r && e && e[1] && smsPaidAmts(d, Y.items, it, b).some(function (x) { return Math.abs(x - a) < 0.01; })) r = it.n;   /* 1.16.2: the item alone, or with what is linked under it */
+  });
   return r;
 }
 
@@ -934,9 +1022,12 @@ function smsLinkable(b, Y) {
   Y.items.forEach(function (it) {
     if (String(it.id).indexOf('ev_') === 0) return;
     if (it.rt != null && fxK(b.y, b.m) >= it.rt) return;
-    var e = d.v[it.id] || [0, 0];
+    var e = d.v[it.id] || [0, 0], row, sm;
     if (e[1]) return;
-    out.push({ id: it.id, n: it.n, a: e[0] || 0 });
+    row = { id: it.id, n: it.n, a: e[0] || 0 };
+    sm = smsItemSum(row.a, smsKidsIn(d, Y.items, it.id, b), false);
+    if (sm.open > 0.004) { row.open = sm.open; row.t = sm.left; }   /* 1.16.2: items and lines are linked under it: t = the item with what is open under it, the total the month shows */
+    out.push(row);
   });
   return out;
 }
@@ -957,8 +1048,8 @@ function smsSuggest(p, links, b, cands, mrows) {
   var mp = smsD().map[smsKey(p.mer)];
   if (mp && mp.t === 'i') { var f = links.filter(function (l) { return l.id == mp.id; })[0]; if (f) return { t: 'i', id: f.id, why: 'نفس اختيارك السابق لهذا التاجر' }; }
   if (mp && mp.t === 'x') return { t: 'x', c: mp.c, g: mp.g, why: 'نفس تصنيفك السابق لهذا التاجر' };
-  var am = links.filter(function (l) { return l.a > 0 && Math.abs(l.a - p.amt) < 0.01; });
-  if (am.length === 1) return { t: 'i', id: am[0].id, why: 'نفس مبلغ بند «' + am[0].n + '»' };
+  var am = links.filter(function (l) { return (l.a > 0 && Math.abs(l.a - p.amt) < 0.01) || (l.t > 0 && Math.abs(l.t - p.amt) < 0.01); });
+  if (am.length === 1) return { t: 'i', id: am[0].id, why: 'نفس مبلغ بند «' + am[0].n + '»' + (am[0].a > 0 && Math.abs(am[0].a - p.amt) < 0.01 ? '' : ' مع المرتبط تحته') };
   var g = smsGroupGuess(p.mer, p.sub), sgp = g[1] === 'other' ? smsSenderGroup(p.src) : '';
   if (sgp) g = [sgp === 'give' ? 1 : 0, sgp];
   return { t: 'x', c: g[0], g: g[1], why: sgp ? 'حسب المرسل «' + p.src + '»' : '' };
@@ -968,6 +1059,8 @@ function smsSuggest(p, links, b, cands, mrows) {
    Returns {ok, msg, t, n, r}: t = what it did, n = the name to show, r = what undo needs (only for the types that need it). */
 function smsNote(p, auto) { return 'رسالة بنك ' + smsFmtDate(p.ts).slice(0, 10) + (p.card ? ' • ' + p.card : '') + (auto ? ' • تلقائي' : ''); }
 function smsRound(v) { return Math.round(v * 100) / 100; }
+/* what was ticked together with an item, for a message: one or two by name, more by their number («3 بنود») */
+function smsKidNames(names) { return names.length <= 2 ? names.map(function (n) { return '«' + n + '»'; }).join(' و') : smsCountOf(names.length, smsRowWord); }
 function smsApply(p, o) {
   var b = smsBlock(p.ts), Y = D.yrs[b.y];
   if (!Y) return { ok: false, msg: 'هذي السنة مو في التطبيق، تجاهليها.' };
@@ -1020,14 +1113,14 @@ function smsApply(p, o) {
   if (v.indexOf('d:') === 0) {
     var dw = v.slice(2, 4), dr = v.slice(4), dn = null, de, dit;
     if (dw === 'x:' && /^\d+$/.test(dr)) { de = d.x[+dr]; if (Array.isArray(de) && de[2] && Math.abs(Math.abs(+de[1]) - o.amt) < 0.01) dn = String(de[0]); }
-    else if (dw === 'i:') { dit = Y.items.filter(function (z) { return String(z.id) === dr; })[0]; de = dit ? d.v[dit.id] : null; if (de && de[1] && Math.abs(Math.abs(+de[0]) - o.amt) < 0.01) dn = String(dit.n); }
+    else if (dw === 'i:') { dit = Y.items.filter(function (z) { return String(z.id) === dr; })[0]; de = dit ? d.v[dit.id] : null; if (de && de[1] && smsPaidAmts(d, Y.items, dit, b).some(function (x) { return Math.abs(x - o.amt) < 0.01; })) dn = String(dit.n); }
     if (dn === null) return { ok: false, msg: 'العملية المسجّلة ما عادت موجودة أو تغيّر مبلغها' };
     return { ok: true, msg: 'ربطتها بـ«' + dn + '» (مسجّلة أصلاً، ما انحسبت مرة ثانية) ✓', t: 'same', n: dn };
   }
   /* 1.16.1: one message that pays several instalments / items at once. o.parts = the keys of the rows (smsMultiRows); their amounts must add up to the message to the halala.
      Everything is checked before anything is changed. */
   if (v === 'multi') {
-    var ks = Array.isArray(o.parts) ? o.parts : [], seenK = {}, prs = [], bad = '', sum2;
+    var ks = Array.isArray(o.parts) ? o.parts : [], seenK = {}, prs = [], bad = '', sum2, picked = {};
     if (lockd) return { ok: false, msg: 'هذا الشهر مقفل، ما أقدر أعلّم أقساط أو بنود برسالة منه.' };
     if (!ks.length || ks.length > SMS_MULTI_MAX) return { ok: false, msg: 'اختاري قسط أو بند واحد على الأقل' };
     ks.forEach(function (k) {
@@ -1041,17 +1134,18 @@ function smsApply(p, o) {
         if (!qq || !(+qq[1] > 0)) { bad = 'دفعة قسط ما عادت موجودة أو شهرها مقفل'; return; }
         prs.push({ q: qq, a: +qq[1], n: String(qq[0]) });
       } else if (sq[0] === 'i') {
-        var iid = k.slice(2), ln = smsLinkable(b, Y).filter(function (l) { return String(l.id) === iid; })[0];
+        var iid = k.slice(2), ln = smsLinkable(b, Y).filter(function (l) { return String(l.id) === iid; })[0], itz = Y.items.filter(function (z) { return String(z.id) === iid; })[0];
         if (!ln || !(+ln.a > 0)) { bad = 'بند ما عاد موجود أو صار مدفوع'; return; }
-        prs.push({ id: ln.id, a: +ln.a, n: String(ln.n) });
+        prs.push({ id: ln.id, a: +ln.a, n: String(ln.n), pa: itz && itz.pa != null ? String(itz.pa) : '' });
       } else bad = 'ما فهمت وحدة من الدفعات';
     });
     if (bad) return { ok: false, msg: bad };
     sum2 = smsRound(prs.reduce(function (t, r) { return t + r.a; }, 0));
     if (Math.abs(sum2 - o.amt) > 0.01) return { ok: false, msg: 'مجموع المحدد (' + fm(sum2) + ') ما يطابق مبلغ الرسالة (' + fm(o.amt) + ')' };
+    prs.forEach(function (r) { if (!r.q) picked[String(r.id)] = 1; });
     prs.forEach(function (r) {
       if (r.q) { r.q[2] = 1; r.q[4] = r.q[4] ? r.q[4] + ' • ' + note : note; }
-      else { var oc = d.v[r.id] || [0, 0]; d.v[r.id] = [r.a, 1, oc[2] || 0]; if (d.au) delete d.au[r.id]; }
+      else { var oc = d.v[r.id] || [0, 0]; d.v[r.id] = [r.a, 1, oc[2] || ((r.pa && picked[r.pa]) ? 1 : 0)]; if (d.au) delete d.au[r.id]; }
     });
     var allP = prs.every(function (r) { return !!r.q; }), w2 = allP ? smsInstWord : smsRowWord, nn = prs.length;
     return { ok: true, msg: 'علّمت ' + smsCountOf(nn, w2) + (nn === 2 ? ' مدفوعين' : ' مدفوعة') + ' (المجموع ' + fm(sum2) + ') ✓', t: 'multi', n: prs[0].n };
@@ -1069,7 +1163,26 @@ function smsApply(p, o) {
     if (!it) return { ok: false, msg: 'البند ما عاد موجود' };
     var old = d.v[id] || [0, 0];
     var cells = [{ y: b.y, m: b.m, id: it.id, was: d.v[id] ? d.v[id].slice() : null, au: d.au && d.au[id] ? 1 : 0 }];
-    d.v[id] = [o.amt, 1, old[2] || 0];
+    /* 1.16.2: items and lines linked under it. When the message reaches what is open under the item (smsKidsMode) it pays the whole: the item gets what is left of the amount and what is
+       open under it is ticked together with it, exactly as when she ticks the item in the month. Otherwise the item is paid alone and what is linked under it stays as it is. */
+    var kopen = old[1] ? [] : smsKidsIn(d, Y.items, it.id, b).filter(function (k) { return !k.paid; }), ksum = smsItemSum(0, kopen, false).open, own = o.amt, kcells = [], kxs = [], knames = [];
+    if (kopen.length && smsKidsMode(+old[0] || 0, ksum, o.amt) === 'with') {
+      own = Math.max(0, smsRound(o.amt - ksum));
+      kopen.forEach(function (k) {
+        if (k.k === 'i') {
+          var kc0 = d.v[k.ref], kw = { y: b.y, m: b.m, id: k.ref, was: kc0.slice(), au: d.au && d.au[k.ref] ? 1 : 0 };
+          d.v[k.ref] = [kc0[0], 1, 1];
+          kw.now = d.v[k.ref].slice();
+          kcells.push(kw);
+        } else {
+          var kq = d.x[k.ref];
+          kq[2] = 1; kq[11] = 1;
+          kxs.push({ y: b.y, m: b.m, n: String(kq[0]), a: +kq[1], p: String(kq[10]) });
+        }
+        knames.push(String(k.n));
+      });
+    }
+    d.v[id] = [own, 1, old[2] || 0];
     if (d.au) delete d.au[id];
     cells[0].now = d.v[id].slice();
     /* an overpayment she chose to carry: the same item of the next months (unpaid, in open months) is reduced by it */
@@ -1089,7 +1202,10 @@ function smsApply(p, o) {
       rest = smsRound(rest - cut); moved = smsRound(moved + cut);
     }
     if (learn && key) mp[key] = { t: 'i', id: it.id };
-    return { ok: true, msg: 'تم تعليم «' + it.n + '» مدفوع ✓' + (moved ? ' وانقص ' + fm(moved) + ' من الأشهر الجاية' : ''), t: 'item', n: it.n, r: { cells: cells } };
+    var rr = { cells: cells };
+    if (kcells.length) rr.kids = kcells;
+    if (kxs.length) rr.xs = kxs;
+    return { ok: true, msg: 'تم تعليم «' + it.n + '» مدفوع ✓' + (knames.length ? ' وعلّمت معه ' + smsKidNames(knames) : '') + (moved ? ' وانقص ' + fm(moved) + ' من الأشهر الجاية' : ''), t: 'item', n: it.n, r: rr };
   }
   d.x.push([o.name, o.amt, 1, o.c, note, '', '', '', o.g, 0, '', 0]);
   if (learn && key) mp[key] = { t: 'x', c: o.c, g: o.g };
@@ -1117,6 +1233,7 @@ var SMS_WHY = {
   ask: 'اخترتي إني أسألك كل مرة',
   diff: 'المبلغ يختلف عن راتب هذا الشهر في التطبيق',
   over: 'المبلغ أكبر من مبلغ البند، والزيادة تنتظر قرارك (تنقص من الشهر الجاي أو لا)',
+  kids: 'المبلغ ما يطابق البند لحاله ولا مع البنود المرتبطة تحته',
   paid: 'البند مدفوع أصلاً هذا الشهر',
   noitem: 'البند ما عاد موجود أو ما له مبلغ في هذا الشهر',
   owe: 'ما فيه سلفة مفتوحة بهالاسم تكفي المبلغ',
@@ -1249,7 +1366,7 @@ function smsReview(i) {
   var isOwn = p.kind === 'own', isOut = p.kind === 'out';
   var lk = isOwn ? null : smsLinkOf(p), L = lk ? lk.L : null, plan = lk ? lk.plan : null;
   var dupName = isOut && !noYear ? smsDupOf(p, b, Y) : null;
-  var paid = isOut && !noYear && p.cur === 'SAR' ? smsPaidMatches(Y.m[b.m], Y.items, p.amt) : [], paidBy = {};
+  var paid = isOut && !noYear && p.cur === 'SAR' ? smsPaidMatches(Y.m[b.m], Y.items, p.amt, b) : [], paidBy = {};
   paid.forEach(function (m) { m.v = 'd:' + m.k + ':' + m.ref; paidBy[m.v] = m; });
   var head = '<h3>' + ic('chat') + ' ' + (isOwn ? 'تحويل بين حساباتك' : isOut ? 'عملية من البنك' : 'إيداع من البنك') + ' <small class="mut">(' + (i + 1) + ' من ' + P.length + ')</small></h3>' +
     '<div class="mut" style="line-height:1.8">' + ic('calendar', 's') + ' ' + smsFmtDate(p.ts) + (p.card ? ' • بطاقة ' + esc(p.card) : '') + (p.src ? ' • ' + esc(p.src) : '') + (isOwn ? '' : '<br>تنحسب في <b>' + (noYear ? 'سنة ' + b.y + ' (غير موجودة في التطبيق)' : covName(b.m) + (covYear(b.y, b.m) !== b.y ? ' ' + covYear(b.y, b.m) : '') + ' (راتب ' + payName(b.m) + ')') + '</b>') + '</div>' +
@@ -1275,6 +1392,7 @@ function smsReview(i) {
     if (p.nm) nameVal = p.nm;
     if (L) {
       if (L.a === 'item' && links.some(function (l) { return String(l.id) === String(L.it); })) pre = 'i:' + L.it;
+      else if (L.a === 'item' && paidBy['d:i:' + L.it]) { pre = 'd:i:' + L.it; why = 'مسجّل عندك «' + paidBy[pre].n + '» بنفس المبلغ في هذا الشهر: غالباً هذي نفس العملية'; }
       else if (L.a === 'pay' && debtors.some(function (x) { return smsWho(x.who) === smsWho(L.who); })) { pre = 'pay'; payWho = L.who; }
       else if (L.a === 'skip') pre = 'skip';
       else if (L.a === 'new') pre = 'new';
@@ -1288,7 +1406,7 @@ function smsReview(i) {
     links.forEach(function (l) { carryBy[String(l.id)] = l.a; });
     var opts = '<option value="new"' + (pre === 'new' ? ' selected' : '') + '>مصروف جديد (يتسجّل مدفوع)</option>' +
       (cands.length ? '<optgroup label="على قسط (يتعلّم مدفوع)">' + cands.map(function (c) { return '<option value="' + esc(c.key) + '"' + (pre === c.key ? ' selected' : '') + '>' + esc(c.pl.prov + ': ' + c.pl.what) + ' ' + esc(c.n) + (c.same ? '' : ' — ' + smsCover(c)) + ' — ' + fm(c.a) + '</option>'; }).join('') + '</optgroup>' : '') +
-      (links.length ? '<optgroup label="على بند موجود (يتعلّم مدفوع)">' + links.map(function (l) { return '<option value="i:' + esc(l.id) + '"' + (pre === 'i:' + l.id ? ' selected' : '') + '>' + esc(l.n) + (l.a ? ' — ' + fm(l.a) : '') + '</option>'; }).join('') + '</optgroup>' : '') +
+      (links.length ? '<optgroup label="على بند موجود (يتعلّم مدفوع)">' + links.map(function (l) { return '<option value="i:' + esc(l.id) + '"' + (pre === 'i:' + l.id ? ' selected' : '') + '>' + esc(l.n) + (l.t > 0 ? ' — ' + fm(l.t) + ' (' + (l.a > 0 ? 'أساسي ' + fm(l.a) + ' + ' : '') + 'مرتبط ' + fm(l.open) + ')' : l.a ? ' — ' + fm(l.a) : '') + '</option>'; }).join('') + '</optgroup>' : '') +
       (mrows.length >= 2 ? '<option value="multi"' + (pre === 'multi' ? ' selected' : '') + '>أكثر من بند أو قسط (دفعة وحدة)</option>' : '') +
       (paid.length ? '<optgroup label="مسجّلة أصلاً بنفس المبلغ (ما تنحسب مرة ثانية)">' + paid.map(function (m) { return '<option value="' + esc(m.v) + '"' + (pre === m.v ? ' selected' : '') + '>' + esc(m.n) + ' — ' + fm(m.a) + '</option>'; }).join('') + '</optgroup>' : '') +
       (debtors.length ? '<option value="pay"' + (pre === 'pay' ? ' selected' : '') + '>سداد سلفة عليّ (من الديون والسلف)</option>' : '') +
@@ -1298,6 +1416,7 @@ function smsReview(i) {
       '<label>تنحسب</label><select id="sm3"' + (noYear ? ' disabled' : '') + '>' + opts + '</select>' +
       '<div id="smpw" style="display:none"><label>سداد لمين؟</label><select id="smwho">' + debtors.map(function (x) { return '<option value="' + esc(x.who) + '"' + (smsWho(x.who) === smsWho(payWho) ? ' selected' : '') + '>' + esc(x.who) + ' — المتبقي ' + fm(x.left) + '</option>'; }).join('') + '</select></div>' +
       '<div id="smcarry" style="display:none;margin-top:8px"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="smcarryc" style="width:22px;height:22px;min-height:22px;padding:0;margin:0;flex:none;accent-color:var(--ac)"> <span id="smcarryt"></span></label></div>' +
+      '<div class="mut" id="smkids" style="display:none;margin-top:6px"></div>' +
       '<div id="smmulti" style="display:none"><div class="mut" id="smmt" style="margin:8px 0 2px"></div>' +
       '<div id="smml" style="max-height:46vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch">' + multiHtml() + '</div></div>' +
       '<div id="smnew"><label>النوع</label><select id="sm4">' + CATS.map(function (c, k) { return '<option value="' + k + '"' + (k === (sg.c == null ? 1 : sg.c) ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' +
@@ -1353,7 +1472,19 @@ function smsReview(i) {
     smsReview(i);
   };
   var sel = $('sm3'), touched = false, modeTouched = false;
-  function cellAmt(v) { var x = links.filter(function (l) { return 'i:' + l.id === v; })[0]; return x ? +x.a || 0 : 0; }
+  function itemOf(v) { return links.filter(function (l) { return 'i:' + l.id === v; })[0]; }
+  /* what the item stands for at this amount: its own amount, or (1.16.2) with what is open under it when the message pays the whole */
+  function cellAmt(v, am) { var x = itemOf(v); return x ? (x.open > 0.004 && smsKidsMode(+x.a || 0, x.open, am) === 'with' ? x.t : +x.a || 0) : 0; }
+  /* 1.16.2: what choosing this item does to the items and lines linked under it */
+  function kidsLine(v, am) {
+    var x = itemOf(v), ko, nm, newOwn;
+    if (!x || !(x.open > 0.004)) return '';
+    ko = smsKidsOf(b, Y, x.id).filter(function (k) { return !k.paid; });
+    nm = ko.length <= 2 ? ko.map(function (k) { return k.n + ' (' + fm(k.a) + ')'; }).join(' و') : smsCountOf(ko.length, smsRowWord) + ' (' + fm(x.open) + ')';
+    if (smsKidsMode(+x.a || 0, x.open, am) !== 'with') return 'يعلّم «' + x.n + '» مدفوع لحاله. المرتبط ما ينلمس: ' + nm + '.';
+    newOwn = Math.max(0, smsRound(am - x.open));
+    return 'يعلّم «' + x.n + '» مدفوع ومعه: ' + nm + '.' + (Math.abs(newOwn - (+x.a || 0)) > 0.004 ? ' والأساسي يصير ' + fm(newOwn) + '.' : '');
+  }
   /* the checklist of «أكثر من بند أو قسط»: one group per provider (instalments) and one for the month's items; the rows the suggestion found are ticked */
   function multiHtml() {
     var groups = [], gi = {}, pk = sg && sg.t === 'm' ? sg.keys : [];
@@ -1414,9 +1545,10 @@ function smsReview(i) {
       if ($('smwhy')) $('smwhy').style.display = isM && pre !== 'multi' ? 'none' : '';   /* the reason belongs to the choice that was made for her */
       $('smok').textContent = isM ? 'علّميها مدفوعة (' + ms.n + ')' : isD ? 'علّميها مسجّلة' : isI || isP ? 'علّميه مدفوع' : v === 'pay' ? 'سجّلي السداد' : v === 'skip' ? 'تجاهل' : 'حفظ';
       $('smok').disabled = isM && !ms.ok;
-      var cell = isI ? cellAmt(v) : 0, am = +$('sm2').value || 0, ex = smsRound(am - cell);
+      var am = +$('sm2').value || 0, cell = isI ? cellAmt(v, am) : 0, ex = smsRound(am - cell), kl = isI ? kidsLine(v, am) : '';
       $('smcarry').style.display = isI && cell > 0 && ex > 0.01 ? 'block' : 'none';
       if ($('smcarryt')) $('smcarryt').textContent = 'الزيادة ' + fm(ex > 0 ? ex : 0) + ' تنقص من مبلغ هذا البند في الشهر الجاي';
+      $('smkids').textContent = kl; $('smkids').style.display = kl ? 'block' : 'none';
     } else {
       $('smitw').style.display = v === 'incit' ? 'block' : 'none';
       $('sm1l').textContent = v === 'loan' ? 'اسم الشخص' : 'الوصف';
@@ -1498,7 +1630,7 @@ function smsReview(i) {
     } else {
       if (v === 'pay') o.who = $('smwho').value;
       if (v === 'multi') o.parts = multiState().keys;
-      if (v.indexOf('i:') === 0 && $('smcarryc') && $('smcarryc').checked) o.carry = smsRound(amt - cellAmt(v));
+      if (v.indexOf('i:') === 0 && $('smcarryc') && $('smcarryc').checked) o.carry = smsRound(amt - cellAmt(v, amt));
     }
     var r = smsApply(p, o);
     if (!r.ok) { fxToast(r.msg); return; }
