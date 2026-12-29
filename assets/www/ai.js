@@ -1,14 +1,14 @@
 /* ai.js: the assistant: a card on the Month page, a full-screen panel (chat, lessons, news, setup) and a section in settings.
    It reads the page's own globals at call time (D, S, M, tot, msal, CATS, gOf, gname, covName, payName, payD, planStat, savings, inPeriod, pend, sod, DAY,
-   isW, curBlock, save, render, go, $) plus ai-core.js (AIC), native.js (NAT) and markets.js (MK). The only thing it writes is D.ai = {m, c, ok, card}.
-   The key passes through here once, from the input box straight to NAT.aiSetKey, and is never kept. The chat lives in memory only.
+   isW, curBlock, save, render, go, $) plus ai-core.js (AIC), native.js (NAT) and markets.js (MK). The only thing it writes is D.ai = {m, c, ok, card, pv, okp}
+   (pv: the services she added, in her order; okp: the ones she agreed to). A key passes through here once, from the input box straight to
+   NAT.aiSetKeyFor, and is never kept. The chat lives in memory only.
    Every entry point is wrapped, so a mistake here can never break the page. */
 (function (W) {
   'use strict';
   var AIC = W.AIC;
   if (!AIC) return;
   var DOC = document;
-  var KEYS_URL = 'https://platform.claude.com/keys/api-keys';
 
   function byId(i) { return DOC.getElementById(i); }
   function E(s) { return AIC.esc(s); }
@@ -18,13 +18,17 @@
   /* ---------- her choices ---------- */
   function cfg() { return AIC.norm(typeof D === 'object' && D ? D.ai : null); }
   function setCfg(p) {
-    var c = cfg(), o = { m: c.m, c: c.c, ok: c.ok, card: c.card }, k;
+    var c = cfg(), o = { m: c.m, c: c.c, card: c.card, pv: c.pv.slice(), okp: c.okp.slice() }, k;
     for (k in p) o[k] = p[k];
     D.ai = AIC.norm(o);
     save();
   }
   function status() { return NAT.aiStatus(); }
-  function ready() { var s = status(); return !!(s.has && cfg().ok === 1); }
+  function hasKey(s, id) { return !!(s && s.pv && s.pv[id] && s.pv[id].has === true); }
+  function haveKeys(s) { var k = {}; AIC.PROVIDERS.forEach(function (p) { k[p.id] = hasKey(s, p.id); }); return k; }
+  /* the services a question goes to, in her order: added, agreed to, and with a key on this phone */
+  function active(s) { return AIC.activeOrder(cfg(), haveKeys(s || status())); }
+  function ready() { return active().length > 0; }
 
   /* ---------- what the assistant may see: numbers of the period on screen, read from the page's own data ----------
      At the summary level not even the names exist in the object (only the detailed level carries items, caps, wishlist and earlier periods). */
@@ -87,7 +91,7 @@
     convo: [],            // [{u, a, mode, done, stopped, err, cost, stop, ctxFail}]
     busy: null,           // {kind: 'chat' | 'news' | 'ping', id}
     news: { status: 'idle', text: '', at: 0, err: null, n: 0, failed: 0, cost: '' },
-    setup: { msg: '', bad: false, checking: false, change: false, reveal: false },
+    setup: { msg: '', bad: false, checking: false, change: '', add: false, enable: '', sel: '', reveal: false, tick: false },
     stick: true, paintQ: 0
   };
 
@@ -145,7 +149,8 @@
     '.ai-ok{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:12px;border-radius:12px;background:var(--bg);font-size:14px;line-height:1.7}',
     '.ai-ok input{flex:none;width:24px;height:24px;min-height:24px;margin:2px 0 0;accent-color:var(--ac)}',
     '.ai-kr{display:flex;gap:8px}.ai-kr input{flex:1;min-width:0;direction:ltr;text-align:left}.ai-kr button{flex:none;width:48px;min-height:44px;border:1px solid var(--ln);border-radius:12px;background:var(--card);color:var(--ink)}',
-    '.ai-ms{margin-top:8px;font-size:13px;line-height:1.7}.ai-ms.bad{color:var(--bad)}',
+    '.ai-ms{margin-top:8px;font-size:13px;line-height:1.7;scroll-margin:28px 0}.ai-ms:empty{margin:0}.ai-ms.bad{color:var(--bad)}',
+    '.ai-mdl{display:flex;flex-wrap:wrap;gap:0 14px}.ai-mdl bdi{white-space:nowrap}',
     '.ai-bk{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;border:0;background:none;color:var(--ac);font:inherit;font-weight:700}',
     '.ai-cd{display:flex;gap:12px;align-items:center}.ai-cd .ai-bd{width:48px;height:48px;flex:none}.ai-cd .ai-bd .ic{width:26px;height:26px}',
     '.ai-cd p{margin:2px 0 0;font-size:13px;line-height:1.7;color:var(--mut)}.ai-cd h3{margin:0}',
@@ -153,6 +158,19 @@
     '.ai-ul{margin:8px 0 0;padding-inline-start:1.3em;font-size:13px;line-height:1.8;color:var(--mut)}.ai-ul li{margin:.3em 0}',
     '.ai-hl{margin-top:10px}.ai-hl h4{margin:.6em 0 .2em;font-size:15px;color:var(--ac)}.ai-hl ul{margin:.2em 0;padding-inline-start:1.3em}.ai-hl li{margin:.35em 0;font-size:14px;line-height:1.7}.ai-hl small{color:var(--mut);font-size:12px}',
     '.ai-p details{margin-top:10px}.ai-p summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:14px}',
+    '.ai-svc{display:flex;flex-direction:column;gap:10px;margin:8px 0}',
+    '.ai-row{padding:10px 12px;border:1px solid var(--ln);border-radius:14px;background:var(--bg)}',
+    '.ai-rh{display:flex;align-items:center;gap:8px}.ai-rh b{font-size:15px}',
+    '.ai-pos{min-width:22px;height:22px;padding:0 6px;border-radius:99px;border:1px solid var(--ln);background:var(--card);color:var(--ink);font-size:12px;font-weight:700;display:inline-grid;place-items:center}',
+    '.ai-pill{margin-inline-start:auto;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--pend);color:var(--ink)}.ai-pill.on{background:var(--okb);color:var(--ok)}',
+    '.ai-rm{margin:4px 0 0;font-size:13px;line-height:1.7;color:var(--mut)}',
+    '.ai-ra{margin-top:8px;gap:8px;flex-wrap:wrap;align-items:stretch}.ai-ra .bt{min-height:44px;flex:1 1 92px;min-width:92px}',
+    /* the red delete button hides what overflows it, so it must never shrink below its words; with arrows the first line is arrows + "try it" (its width is what the arrows leave), the second line the other two */
+    '.ai-ra .ai-mv+.ai-mv+.bt{flex-basis:calc(100% - 104px)}',
+    '.ai-mv{flex:none;width:44px;min-height:44px;padding:0;border:1px solid var(--ln);border-radius:12px;background:var(--card);color:var(--ink);display:grid;place-items:center}',
+    '.ai-mv .ic{width:18px;height:18px;vertical-align:baseline}.ai-mv:disabled{opacity:.4}',
+    '.ai-pay{margin:8px 0 0;font-size:13px;line-height:1.8;color:var(--ink)}',
+    '.ai-sw{margin:0 0 8px;padding:6px 10px;border-radius:10px;background:var(--pend);color:var(--ink);font-size:12px;line-height:1.7}',
     '@media (prefers-reduced-motion:reduce){.ai-u,.ai-a,.ai-ch button,.ai-t,.ai-dots i,.ai-tw .ic{animation:none!important}}',
     /* a slightly lighter end than the app's own purple, so the dark text keeps 4.5:1 at the darkest corner of a bubble or a button */
     DARKSEL + '.ai-tabs button[aria-selected=true],' + DARKSEL + '.ai-sd,' + DARKSEL + '.ai-u,' + DARKSEL + '#ai-p .bt:not(.g):not(.d){background:linear-gradient(135deg,#B9A2F0,#9A7EE0);color:#1E1536}',
@@ -165,23 +183,32 @@
 
   function btn(attrs, label, cls) { return '<button type="button" class="bt' + (cls ? ' ' + cls : '') + '" ' + attrs + '>' + label + '</button>'; }
   function subtitle() {
-    var c = cfg();
-    return 'يشوف: ' + AIC.LEVEL_INFO[c.c].t + ' · ' + AIC.MODEL_INFO[c.m].t;
+    var c = cfg(), a = active(), t = 'يشوف: ' + AIC.LEVEL_INFO[c.c].t + ' · ' + AIC.MODEL_INFO[c.m].t;
+    return a.length > 1 ? t + ' · ' + AIC.orderText(a) : t;
   }
   function errHtml(er, retry) {
     var b = '';
     if (er.a === 'retry') { if (retry) b = btn('data-ax="' + retry + '"', icon('refresh') + ' جرّبي مرة ثانية', 'g'); }
     else if (er.a === 'settings') b = btn('data-ax="setup"', icon('key') + ' افتحي إعدادات المساعد', 'g');
     else if (er.a === 'clear') b = btn('data-ax="clear"', 'امسحي المحادثة', 'g');
-    return '<div class="ai-er" role="alert"><div>' + E(er.t) + '</div>' + (er.d ? '<small>' + E(er.d) + '</small>' : '') +
+    return '<div class="ai-er" role="alert"><div>' + E(er.t) + '</div>' +
+      (er.list && er.list.length ? '<ul class="ai-ul">' + er.list.map(function (x) { return '<li>' + E(x) + '</li>'; }).join('') + '</ul>' : '') +
+      (er.d ? '<small>' + E(er.d) + '</small>' : '') +
       (er.rid ? '<small>' + E(er.rid) + '</small>' : '') + (b ? '<div class="rw">' + b + '</div>' : '') + '</div>';
   }
+  /* "Claude did not answer, so ChatGPT was asked": one line per switch, above the answer */
+  function swHtml(list) {
+    return list && list.length ? '<div class="ai-sw" role="status">' + list.map(E).join('<br>') + '</div>' : '';
+  }
+  function coOf(id) { var p = AIC.prov(id); return p ? p.co : 'Anthropic'; }
   function answerHtml(t, live, last) {
     var h = '', meta = [];
+    if (!t.err) h += swHtml(t.sw);
     if (t.a) h += AIC.md(t.a, hidden());
     else if (live) h += '<span class="ai-dots" role="status" aria-label="فيّاض يكتب"><i></i><i></i><i></i></span>';
     if (t.err) h += errHtml(t.err, last ? 'retry' : '');
-    if (t.done && t.cost) meta.push('<span title="تقدير تقريبي. الفاتورة الفعلية في حسابك في Anthropic">' + E(t.cost) + '</span>');
+    if (t.done && !t.err && t.pv && t.np > 1) meta.push('<span>الرد من ' + E(pname(t.pv)) + '</span>');
+    if (t.done && t.cost) meta.push('<span title="تقدير تقريبي. الفاتورة الفعلية في حسابك في ' + E(coOf(t.pv)) + '">' + E(t.cost) + '</span>');
     if (t.stop === 'max_tokens') meta.push('<span>الرد انقطع لأنه طويل. اكتبي «كمّلي» لو تبين البقية.</span>');
     if (t.stop === 'refusal') meta.push('<span>الخدمة ما جاوبت على هذا السؤال. جرّبي تصيغينه بطريقة ثانية.</span>');
     if (t.stopped) meta.push('<span>أوقفتِ الرد</span>');
@@ -215,6 +242,7 @@
   }
   function newsBody() {
     var n = ST.news, h = '';
+    if (!n.err) h += swHtml(n.sw);
     if (n.text) h += AIC.md(n.text, hidden());
     else if (n.status === 'streaming') h += '<span class="ai-dots" role="status" aria-label="فيّاض يكتب"><i></i><i></i><i></i></span>';
     if (n.err) h += errHtml(n.err, 'news');
@@ -229,6 +257,7 @@
       var src = [];
       if (n.n) src.push(n.n + ' عنوان من أخبار Google');
       if (n.failed) src.push('بعض المواضيع ما انجلبت');
+      if (n.pv && n.np > 1 && n.status === 'done') src.push('الرد من ' + E(pname(n.pv)));
       if (n.cost) src.push(E(n.cost));
       h += (src.length ? '<div class="ai-src">' + src.join(' · ') + '</div>' : '') + (n.hl ? headlinesHtml(n.digest) : '') +
         '<div class="rw">' + btn('data-ax="news"', icon('refresh') + ' حدّثي', 'g') + (n.digest && n.digest.length ? btn('data-ax="headlines"', icon('news') + (n.hl ? ' أخفي العناوين' : ' اقرئي العناوين'), 'g') : '') + '</div>';
@@ -256,42 +285,119 @@
     return h ? '<div class="ai-a ai-hl" id="ai-hl">' + h + '</div>' : '';
   }
 
-  function radio(group, val, cur, title, sub) {
-    return '<button type="button" class="ai-o" role="radio" aria-checked="' + (val === cur) + '" data-ax="' + group + '" data-axi="' + val + '"><i></i><span><b>' + E(title) + '</b><small>' + E(sub) + '</small></span></button>';
+  function radio(group, val, cur, title, sub, extra) {
+    return '<button type="button" class="ai-o" role="radio" aria-checked="' + (val === cur) + '" data-ax="' + group + '" data-axi="' + val + '"><i></i><span><b>' + E(title) + '</b><small>' + E(sub) + '</small>' + (extra ? '<small>' + extra + '</small>' : '') + '</span></button>';
   }
   function holdDel(attrs, label) {
     return typeof holdBtn === 'function' ? holdBtn(attrs, label) : btn(attrs, label, 'd');
   }
+
+  /* ---------- the services she added (Claude, ChatGPT, Gemini), in her order ---------- */
+  var POS = ['الأول', 'الثاني', 'الثالث'];
+  function pname(id) { var p = AIC.prov(id); return p ? p.name : ''; }
+  function consented(c, id) { return c.okp.indexOf(id) >= 0; }
+  /* the services that have a key on this phone: her order first, then any the phone holds that her list does not know yet */
+  function rowIds(s, c) {
+    var out = [];
+    c.pv.forEach(function (id) { if (hasKey(s, id)) out.push(id); });
+    AIC.PROVIDERS.forEach(function (p) { if (hasKey(s, p.id) && out.indexOf(p.id) < 0) out.push(p.id); });
+    return out;
+  }
+  /* which key form is on screen: nothing, or {id, kind}: 'new' (nothing added yet), 'add' (one more service), 'change' (a new key for one)
+     or 'enable' (a key is saved but she has not agreed yet). ids = the services the form can still be switched between. */
+  function formFor(s, c, rows) {
+    var u = ST.setup, all = AIC.PROVIDERS.map(function (p) { return p.id; }), free, i;
+    if (u.change && rows.indexOf(u.change) >= 0) return { id: u.change, kind: 'change' };
+    if (u.add && rows.length < all.length) {
+      free = all.filter(function (id) { return rows.indexOf(id) < 0; });
+      return { id: free.indexOf(u.sel) >= 0 ? u.sel : free[0], kind: 'add', ids: free };
+    }
+    if (u.enable && rows.indexOf(u.enable) >= 0 && !consented(c, u.enable)) return { id: u.enable, kind: 'enable' };
+    if (!rows.length) return { id: AIC.prov(u.sel) ? u.sel : 'anthropic', kind: 'new', ids: all };
+    if (!AIC.activeOrder(c, haveKeys(s)).length) {
+      for (i = 0; i < rows.length; i++) if (!consented(c, rows[i])) return { id: rows[i], kind: 'enable' };
+    }
+    return null;
+  }
+  function moveBtn(dir, id, off) {
+    var nm = pname(id);
+    return '<button type="button" class="ai-mv" data-ax="' + dir + '" data-axi="' + id + '" aria-label="' + E((dir === 'up' ? 'قدّمي ' : 'أخّري ') + nm) + '"' + (off ? ' disabled' : '') + '>' + icon(dir === 'up' ? 'caret-up' : 'caret-down') + '</button>';
+  }
+  function rowHtml(id, k, rows, c, s) {
+    var p = AIC.prov(id), info = s.pv[id], on = consented(c, id), multi = rows.length > 1;
+    return '<div class="ai-row" role="group" aria-label="' + E(p.name + (multi ? '، ' + POS[k] + ' في الترتيب' : '')) + '">' +
+      '<div class="ai-rh"><b>' + E(p.name) + '</b>' + (multi ? '<span class="ai-pos" aria-hidden="true">' + (k + 1) + '</span>' : '') +
+      '<span class="ai-pill' + (on ? ' on' : '') + '">' + (on ? 'شغّال' : 'غير مفعّل') + '</span></div>' +
+      '<p class="ai-rm">' + E(p.co) + ' · <b dir="ltr">••••' + E(info.hint) + '</b>' + (STORE_TXT[info.store] ? ' · ' + E(STORE_TXT[info.store]) : '') + (on ? '' : '<br>محفوظ بس ما فعّلتيه بعد.') + '</p>' +
+      '<div class="rw ai-ra">' + (multi ? moveBtn('up', id, k === 0) + moveBtn('down', id, k === rows.length - 1) : '') +
+      (on ? btn('data-ax="test" data-axi="' + id + '"', 'جرّبيه', 'g') : btn('data-ax="enable" data-axi="' + id + '"', 'فعّليه', 'g')) +
+      btn('data-ax="change" data-axi="' + id + '"', 'غيّري المفتاح', 'g') + holdDel('data-ax="delkey" data-axi="' + id + '"', 'احذفي المفتاح') + '</div></div>';
+  }
+  /* the key box: which service, where to get a key, what it costs, and the box itself (the consent and the save button come lower, after the choices they refer to) */
+  function keyFormHtml(fm) {
+    var p = AIC.prov(fm.id), u = ST.setup, h = '';
+    if (fm.ids && fm.ids.length > 1) {
+      h += '<div role="radiogroup" aria-label="الخدمة">' + fm.ids.map(function (id) {
+        var q = AIC.prov(id);
+        return radio('pvsel', id, fm.id, q.name, q.co + (q.free ? ' · فيه باقة مجانية' : ''));
+      }).join('') + '</div>';
+    }
+    if (fm.kind === 'enable') return h;
+    return h + '<label for="ai-key" style="display:block;margin-top:12px">' + E(fm.kind === 'change' ? 'الصقي مفتاح ' + p.name + ' الجديد هنا' : 'الصقي مفتاح ' + p.name + ' هنا') + '</label>' +
+      '<div class="ai-kr"><input id="ai-key" type="' + (u.reveal ? 'text' : 'password') + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="' + E(p.ph) + '" aria-describedby="ai-ms">' +
+      '<button type="button" data-ax="reveal" aria-label="' + (u.reveal ? 'أخفي المفتاح' : 'أظهري المفتاح') + '">' + icon(u.reveal ? 'eye-off' : 'eye') + '</button></div>' +
+      '<div class="rw">' + btn('data-ax="getkey" data-axi="' + p.id + '"', icon('key') + ' افتحي صفحة المفاتيح عند ' + E(p.co), 'g') + (fm.kind === 'new' ? '' : btn('data-ax="cancel"', 'إلغاء', 'g')) + '</div>' +
+      '<p class="ai-pay">' + E(p.pay) + '</p>' +
+      '<details><summary>كيف أحصل على مفتاح؟</summary><ol class="ai-ul">' + p.steps.map(function (t) { return '<li>' + E(t) + '</li>'; }).join('') + '</ol></details>';
+  }
+  function consentHtml(fm, c) {
+    var p = AIC.prov(fm.id), u = ST.setup, on = consented(c, fm.id) || u.tick,
+      txt = 'فهمت اللي يُرسل وأوافق أن أسئلتي (وأرقام ميزانيتي حسب اختياري فوق) تروح إلى ' + p.co + ' بمفتاحي.' +
+        (p.free ? ' وأفهم أن ما يُرسل عبر الباقة المجانية قد تستخدمه ' + p.co + ' لتحسين منتجاتها.' : '');
+    return '<div class="card"><label class="ai-ok" for="ai-ok"><input id="ai-ok" type="checkbox"' + (on ? ' checked' : '') + '><span>' + E(txt) + '</span></label>' +
+      '<div class="rw">' + btn('data-ax="save" id="ai-save"' + (u.checking ? ' disabled' : ''),
+        fm.kind === 'enable' ? 'فعّلي المساعد' : fm.kind === 'add' ? 'احفظي وأضيفي' : fm.kind === 'change' ? 'احفظي المفتاح' : 'احفظي وابدئي') + '</div></div>';
+  }
+  function modelRadio(tier, c, ids) {
+    var one = ids.length === 1, extra = '';
+    if (!one) {
+      extra = '<span class="ai-mdl">' + ids.map(function (id) {
+        var n = pname(id), m = AIC.modelName(id, tier);
+        return '<bdi dir="ltr">' + E(m.indexOf(n) === 0 ? m : n + ': ' + m) + '</bdi>';
+      }).join('') + '</span>';
+    }
+    return radio('mdl', tier, c.m, AIC.MODEL_INFO[tier].t + (one ? ' · ' + AIC.modelName(ids[0], tier) : ''), ids.indexOf('gemini') >= 0 ? AIC.MODEL_INFO[tier].g : AIC.MODEL_INFO[tier].s, extra);
+  }
   function setupHtml() {
-    var s = status(), c = cfg(), u = ST.setup, has = s.has, needKey = !has || u.change, needOk = !c.ok || needKey;
-    var h = ready() ? '<button type="button" class="ai-bk" data-ax="back">رجوع</button>' : '';
+    var s = status(), c = cfg(), u = ST.setup, rows = rowIds(s, c), act = AIC.activeOrder(c, haveKeys(s)), fm = formFor(s, c, rows);
+    var h = act.length ? '<button type="button" class="ai-bk" data-ax="back">رجوع</button>' : '';
     if (s.na) return h + '<div class="card"><h3>' + icon('sparkle') + ' مساعد فيّاض</h3><p>المساعد يشتغل داخل تطبيق الجوال بس.</p></div>';
     h += '<div class="card"><h3>' + icon('sparkle') + ' مساعد فيّاض</h3>' +
-      '<p>المساعد يستخدم Claude من Anthropic بمفتاحك الخاص. فيّاض ما يأخذ منك شي ولا فيه سيرفر بيننا: الأسئلة تروح من جوالك إلى Anthropic مباشرة، والفاتورة تنزل على حسابك عندهم حسب الاستخدام.</p>' +
-      '<ul class="ai-ul"><li>اللي يُرسل: سؤالك، وحسب اختيارك تحت: أرقام الفترة اللي قدامك. أرقام الحسابات والآيبان والإيميلات والروابط تنحذف من أسماء البنود قبل الإرسال.</li>' +
+      '<p>المساعد يستخدم الذكاء الاصطناعي من خدمة تضيفينها بمفتاحك الخاص: Claude من Anthropic، أو ChatGPT من OpenAI، أو Gemini من Google. فيّاض ما يأخذ منك شي ولا فيه سيرفر بيننا: الأسئلة تروح من جوالك إلى الخدمة مباشرة، والفاتورة تنزل على حسابك عندها حسب الاستخدام.</p>' +
+      '<ul class="ai-ul"><li>تقدرين تضيفين أكثر من خدمة وترتّبينها من الأفضل للأقل. لو الأولى ما ردت (خلص الرصيد، رفضت المفتاح، أو كانت مشغولة) يجرّب فيّاض اللي بعدها لحاله.</li>' +
+      '<li>اللي يُرسل: سؤالك، وحسب اختيارك تحت: أرقام الفترة اللي قدامك. أرقام الحسابات والآيبان والإيميلات والروابط تنحذف من أسماء البنود قبل الإرسال.</li>' +
       '<li>الأجوبة ممكن تخطئ. هي معلومات عامة وليست استشارة مالية أو نصيحة استثمار.</li>' +
       '<li>المحادثة تنمسح لما تسكرين التطبيق.</li></ul></div>';
-    h += '<div class="card"><h3>' + icon('key') + ' المفتاح</h3>';
-    if (has && !u.change) {
-      h += '<p>المفتاح محفوظ: <b dir="ltr">••••' + E(s.hint) + '</b>' + (STORE_TXT[s.store] ? '<br><small class="mut">' + STORE_TXT[s.store] + '</small>' : '') + '</p>' +
-        '<div class="rw">' + btn('data-ax="change"', 'غيّري المفتاح', 'g') + holdDel('data-ax="delkey"', 'احذفي المفتاح') + '</div>';
-    } else {
-      h += '<label for="ai-key">الصقي مفتاح Anthropic هنا</label><div class="ai-kr"><input id="ai-key" type="' + (u.reveal ? 'text' : 'password') + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="sk-ant-…" aria-describedby="ai-ms">' +
-        '<button type="button" data-ax="reveal" aria-label="' + (u.reveal ? 'أخفي المفتاح' : 'أظهري المفتاح') + '">' + icon(u.reveal ? 'eye-off' : 'eye') + '</button></div>' +
-        '<div class="rw">' + btn('data-ax="getkey"', icon('key') + ' افتحي صفحة المفاتيح عند Anthropic', 'g') + '</div>' +
-        '<details><summary>كيف أحصل على مفتاح؟</summary><ol class="ai-ul"><li>سجّلي دخول في حسابك عند Anthropic (أو سوّي حساب).</li><li>أضيفي رصيد صغير من صفحة الفوترة. الاستخدام العادي يكلّف هللات.</li>' +
-        '<li>من صفحة المفاتيح اضغطي «Create key»، وانسخي المفتاح. يظهر لك مرة وحدة.</li><li>ارجعي هنا والصقيه.</li></ol></details>';
+    h += '<div class="card"><h3>' + icon('key') + (rows.length ? ' الخدمات' : ' المفتاح') + '</h3>';
+    var msgBox = '<div class="ai-ms' + (u.bad ? ' bad' : '') + '" id="ai-ms" role="status" aria-live="polite">' + E(u.msg) + '</div>';
+    if (rows.length) {
+      h += '<div class="ai-svc">' + rows.map(function (id, k) { return rowHtml(id, k, rows, c, s); }).join('') + '</div>';
+      if (act.length > 1) h += '<p class="ai-pay">الترتيب الحالي: ' + E(AIC.orderText(act)) + '. يسأل فيّاض الأولى، ولو ما ردت يجرّب اللي بعدها.</p>';
     }
+    if (fm) h += keyFormHtml(fm);
+    else {
+      h += msgBox;                       // no key box open: what she just did (try, move, delete) is answered right under the list
+      if (rows.length < AIC.PROVIDERS.length) h += '<div class="rw">' + btn('data-ax="add"', icon('plus') + ' أضيفي خدمة', 'g') + '</div>';
+    }
+    var mids = rows.length ? rows : [fm ? fm.id : 'anthropic'];
     h += '</div><div class="card"><h3>' + icon('lock') + ' وش يشوف المساعد؟</h3><div role="radiogroup" aria-label="وش يشوف المساعد">' +
       AIC.LEVELS.map(function (k) { return radio('lvl', k, c.c, AIC.LEVEL_INFO[k].t, AIC.LEVEL_INFO[k].s); }).join('') + '</div>' +
       '<h3 style="margin-top:16px">' + icon('sparkle') + ' النموذج</h3><div role="radiogroup" aria-label="النموذج">' +
-      radio('mdl', 'fast', c.m, AIC.MODEL_INFO.fast.t + ' · Haiku 5.5', AIC.MODEL_INFO.fast.s) + radio('mdl', 'smart', c.m, AIC.MODEL_INFO.smart.t + ' · Sonnet 5.5', AIC.MODEL_INFO.smart.s) + '</div></div>';
-    if (needOk) {
-      h += '<div class="card"><label class="ai-ok" for="ai-ok"><input id="ai-ok" type="checkbox"' + (c.ok || u.tick ? ' checked' : '') + '><span>فهمت اللي يُرسل وأوافق أن أسئلتي (وأرقام ميزانيتي حسب اختياري فوق) تروح إلى Anthropic بمفتاحي.</span></label>' +
-        '<div class="rw">' + btn('data-ax="save" id="ai-save"' + (u.checking ? ' disabled' : ''), has && !needKey ? 'فعّلي المساعد' : 'احفظي وابدئي') + '</div></div>';
-    }
-    return h + '<div class="ai-ms' + (u.bad ? ' bad' : '') + '" id="ai-ms" role="status" aria-live="polite">' + E(u.msg) + '</div>' +
-      (u.checking ? '' : '<div class="ai-fn">لو حذفتي المفتاح من هنا يُمسح من جوالك، وتقدرين تلغينه من حسابك عند Anthropic بأي وقت.</div>');
+      modelRadio('fast', c, mids) + modelRadio('smart', c, mids) + '</div>' +
+      (mids.indexOf('gemini') >= 0 ? '<p class="ai-pay">Gemini: ما نعرض تكلفته تحت الرد. راجعي استخدامك في Google AI Studio.</p>' : '') + '</div>';
+    if (fm) h += consentHtml(fm, c) + msgBox;
+    return h +
+      (u.checking ? '' : '<div class="ai-fn">لو حذفتي المفتاح من هنا يُمسح من جوالك، وتقدرين تلغينه من حسابك عند الخدمة بأي وقت.</div>');
   }
 
   /* ---------- the card on the Month page, and the row in settings ---------- */
@@ -299,9 +405,9 @@
     try {
       var c = cfg(), s = status();
       if (!c.card || s.na) return '';
-      var rd = s.has && c.ok === 1;
+      var rd = ready();
       return '<div class="card"><div class="ai-cd"><div class="ai-bd ai-tw">' + icon('sparkle') + '</div><div><h3>اسألي فيّاض</h3><p>' +
-        (rd ? 'اسألي عن صرفك، تعلّمي، أو اعرفي أخبار اليوم.' : 'مساعد ذكي يشرح لك صرفك ويعلّمك ويلخّص الأخبار. يشتغل بمفتاحك أنتِ من Anthropic.') + '</p></div></div>' +
+        (rd ? 'اسألي عن صرفك، تعلّمي، أو اعرفي أخبار اليوم.' : 'مساعد ذكي يشرح لك صرفك ويعلّمك ويلخّص الأخبار. يشتغل بمفتاحك أنتِ من Claude أو ChatGPT أو Gemini.') + '</p></div></div>' +
         (rd ? '<div class="ai-ch">' + startersHtml(3) + '</div><div class="rw">' + btn('data-ax="open"', icon('chat') + ' افتحي المحادثة', 'g') + '</div>'
             : '<div class="rw">' + btn('data-ax="open"', 'جرّبيه') + '</div>') + '</div>';
     } catch (e) { return ''; }
@@ -310,9 +416,12 @@
     try {
       var s = status(), c = cfg();
       if (s.na) return '';
-      var rd = s.has && c.ok === 1;
+      var rd = ready(), act = active(s), sub;
+      if (act.length > 1) sub = 'الخدمات: ' + E(AIC.orderText(act)) + ' · ' + E(AIC.LEVEL_INFO[c.c].t);
+      else if (s.has) sub = 'المفتاح محفوظ ••••' + E(s.hint) + ' · ' + E(AIC.LEVEL_INFO[c.c].t);
+      else sub = 'يحتاج مفتاح من Claude أو ChatGPT أو Gemini';
       return '<h3 style="margin-top:14px">' + icon('sparkle') + ' المساعد الذكي</h3>' +
-        '<div class="swr"><span><b>' + (rd ? 'شغّال' : 'مو مفعّل') + '</b><small class="mut">' + (s.has ? 'المفتاح محفوظ ••••' + E(s.hint) + ' · ' + E(AIC.LEVEL_INFO[c.c].t) : 'يحتاج مفتاح Anthropic الخاص بك') + '</small></span></div>' +
+        '<div class="swr"><span><b>' + (rd ? 'شغّال' : 'مو مفعّل') + '</b><small class="mut">' + sub + '</small></span></div>' +
         '<div class="rw" style="margin-top:8px">' + (rd ? btn('data-ax="open"', 'افتحي المساعد') : '') + btn('data-ax="setup"', 'إعدادات المساعد', 'g') + '</div>' +
         '<div class="swr"><span><b id="aicl">كارد المساعد في صفحة الشهر</b><small class="mut">اسألي بضغطة من صفحة الشهر</small></span>' +
         '<button class="ink" id="aicard" type="button" role="switch" aria-checked="' + (c.card === 1) + '" aria-labelledby="aicl"><span class="ink-fill"></span><span class="ink-knob"></span></button></div>';
@@ -349,6 +458,7 @@
       '<div class="ai-b" id="ai-bd" tabindex="-1"></div><div class="ai-f" id="ai-ft" hidden></div>';
     DOC.body.appendChild(p);
     p.addEventListener('input', onInput);
+    p.addEventListener('change', onChange);
     p.addEventListener('keydown', onKey);
     p.addEventListener('scroll', onScroll, true);
     PANEL = p;
@@ -481,6 +591,8 @@
     else if ((k === 'ArrowLeft' || k === 'ArrowRight') && t && t.getAttribute && t.getAttribute('role') === 'tab') tabArrow(e, t);
   }
   function onInput(e) { if (e.target && e.target.id === 'ai-in') growBox(e.target); }
+  /* the agreement box keeps its state across redraws of the setup screen */
+  function onChange(e) { if (e.target && e.target.id === 'ai-ok') ST.setup.tick = !!e.target.checked; }
   function onScroll(e) {
     var b = e.target;
     if (b && b.id === 'ai-bd') ST.stick = b.scrollHeight - b.scrollTop - b.clientHeight < 90;
@@ -517,11 +629,18 @@
     var i = ST.convo.indexOf(turn);
     if (i < 0) return;
     if (kind === 'd') { turn.a += payload; queuePaint(i); return; }
-    var o = parse(payload);
+    var o = parse(payload), w;
+    if (kind === 's') {                  // a service did not answer and the next one was asked
+      w = AIC.switchText(o);
+      if (w && turn.sw.length < 3) turn.sw.push(w);
+      queuePaint(i);
+      return;
+    }
     if (kind === 'x') {
       turn.done = true; turn.stop = String(o.stop || '');
-      turn.cost = AIC.costText(turn.model, o.in, o.out);
-      if (!turn.a && turn.stop !== 'refusal') { turn.done = false; turn.err = AIC.errText({ type: 'bad_response' }); }
+      turn.pv = AIC.prov(o.pv) ? o.pv : '';
+      turn.cost = AIC.costText(turn.model, o.in, o.out, o.pv);
+      if (!turn.a && turn.stop !== 'refusal') { turn.done = false; turn.err = AIC.errText({ type: 'bad_response', pv: o.pv }); }
     } else turn.err = AIC.errText(o);
     finishChat(turn, i);
   }
@@ -529,10 +648,10 @@
     q = String(q == null ? '' : q).trim();
     if (!q || ST.busy || !ready()) return false;
     mode = mode || ST.mode;
-    var model = cfg().m, ctx = context();
+    var model = cfg().m, ctx = context(), act = active();
     var pairs = ST.convo.filter(function (t) { return t.done && !t.err && t.a; }).map(function (t) { return { u: t.u, a: t.a }; });
-    var turn = { u: q, a: '', mode: mode, model: model, done: false, stopped: false, err: null, cost: '', stop: '', ctxFail: !ctx.ok };
-    var req = { mode: mode, model: model, msgs: AIC.payloadMsgs(pairs, q, 10, 30000), ctx: ctx.text };
+    var turn = { u: q, a: '', mode: mode, model: model, done: false, stopped: false, err: null, cost: '', stop: '', ctxFail: !ctx.ok, sw: [], np: act.length, pv: '' };
+    var req = { mode: mode, model: model, msgs: AIC.payloadMsgs(pairs, q, 10, 30000), ctx: ctx.text, prov: act };
     ST.convo.push(turn);
     if (mode === 'analysis') ST.mode = 'chat';
     ST.busy = { kind: 'chat', id: null, turn: turn };
@@ -595,7 +714,7 @@
   }
 
   /* ---------- the news summary ---------- */
-  function freshNews() { return { status: 'idle', text: '', at: 0, err: null, n: 0, failed: 0, cost: '', digest: null, hl: false, model: 'fast' }; }
+  function freshNews() { return { status: 'idle', text: '', at: 0, err: null, n: 0, failed: 0, cost: '', digest: null, hl: false, model: 'fast', sw: [], np: 0, pv: '' }; }
   function paintNews() {
     if (!ST.open || ST.view !== 'news') return;
     var bd = byId('ai-bd'), y = bd ? bd.scrollTop : 0;
@@ -616,10 +735,16 @@
   function onNews(token, n, kind, payload) {
     if (ST.news !== n) return;
     if (kind === 'd') { n.text += payload; if (!ST.paintQ) ST.paintQ = W.requestAnimationFrame(paintNewsText); return; }
-    var o = parse(payload);
+    var o = parse(payload), w;
+    if (kind === 's') {
+      w = AIC.switchText(o);
+      if (w && n.sw.length < 3) n.sw.push(w);
+      if (!ST.paintQ) ST.paintQ = W.requestAnimationFrame(paintNewsText);
+      return;
+    }
     if (kind === 'x') {
-      n.status = 'done'; n.cost = AIC.costText(n.model, o.in, o.out);
-      if (!n.text) return newsFail(n, AIC.errText({ type: 'bad_response' }));
+      n.status = 'done'; n.pv = AIC.prov(o.pv) ? o.pv : ''; n.cost = AIC.costText(n.model, o.in, o.out, o.pv);
+      if (!n.text) return newsFail(n, AIC.errText({ type: 'bad_response', pv: o.pv }));
     } else return newsFail(n, AIC.errText(o));
     if (ST.busy === token) ST.busy = null;
     stopPaint(); paintNews();
@@ -628,7 +753,7 @@
     if (!ready()) { show('setup'); return; }
     if (ST.busy) { hint('فيه طلب شغّال الحين. انتظري ثواني.'); return; }
     var n = ST.news = freshNews(), token = { kind: 'news', id: null };
-    n.status = 'fetching'; n.model = cfg().m; ST.busy = token;
+    n.status = 'fetching'; n.model = cfg().m; n.np = active().length; ST.busy = token;
     paintNews();
     var NOW = { t: 'ما قدرنا نجيب الأخبار الحين. تأكدي من الإنترنت وجرّبي مرة ثانية.', a: 'retry', d: '', rid: '' };
     try {
@@ -640,20 +765,46 @@
         n.n = dg.reduce(function (a, g) { return a + g.items.length; }, 0);
         var txt = AIC.newsText(dg);
         if (!txt) { newsFail(n, NOW); return; }
+        var act = active();
+        if (!act.length) { newsFail(n, AIC.errText({ type: 'no_key' })); return; }
+        n.np = act.length;
         n.status = 'streaming'; n.at = Date.now(); paintNews();
-        token.id = NAT.aiAsk({ mode: 'news', model: n.model, msgs: [{ r: 'u', t: gt(NEWS_Q) }], ctx: '', news: txt }, function (kind, payload) { onNews(token, n, kind, payload); });
+        token.id = NAT.aiAsk({ mode: 'news', model: n.model, msgs: [{ r: 'u', t: gt(NEWS_Q) }], ctx: '', news: txt, prov: act }, function (kind, payload) { onNews(token, n, kind, payload); });
       }, !!force);
     } catch (e) { newsFail(n, NOW); }
   }
 
-  /* ---------- the key: set once, checked with a tiny request, never shown again ---------- */
-  function freshSetup() { return { msg: '', bad: false, checking: false, change: false, reveal: false, tick: false }; }
+  /* ---------- the keys: one per service, saved once, checked with a tiny request, never shown again ---------- */
+  function freshSetup() { return { msg: '', bad: false, checking: false, change: '', add: false, enable: '', sel: '', reveal: false, tick: false, show: false }; }
   function setMsg(msg, bad, checking) {
-    var u = ST.setup; u.msg = msg || ''; u.bad = !!bad; u.checking = !!checking;
+    var u = ST.setup; u.msg = msg || ''; u.bad = !!bad; u.checking = !!checking; u.show = !!u.msg;
     var m = byId('ai-ms'); if (m) { m.textContent = u.msg; m.className = 'ai-ms' + (u.bad ? ' bad' : ''); }
     var b = byId('ai-save'); if (b) b.disabled = !!checking;
   }
+  /* a message that was just set: if it is outside the visible part of the screen, scroll just enough to show it (and no more).
+     The cards slide up by 18px while they appear, so the line counts as visible only with a 24px margin at both edges; it stays whole once they settle */
+  function showMsg() {
+    var u = ST.setup, m = byId('ai-ms'), bd = byId('ai-bd'), r, q;
+    if (!u.show) return;
+    u.show = false;
+    if (!m || !bd || !u.msg || !ST.open || ST.view !== 'setup') return;
+    r = m.getBoundingClientRect(); q = bd.getBoundingClientRect();
+    if (r.bottom > q.bottom - 24 || r.top < q.top + 24) { try { m.scrollIntoView({ block: 'nearest' }); } catch (e) { } }
+  }
   function refreshPage() { try { if (typeof render === 'function') render(); } catch (e) { } }
+  /* repaint the setup screen where she is: same scroll place, same control focused, and whatever she typed in the key box stays in the box */
+  function paintSetup(focusSel) {
+    if (!ST.open || ST.view !== 'setup') return;
+    var bd = byId('ai-bd'), y = bd ? bd.scrollTop : 0, el;
+    paintBody();
+    if (bd) bd.scrollTop = y;
+    if (focusSel) { el = PANEL.querySelector(focusSel); if (el && !el.disabled) { try { el.focus({ preventScroll: true }); } catch (e) { } } }
+    showMsg();
+  }
+  function focusForm() {
+    var el = byId('ai-key') || byId('ai-ok');
+    if (el) { try { el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: 'center' }); } catch (e) { } }
+  }
   function afterEnable() {
     ST.setup = freshSetup(); ST.view = 'chat'; ST.from = 'chat';
     if (ST.open) paintAll();
@@ -661,53 +812,135 @@
     var a = ST.after; ST.after = null;
     if (a) { ST.convo = []; ST.mode = 'chat'; send(gt(a.q), a.mode); }
   }
+  function addTo(list, id) { return list.indexOf(id) < 0 ? list.concat([id]) : list; }
+  function without(list, id) { return list.filter(function (x) { return x !== id; }); }
+  /* the key is gone from the phone: so are her agreement for that service and its place in the order */
+  function forget(id) { var c = cfg(); setCfg({ pv: without(c.pv, id), okp: without(c.okp, id) }); }
+  /* did the service refuse the key itself? (not a missing balance, a busy service or a lost connection) */
+  function rejected(o) {
+    var st = o.status | 0, ty = String(o.type || '');
+    if (st === 401 || ty === 'authentication_error' || ty === 'unauthenticated') return true;
+    return o.kind === 'key' && st !== 403 && ty !== 'permission_error' && ty !== 'permission_denied';
+  }
   function onPing(token, kind, payload) {
-    if (kind === 'd' || ST.busy !== token) return;
+    if (kind === 'd' || kind === 's' || ST.busy !== token) return;
     ST.busy = null;
-    if (kind === 'x') { setCfg({ ok: 1 }); afterEnable(); return; }
-    var o = parse(payload), er = AIC.errText(o);
-    if ((o.status | 0) === 401 || o.type === 'authentication_error') {
-      NAT.aiClearKey(); ST.setup.change = false;
-      setMsg('Anthropic رفض هذا المفتاح. تأكدي إنك نسختيه كامل وإنه ما انحذف أو انتهى، وجرّبي مفتاح جديد.', true, false);
-      if (ST.open && ST.view === 'setup') paintBody();
-      refreshPage();
+    var id = token.pv, p = AIC.prov(id), u = ST.setup, c, pos;
+    if (!p) { setMsg('', false, false); return; }
+    if (kind === 'x') {
+      if (token.test) { setMsg(p.name + ' شغّال ورد على التجربة.', false, false); showMsg(); return; }
+      c = cfg(); setCfg({ pv: addTo(c.pv, id), okp: addTo(c.okp, id) });
+      if (token.stay) {                  // another service was already working: she stays here and sees where the new one stands
+        pos = rowIds(status(), cfg()).indexOf(id);
+        u.add = false; u.change = ''; u.enable = ''; u.tick = false; u.sel = '';
+        setMsg(p.name + ' جاهز. ترتيبه الحين ' + (POS[pos] || '') + '، وتقدرين تغيّرينه بالأسهم.', false, false);
+        paintSetup(); refreshPage();
+        return;
+      }
+      afterEnable();
       return;
     }
-    setMsg(er.t + (er.d ? ' ' + er.d : ''), true, false);
+    var o = parse(payload), er = AIC.errText(o);
+    if (rejected(o)) {
+      NAT.aiClearKeyFor(id); forget(id);
+      u.change = ''; u.enable = ''; u.sel = id; u.tick = false;
+      u.add = rowIds(status(), cfg()).length > 0;
+      setMsg('رفضت ' + p.co + ' هذا المفتاح. تأكدي إنك نسختيه كامل وإنه ما انحذف أو انتهى، وجرّبي مفتاح جديد.', true, false);
+      paintSetup(); refreshPage();
+      return;
+    }
+    setMsg(er.t + (er.d ? ' ' + er.d : ''), true, false); showMsg();
+  }
+  /* she pasted another service's key: say which one it is and, if that service is not added yet, switch the box to it with what she pasted still in it */
+  function wrongBox(fm, other) {
+    var u = ST.setup, a = AIC.prov(fm.id), b = AIC.prov(other), rows = rowIds(status(), cfg()), inp, raw;
+    if (fm.kind === 'change') { setMsg('هذا مفتاح ' + b.name + ' مو ' + a.name + '. الصقي مفتاح ' + a.name + ' الجديد.', true, false); showMsg(); return; }
+    if (rows.indexOf(other) >= 0) { setMsg('هذا مفتاح ' + b.name + ' وهو مضاف عندك. لو تبين تغيّرينه اضغطي «غيّري المفتاح» عند ' + b.name + '.', true, false); showMsg(); return; }
+    inp = byId('ai-key'); raw = inp ? inp.value : '';
+    u.sel = other; u.tick = false;
+    setMsg('هذا مفتاح ' + b.name + ' مو ' + a.name + '. حوّلنا الخيار لـ ' + b.name + '. اقرئي الموافقة تحت وعلّمي عليها وكمّلي.', true, false);
+    paintSetup('#ai-ok');
+    inp = byId('ai-key'); if (inp && raw) inp.value = raw;
+    raw = '';
   }
   function saveSetup() {
     var u = ST.setup;
     if (u.checking) return;
-    if (ST.busy) { setMsg('فيه طلب شغّال الحين. انتظري ثواني وجرّبي مرة ثانية.', true, false); return; }
-    var ok = byId('ai-ok');
-    if (ok && !ok.checked) { setMsg('علّمي على الموافقة فوق عشان نكمّل.', true, false); ok.focus(); return; }
+    if (ST.busy) { setMsg('فيه طلب شغّال الحين. انتظري ثواني وجرّبي مرة ثانية.', true, false); showMsg(); return; }
+    var s = status(), c = cfg(), fm = formFor(s, c, rowIds(s, c));
+    if (!fm) return;
+    var p = AIC.prov(fm.id), ok = byId('ai-ok'), was = ready();
+    if (ok && !ok.checked) { setMsg('علّمي على الموافقة فوق عشان نكمّل.', true, false); ok.focus(); showMsg(); return; }
     u.tick = true;
-    var needKey = !status().has || u.change;
-    if (needKey) {
+    if (fm.kind !== 'enable') {
       var inp = byId('ai-key'), raw = inp ? inp.value.trim() : '';
-      if (!raw) { setMsg('الصقي المفتاح أولًا.', true, false); if (inp) inp.focus(); return; }
-      var r = NAT.aiSetKey(raw);
+      if (!raw) { setMsg('الصقي المفتاح أولًا.', true, false); if (inp) inp.focus(); showMsg(); return; }
+      var r = String(NAT.aiSetKeyFor(fm.id, raw));
       raw = '';
-      if (r === 'bad_format') { setMsg('هذا ما يشبه مفتاح Anthropic. المفتاح يبدأ بـ sk-ant- وما فيه مسافات. انسخيه كامل من صفحة المفاتيح.', true, false); return; }
-      if (r !== 'ok') { setMsg('ما قدرنا نحفظ المفتاح في جوالك. جرّبي مرة ثانية.', true, false); return; }
+      if (r === 'bad_format') { setMsg('هذا ما يشبه مفتاح ' + p.name + '. المفتاح يبدأ بـ ' + p.start + ' وما فيه مسافات. انسخيه كامل من صفحة المفاتيح.', true, false); showMsg(); return; }
+      if (r.slice(0, 6) === 'other:' && AIC.prov(r.slice(6)) && r.slice(6) !== fm.id) { wrongBox(fm, r.slice(6)); return; }
+      if (r !== 'ok') { setMsg('ما قدرنا نحفظ المفتاح في جوالك. جرّبي مرة ثانية.', true, false); showMsg(); return; }
       if (inp) inp.value = '';
-      u.change = false;
+      setCfg({ pv: addTo(cfg().pv, fm.id) });
+      u.change = ''; u.add = false; u.sel = ''; u.enable = fm.id;
       setMsg('نتأكد من المفتاح…', false, true);
-      paintBody();                       // the box gives way to "key saved", whatever the check says
+      paintSetup();                      // the box gives way to "key saved", whatever the check says
     }
     setMsg('نتأكد من المفتاح…', false, true);
-    var token = { kind: 'ping', id: null };
+    var token = { kind: 'ping', id: null, pv: fm.id, stay: was && fm.kind !== 'change' };
     ST.busy = token;
-    token.id = NAT.aiAsk({ mode: 'ping', model: 'fast', msgs: [], ctx: '' }, function (kind, payload) { onPing(token, kind, payload); });
+    token.id = NAT.aiAsk({ mode: 'ping', model: 'fast', msgs: [], ctx: '', prov: [fm.id] }, function (k, payload) { onPing(token, k, payload); });
   }
-  function deleteKey() {
+  /* the "try it" button on a service: the same tiny request, to that service only */
+  function testKey(id) {
+    var u = ST.setup, p = AIC.prov(id);
+    if (!p || u.checking) return;
+    if (ST.busy) { setMsg('فيه طلب شغّال الحين. انتظري ثواني وجرّبي مرة ثانية.', true, false); showMsg(); return; }
+    setMsg('نجرّب ' + p.name + '…', false, true); showMsg();
+    var token = { kind: 'ping', id: null, pv: id, test: true };
+    ST.busy = token;
+    token.id = NAT.aiAsk({ mode: 'ping', model: 'fast', msgs: [], ctx: '', prov: [id] }, function (k, payload) { onPing(token, k, payload); });
+  }
+  function moveRow(id, d) {
+    var s = status(), c = cfg(), rows = rowIds(s, c), i = rows.indexOf(id), j = i + d, b;
+    if (i < 0 || j < 0 || j >= rows.length) return;
+    rows.splice(i, 1); rows.splice(j, 0, id);
+    setCfg({ pv: rows });
+    setMsg(pname(id) + ' صار ' + POS[j] + ' في الترتيب.', false, false);
+    paintSetup();
+    b = PANEL.querySelector('[data-ax="' + (d < 0 ? 'up' : 'down') + '"][data-axi="' + id + '"]');
+    if (!b || b.disabled) b = PANEL.querySelector('[data-ax="' + (d < 0 ? 'down' : 'up') + '"][data-axi="' + id + '"]');
+    if (b) { try { b.focus({ preventScroll: true }); } catch (e) { } }
+    refreshPage();
+  }
+  function pickService(id) {
+    var u = ST.setup, inp = byId('ai-key'), raw = inp ? inp.value : '', n;
+    if (!AIC.prov(id)) return;
+    u.sel = id; u.tick = false;
+    paintSetup('[data-ax="pvsel"][data-axi="' + id + '"]');
+    n = byId('ai-key'); if (n && raw) n.value = raw;
+    raw = '';
+  }
+  /* a call the phone cancelled when a key went away: keep what already arrived, or hand the question back */
+  function settleCancelled(b) {
+    if (!b) return;
+    if (b.kind === 'news') { ST.news = freshNews(); return; }
+    if (b.kind !== 'chat') return;
+    var t = b.turn, i = ST.convo.indexOf(t);
+    if (i < 0) return;
+    if (!t.a) ST.convo.splice(i, 1); else { t.stopped = true; t.done = true; }
+  }
+  function deleteKey(id) {
+    var p = AIC.prov(id), b = ST.busy;
+    if (!p) return;
     ST.busy = null; stopPaint();
-    NAT.aiClearKey();                    // also cancels every call still running
-    setCfg({ ok: 0 });
-    ST.convo = []; ST.mode = 'chat'; ST.news = freshNews(); ST.after = null;
-    ST.setup = freshSetup(); ST.setup.msg = 'انحذف المفتاح من جوالك.';
+    NAT.aiClearKeyFor(id);               // also cancels every call still running
+    forget(id);
+    if (ready()) settleCancelled(b);     // another service still works: the chat stays, the cancelled answer is closed
+    else { ST.convo = []; ST.mode = 'chat'; ST.news = freshNews(); ST.after = null; }
+    ST.setup = freshSetup(); ST.setup.msg = 'انحذف المفتاح من جوالك (' + p.name + ').'; ST.setup.show = true;
     ST.view = 'setup'; ST.from = 'chat';
-    if (ST.open) paintAll();
+    if (ST.open) { paintAll(); showMsg(); }
     refreshPage();
   }
   function setRadio(group, val) {
@@ -729,7 +962,7 @@
   function onDocClick(e) {
     var el = e.target && e.target.closest ? e.target.closest('[data-ax]') : null;
     if (!el) return;
-    var a = el.getAttribute('data-ax'), ix = el.getAttribute('data-axi');
+    var a = el.getAttribute('data-ax'), ix = el.getAttribute('data-axi'), gp, u;
     try {
       switch (a) {
         case 'open': open('chat', el); break;
@@ -750,12 +983,19 @@
         case 'topic': topic(ix); break;
         case 'news': loadNews(ST.news.status !== 'idle'); break;
         case 'headlines': ST.news.hl = !ST.news.hl; paintNews(); break;
-        case 'change': ST.setup.change = true; paintBody(); break;
+        case 'change': u = ST.setup; u.change = ix || ''; u.add = false; u.enable = ''; paintSetup(); focusForm(); break;
+        case 'add': u = ST.setup; u.add = true; u.change = ''; u.enable = ''; u.sel = ''; u.tick = false; paintSetup(); focusForm(); break;
+        case 'enable': u = ST.setup; u.enable = ix || ''; u.add = false; u.change = ''; paintSetup(); focusForm(); break;
+        case 'cancel': u = ST.setup; u.add = false; u.change = ''; u.enable = ''; paintSetup(); break;
+        case 'pvsel': pickService(ix); break;
+        case 'up': moveRow(ix, -1); break;
+        case 'down': moveRow(ix, 1); break;
+        case 'test': testKey(ix); break;
         case 'reveal': toggleReveal(); break;
-        case 'getkey': NAT.open(KEYS_URL); break;
+        case 'getkey': gp = AIC.prov(ix); if (gp) NAT.open(gp.url); break;
         case 'lvl': case 'mdl': setRadio(a, ix); break;
         case 'save': saveSetup(); break;
-        case 'delkey': deleteKey(); break;
+        case 'delkey': deleteKey(ix); break;
       }
     } catch (err) { setTimeout(function () { throw err; }, 0); }
   }

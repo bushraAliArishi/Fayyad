@@ -47,9 +47,10 @@
     return id;
   }
 
-  /* the assistant: the phone sends the question to Anthropic with her own key (kept encrypted on the phone) and hands the answer back
-     piece by piece. Each call gets an id; events come to the callback as ('d', text piece), then exactly one ('x', {stop,in,out} as JSON)
-     or ('e', {status,type,message,rid} as JSON). After aiCancel nothing more arrives. The key itself never reaches the page. */
+  /* the assistant: the phone sends the question to the service she chose (Claude, ChatGPT or Gemini) with her own key for it (kept encrypted
+     on the phone) and hands the answer back piece by piece. Each call gets an id; events come to the callback as ('d', text piece), now and
+     then ('s', {from,to,kind,...} as JSON: one service failed and the next is being asked), then exactly one ('x', {stop,in,out,pv,md,fell} as JSON)
+     or ('e', {status,type,message,rid,kind,pv,tried} as JSON). After aiCancel nothing more arrives. The keys themselves never reach the page. */
   var aiCbs = {}, aiN = 0;
   var AI_IDLE = 100000;   // no event for this long (the phone gives up much sooner): free the screen
   function aiDrop(id) { var c = aiCbs[id]; delete aiCbs[id]; if (c) clearTimeout(c.t); return c; }
@@ -93,6 +94,11 @@
       return JSON.stringify(a);
     } catch (e) { return json; }
   }
+  function aiNone() { return { has: false, hint: '', store: 'none' }; }
+  function aiOne(o) {
+    var has = o.has === true;
+    return { has: has, hint: has ? String(o.hint || '').slice(0, 8) : '', store: has && (o.store === 'secure' || o.store === 'session') ? o.store : 'none' };
+  }
   function aiAsk(req, cb) {
     var id = 'a' + (++aiN) + '_' + Math.floor(Math.random() * 1e6).toString(36);
     aiCbs[id] = { f: cb, t: 0 };
@@ -111,20 +117,24 @@
 
   window.NAT = {
     ok: !!N,
-    /* { has, hint (last 4 characters), store: 'secure' | 'session' | 'none', na: true outside the app } */
+    /* { has, hint (last 4 characters), store: 'secure' | 'session' | 'none', na: true outside the app,
+         pv: { anthropic: {has, hint, store}, openai: {...}, gemini: {...} } }. The first three describe the first service that has a key.
+       Only a real true counts as "has a key"; anything else the phone says is read as no key. */
     aiStatus: function () {
-      var d = { has: false, hint: '', store: 'none', na: !N || !N.aiStatus };
+      var d = { has: false, hint: '', store: 'none', na: !N || !N.aiStatus, pv: { anthropic: aiNone(), openai: aiNone(), gemini: aiNone() } };
       if (d.na) return d;
       try {
-        var j = JSON.parse(N.aiStatus());
+        var j = JSON.parse(N.aiStatus()), k, o = j && typeof j.pv === 'object' && j.pv ? j.pv : {};
+        for (k in d.pv) if (o[k] && typeof o[k] === 'object') d.pv[k] = aiOne(o[k]);
         d.has = j.has === true; d.hint = d.has ? String(j.hint || '').slice(0, 8) : '';
         d.store = j.store === 'secure' || j.store === 'session' ? j.store : 'none';
       } catch (e) {}
       return d;
     },
-    /* 'ok', 'bad_format' (not a key of the expected shape) or 'failed' */
-    aiSetKey: function (raw) { if (!N || !N.aiSetKey) return 'failed'; try { return String(N.aiSetKey(String(raw))); } catch (e) { return 'failed'; } },
-    aiClearKey: function () { if (N && N.aiClearKey) { try { N.aiClearKey(); } catch (e) {} } for (var k in aiCbs) if (aiCbs.hasOwnProperty(k)) aiDrop(k); },
+    /* for one service ('anthropic', 'openai' or 'gemini'): 'ok', 'bad_format' (not a key of the expected shape), 'other:<service>' (it is
+       another service's key) or 'failed' */
+    aiSetKeyFor: function (pv, raw) { if (!N || !N.aiSetKeyFor) return 'failed'; try { return String(N.aiSetKeyFor(String(pv), String(raw))); } catch (e) { return 'failed'; } },
+    aiClearKeyFor: function (pv) { if (N && N.aiClearKeyFor) { try { N.aiClearKeyFor(String(pv)); } catch (e) {} } for (var k in aiCbs) if (aiCbs.hasOwnProperty(k)) aiDrop(k); },
     aiAsk: aiAsk,
     aiCancel: aiCancel,
     sched: function (json) { if (N) { try { N.scheduleReminders(remindersG(json)); } catch (e) {} } },

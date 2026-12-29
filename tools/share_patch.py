@@ -91,7 +91,7 @@ edit('ai.js', [
         "var TABS = [['chat', 'محادثة', 'chat'], ['learn', 'تعلّمي', 'learn']];"),
     rep("var VIEWS = ['chat', 'learn', 'news'];", "var VIEWS = ['chat', 'learn'];"),
     rep("'اسألي عن صرفك، تعلّمي، أو اعرفي أخبار اليوم.'", "'اسألي عن صرفك أو تعلّمي.'"),
-    rep("'مساعد ذكي يشرح لك صرفك ويعلّمك ويلخّص الأخبار. يشتغل بمفتاحك أنتِ من Anthropic.'", "'مساعد ذكي يشرح لك صرفك ويعلّمك. يشتغل بمفتاحك أنتِ من Anthropic.'"),
+    rep("'مساعد ذكي يشرح لك صرفك ويعلّمك ويلخّص الأخبار. يشتغل بمفتاحك أنتِ من Claude أو ChatGPT أو Gemini.'", "'مساعد ذكي يشرح لك صرفك ويعلّمك. يشتغل بمفتاحك أنتِ من Claude أو ChatGPT أو Gemini.'"),
 ])
 
 # the empty month page: once the salary is set, the first step is the fixed items

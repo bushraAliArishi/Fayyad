@@ -78,14 +78,25 @@ public class AiJavaTest {
         }
     }
 
-    public static void main(String[] args) throws Exception {
-        json();
-        box();
-        policy();
-        sse();
-        stream();
-        batcher();
-        client();
+    public static void main(String[] args) {
+        try {
+            json();
+            box();
+            policy();
+            sse();
+            stream();
+            batcher();
+            client();
+            AiProvidersJavaTest.run();
+        } catch (Throwable t) {
+            // a test that crashes counts as a failure, and the helper threads must not keep the process alive
+            fails++;
+            System.out.println("FAIL the tests stopped early: " + t);
+            StackTraceElement[] at = t.getStackTrace();
+            for (int k = 0; k < at.length && k < 6; k++) {
+                System.out.println("  at " + at[k]);
+            }
+        }
         System.out.println();
         System.out.println(passes + " passed, " + fails + " failed");
         System.exit(fails == 0 ? 0 : 1);
@@ -621,6 +632,7 @@ public class AiJavaTest {
     static final class Seen {
         String method;
         String path;
+        String query;
         final Map<String, String> h = new HashMap<String, String>();
         String body;
     }
@@ -644,6 +656,7 @@ public class AiJavaTest {
                     Seen s = new Seen();
                     s.method = x.getRequestMethod();
                     s.path = x.getRequestURI().getPath();
+                    s.query = x.getRequestURI().getRawQuery();
                     for (Map.Entry<String, List<String>> e : x.getRequestHeaders().entrySet()) {
                         s.h.put(e.getKey().toLowerCase(Locale.ROOT), e.getValue().get(0));
                     }

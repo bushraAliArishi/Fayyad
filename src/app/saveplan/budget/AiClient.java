@@ -8,19 +8,22 @@ import java.net.HttpRetryException;
 import java.net.HttpURLConnection;
 import java.net.SocketTimeoutException;
 import java.net.URL;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * One streamed call to the Anthropic Messages API, over HTTPS to one fixed address, with the user's own key.
- * Nothing else is ever sent from here, redirects are not followed, and the key only goes into the x-api-key header.
+ * One streamed call to one AI service (Claude, ChatGPT or Gemini), over HTTPS to that service's one fixed address, with the
+ * user's own key for it. Nothing else is ever sent from here, redirects are not followed, and the key only goes into the one
+ * header that service expects (x-api-key, Authorization or x-goog-api-key), never into the address or the body.
  * Plain Java (HttpURLConnection) so the whole flow is tested on a computer against a local mock server.
  *
  * Retries, each at most once and only before any text has arrived (so nothing is shown twice):
- * - the service refuses the thinking / effort settings (400 naming them): again without those settings;
- * - the service refuses the newer API version (400 naming it): again with the older one;
+ * - the service refuses the thinking / reasoning / effort settings (400 naming them): again without those settings;
+ * - Claude refuses the newer API version (400 naming it): again with the older one;
  * - overloaded or internal error (500, 502, 503, 504, 529, unless x-should-retry says false): again after a short pause.
  * A 429 is never retried: it can mean a spend limit that keeps failing until the user acts.
+ * Moving on to another model or another service is not decided here: that is AiRouter's job.
  */
 final class AiClient {
     interface Listener {
@@ -75,6 +78,7 @@ final class AiClient {
         long pauseMs = 1500;
     }
 
+    private final AiProviders.Provider provider;
     private final String endpoint;
     private final boolean test;
     private final int connectMs;
@@ -82,12 +86,22 @@ final class AiClient {
     private final long totalMs;
     private final long pauseMs;
 
+    /** Claude's client (what every earlier version of the app used). */
     static AiClient production() {
-        return new AiClient(AiPolicy.ENDPOINT, false, 10000, 45000, 150000, 1500);
+        return production(AiProviders.ANTHROPIC_P);
+    }
+
+    static AiClient production(AiProviders.Provider p) {
+        return new AiClient(p, p.endpoint, false, 10000, 45000, 150000, 1500);
     }
 
     /** Only tests (in the same package) may point this at another address, with test = true. */
     AiClient(String endpoint, boolean test, int connectMs, int readMs, long totalMs, long pauseMs) {
+        this(AiProviders.ANTHROPIC_P, endpoint, test, connectMs, readMs, totalMs, pauseMs);
+    }
+
+    AiClient(AiProviders.Provider provider, String endpoint, boolean test, int connectMs, int readMs, long totalMs, long pauseMs) {
+        this.provider = provider;
         this.endpoint = endpoint;
         this.test = test;
         this.connectMs = connectMs;
@@ -96,9 +110,19 @@ final class AiClient {
         this.pauseMs = pauseMs;
     }
 
-    /** Blocks until the reply is complete, failed or cancelled. Exactly one onDone or onError, unless cancelled. */
+    /** Claude's call with the model the request chose. */
     void ask(String key, AiPolicy.Request req, Listener l, Cancel cancel) {
-        if (!test && !AiPolicy.ENDPOINT.equals(endpoint)) {
+        ask(key, req.model, req, l, cancel);
+    }
+
+    /** Blocks until the reply is complete, failed or cancelled. Exactly one onDone or onError, unless cancelled. */
+    void ask(String key, String model, AiPolicy.Request req, Listener l, Cancel cancel) {
+        if (!test && !provider.endpoint.equals(endpoint)) {
+            l.onError(0, "blocked", "", null);
+            return;
+        }
+        String url = provider.url(endpoint, model);
+        if (url == null) {
             l.onError(0, "blocked", "", null);
             return;
         }
@@ -111,7 +135,7 @@ final class AiClient {
             if (cancel.isOn()) {
                 return;
             }
-            r = once(key, req, compat, oldVersion ? AiPolicy.VERSION_OLD : AiPolicy.VERSION, deadline, l, cancel);
+            r = once(url, key, model, req, compat, oldVersion ? AiPolicy.VERSION_OLD : AiPolicy.VERSION, deadline, l, cancel);
             if (r.code == DONE) {
                 return;
             }
@@ -154,14 +178,14 @@ final class AiClient {
         return !cancel.isOn();
     }
 
-    private Result once(String key, AiPolicy.Request req, boolean compat, String version, long deadline, Listener l,
-                        Cancel cancel) {
+    private Result once(String url, String key, String model, AiPolicy.Request req, boolean compat, String version, long deadline,
+                        Listener l, Cancel cancel) {
         Result r = new Result();
         r.pauseMs = pauseMs;
         HttpURLConnection c = null;
-        AiStream st = null;
+        AiSink st = null;
         try {
-            c = (HttpURLConnection) new URL(endpoint).openConnection();
+            c = (HttpURLConnection) new URL(url).openConnection();
             cancel.conn = c;
             c.setInstanceFollowRedirects(false);
             c.setUseCaches(false);
@@ -169,13 +193,19 @@ final class AiClient {
             c.setReadTimeout(readMs);
             c.setRequestMethod("POST");
             c.setDoOutput(true);
-            c.setRequestProperty("x-api-key", key);
-            c.setRequestProperty("anthropic-version", version);
+            if (provider == AiProviders.OPENAI_P) {
+                c.setRequestProperty("authorization", "Bearer " + key);
+            } else if (provider == AiProviders.GEMINI_P) {
+                c.setRequestProperty("x-goog-api-key", key);
+            } else {
+                c.setRequestProperty("x-api-key", key);
+                c.setRequestProperty("anthropic-version", version);
+            }
             c.setRequestProperty("content-type", "application/json");
             c.setRequestProperty("accept", "text/event-stream");
             c.setRequestProperty("accept-encoding", "identity");
             c.setRequestProperty("user-agent", "Fayyad/1.10 (Android)");
-            byte[] body = req.bodyJson(compat).getBytes("UTF-8");
+            byte[] body = AiWire.body(provider, model, req, compat).getBytes("UTF-8");
             c.setFixedLengthStreamingMode(body.length); // also keeps the library from quietly sending a POST twice
             OutputStream os = c.getOutputStream();
             try {
@@ -185,11 +215,15 @@ final class AiClient {
             }
             int status = c.getResponseCode();
             r.rid = cleanId(c.getHeaderField("request-id"));
+            if (r.rid == null) {
+                r.rid = cleanId(c.getHeaderField("x-request-id"));
+            }
             String ct = c.getContentType();
             if (status == 200 && ct != null && ct.toLowerCase(Locale.ROOT).contains("text/event-stream")) {
-                st = new AiStream(l, deadline);
+                st = AiWire.sink(provider, l, deadline);
                 try {
                     SseReader.read(c.getInputStream(), st);
+                    st.end();
                 } catch (AiStream.Stop s) {
                     // the reply is complete (or ended on purpose): the listener has been told
                 }
@@ -213,11 +247,14 @@ final class AiClient {
                 r.type = "bad_response";
                 return r;
             }
-            readError(text, r, status);
+            if (key.length() > 0 && text.contains(key)) {
+                text = text.replace(key, "[key]"); // a service that echoes the key must not get it past here, whatever the cut-off below does
+            }
+            readError(text, r, status, provider);
             String low = r.message.toLowerCase(Locale.ROOT);
-            if (status == 400 && (low.contains("thinking") || low.contains("effort") || low.contains("output_config"))) {
+            if (status == 400 && (low.contains("thinking") || low.contains("effort") || low.contains("output_config") || low.contains("reasoning"))) {
                 r.code = COMPAT;
-            } else if (status == 400 && low.contains("anthropic-version")) {
+            } else if (status == 400 && provider == AiProviders.ANTHROPIC_P && low.contains("anthropic-version")) {
                 r.code = OLD_VERSION;
             } else if ((status == 500 || status == 502 || status == 503 || status == 504 || status == 529)
                     && !"false".equalsIgnoreCase(c.getHeaderField("x-should-retry"))) {
@@ -287,16 +324,35 @@ final class AiClient {
         }
     }
 
-    /** Fills type, message and request id from an error body shaped {"type":"error","error":{"type":..,"message":..},"request_id":..}. */
-    private static void readError(String text, Result r, int status) {
+    /**
+     * Fills type, message and request id from an error body. Claude: {"type":"error","error":{"type":..,"message":..},"request_id":..};
+     * ChatGPT: {"error":{"message":..,"type":..,"code":..}}; Gemini: {"error":{"code":..,"message":..,"status":"RESOURCE_EXHAUSTED"}},
+     * sometimes inside a list. Gemini's "API key not valid" comes as a 400, so it is reported as an authentication error.
+     */
+    private static void readError(String text, Result r, int status, AiProviders.Provider p) {
         String t = null;
         try {
-            Map<String, Object> o = Json.map(Json.parse(text));
+            Object root = Json.parse(text);
+            List<Object> arr = Json.list(root);
+            if (arr != null && !arr.isEmpty()) {
+                root = arr.get(0);
+            }
+            Map<String, Object> o = Json.map(root);
             Map<String, Object> e = o == null ? null : Json.map(o.get("error"));
             t = e == null ? null : Json.str(e.get("type"));
             String m = e == null ? null : Json.str(e.get("message"));
+            String st = e == null ? null : Json.str(e.get("status"));
+            if (t == null && st != null) {
+                t = st.toLowerCase(Locale.ROOT); // Gemini names the kind of error in "status"
+            }
+            if (e != null && "insufficient_quota".equals(Json.str(e.get("code")))) {
+                t = "insufficient_quota"; // ChatGPT: no credit, whatever "type" says
+            }
             String id = o == null ? null : cleanId(Json.str(o.get("request_id")));
             r.message = m == null ? "" : cleanMessage(m);
+            if (p == AiProviders.GEMINI_P && keyRefused(e, r.message)) {
+                t = "authentication_error";
+            }
             if (r.rid == null && id != null) {
                 r.rid = id;
             }
@@ -304,6 +360,25 @@ final class AiClient {
             // an empty or non-JSON body (a gateway page, or a library that dropped the body): the status decides
         }
         r.type = isTypeWord(t) ? t : typeForStatus(status);
+    }
+
+    /** Gemini answers a bad, expired or unknown key with a 400 whose reason is API_KEY_INVALID (or says so in words). */
+    private static boolean keyRefused(Map<String, Object> e, String message) {
+        String low = message == null ? "" : message.toLowerCase(Locale.ROOT);
+        if (low.contains("api key not valid") || low.contains("api key expired") || low.contains("api key not found")) {
+            return true;
+        }
+        List<Object> details = e == null ? null : Json.list(e.get("details"));
+        if (details != null) {
+            for (Object d : details) {
+                Map<String, Object> dm = Json.map(d);
+                String reason = dm == null ? null : Json.str(dm.get("reason"));
+                if ("API_KEY_INVALID".equals(reason) || "API_KEY_EXPIRED".equals(reason)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean isTypeWord(String t) {

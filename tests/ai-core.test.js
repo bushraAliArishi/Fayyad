@@ -13,6 +13,38 @@ c = A.norm({ m: 'claude-opus-5-5', c: 'everything', ok: true, card: '0' }); ok(c
 ok(A.norm({ c: 'none' }).c === 'none', 'none is a valid level');
 ok(JSON.stringify(A.norm(A.norm({ m: 'smart' }))) === JSON.stringify(A.norm({ m: 'smart' })), 'norm is idempotent');
 
+// ---------- providers: which services she added, in which order, and which ones she agreed to ----------
+eq(A.PROVIDERS.map(p => p.id).join(), 'anthropic,openai,gemini', 'three providers, Claude first');
+ok(A.PROVIDERS.every(p => p.name && p.co && /^https:\/\/[a-z.]+\//.test(p.url) && p.ph && p.model.fast && p.model.smart), 'each has a name, a company, an official https key page, a placeholder and two model names');
+eq(A.PROVIDERS[0].url, 'https://platform.claude.com/keys/api-keys', 'Claude: the key page it always had');
+eq(A.PROVIDERS[1].url, 'https://platform.openai.com/api-keys', 'ChatGPT: the OpenAI key page');
+eq(A.PROVIDERS[2].url, 'https://aistudio.google.com/apikey', 'Gemini: the AI Studio key page');
+eq(A.prov('openai').name, 'ChatGPT', 'lookup by id');
+eq(A.prov('mistral') + '|' + A.prov(null) + '|' + A.prov('OPENAI') + '|' + A.prov({}), 'null|null|null|null', 'an unknown id is nobody');
+c = A.norm({ ok: 1 }); eq(c.pv.join() + '|' + c.okp.join() + '|' + c.ok, 'anthropic|anthropic|1', 'an older save with consent means Claude, added and agreed');
+c = A.norm({ ok: 0, m: 'smart' }); eq(c.pv.join() + '|' + c.okp.join() + '|' + c.ok, '||0', 'no consent means no provider');
+c = A.norm(undefined); eq(c.pv.join() + '|' + c.okp.join(), '|', 'a fresh page has no provider');
+c = A.norm({ pv: ['gemini', 'anthropic'], okp: ['gemini'] }); eq(c.pv.join() + '|' + c.okp.join() + '|' + c.ok, 'gemini,anthropic|gemini|1', 'her order is kept; consent is per provider; any consent counts as consent');
+c = A.norm({ pv: ['gemini', 'gemini', 'mistral', 5, null, 'openai', 'anthropic', 'x'], okp: ['openai', 'mistral', 'openai'] });
+eq(c.pv.join() + '|' + c.okp.join(), 'gemini,openai,anthropic|openai', 'unknown ids, repeats and other values are dropped, in her order');
+c = A.norm({ pv: 'gemini', okp: 'gemini' }); eq(c.pv.join() + '|' + c.okp.join() + '|' + c.ok, '||0', 'text instead of a list is nothing');
+c = A.norm({ okp: ['gemini'] }); eq(c.pv.join() + '|' + c.okp.join(), 'gemini|gemini', 'a provider she agreed to is always in the list');
+c = A.norm({ pv: ['openai'], okp: ['gemini'] }); eq(c.pv.join() + '|' + c.okp.join(), 'openai,gemini|gemini', 'and is put after the ones already in her order');
+c = A.norm({ ok: 1, okp: [] }); eq(c.okp.join() + '|' + c.ok + '|' + c.pv.join(), '|0|', 'a list of agreements that is there (even empty) wins over the old yes');
+c = A.norm({ ok: true, okp: [true, 1, 'anthropic'] }); eq(c.okp.join() + '|' + c.ok, 'anthropic|1', 'only real ids count');
+for (const x of [{ ok: 1 }, { pv: ['gemini', 'openai'], okp: ['openai'] }, { okp: ['gemini'], pv: ['openai'] }, null, 7, { pv: ['a'] }])
+  ok(JSON.stringify(A.norm(A.norm(x))) === JSON.stringify(A.norm(x)), 'norm is idempotent with providers: ' + JSON.stringify(x));
+ok(A.norm({ pv: Array.from({ length: 50 }, () => 'openai') }).pv.length === 1, 'a long list of repeats is one');
+const cfg2 = A.norm({ pv: ['gemini', 'anthropic', 'openai'], okp: ['anthropic', 'gemini'] });
+eq(A.activeOrder(cfg2, { anthropic: true, gemini: true, openai: true }).join(), 'gemini,anthropic', 'the active ones: her order, only the ones she agreed to');
+eq(A.activeOrder(cfg2, { anthropic: true }).join(), 'anthropic', 'a provider with no key on this phone is left out');
+eq(A.activeOrder(cfg2, {}).join() + '|' + A.activeOrder(cfg2, null).join() + '|' + A.activeOrder(null, { anthropic: true }).join(), '||', 'no keys, no status or no choices: nothing to ask');
+eq(A.activeOrder(cfg2, { anthropic: 1, gemini: 'yes' }).join(), '', 'only a real true counts as a key');
+eq(A.orderText(['gemini', 'anthropic']), 'Gemini ثم Claude', 'the order in words');
+eq(A.orderText(['openai']) + '|' + A.orderText([]) + '|' + A.orderText(['gemini', 'x', 'openai']), 'ChatGPT||Gemini ثم ChatGPT', 'one, none, and an unknown one is skipped');
+eq(A.modelName('openai', 'fast') + ' / ' + A.modelName('gemini', 'smart') + ' / ' + A.modelName('anthropic', 'fast'), 'GPT-6 Luna / Gemini 3.8 Flash / Haiku 5.5', 'the model each tier means for each provider');
+eq(A.modelName('mistral', 'fast') + '|' + A.modelName('openai', 'huge'), '|GPT-6 Luna', 'unknown provider gives nothing, an unknown tier is the cheap one');
+
 // ---------- data: what may leave the phone ----------
 eq(A.data('  تحويل   بابا  ', 60), 'تحويل بابا', 'spaces are tidied');
 eq(A.data('a' + ch(0) + 'b' + ch(7) + 'c' + ch(0x7f) + 'd' + ch(0x85) + 'e', 60), 'a b c d e', 'control characters become spaces');
@@ -163,6 +195,57 @@ eq(E('api_error', 500, '', 'bad id <x>').rid, '', 'a strange request id is dropp
 for (const t of ['no_key', 'authentication_error', 'billing_error', 'permission_error', 'not_found_error', 'request_too_large', 'rate_limit_error', 'overloaded_error', 'timeout', 'invalid_request_error', 'network', 'stream_cut', 'bad_response', 'busy', 'bad_request', 'api_error', 'x'])
   ok(/^[؀-ۿ ]/.test(E(t, 0).t) && !/\bundefined\b|\bnull\b|\[object/.test(E(t, 0).t + ' ' + E(t, 0).d), 'error text is Arabic and clean: ' + t);
 
+// kinds: the same reason is worded for the provider it came from
+const EK = (kind, pv, more) => A.errText(Object.assign({ kind, pv, type: '', status: 0, message: '' }, more || {}));
+ok(/Anthropic/.test(EK('credit', 'anthropic').t) && /Pro|Max/.test(EK('credit', 'anthropic').t) && /الفوترة/.test(EK('credit', 'anthropic').t), 'no credit at Claude: says the subscription is not the API and where to add credit');
+ok(/OpenAI/.test(EK('credit', 'openai').t) && /ChatGPT/.test(EK('credit', 'openai').t) && /الفوترة/.test(EK('credit', 'openai').t), 'no credit at ChatGPT: the same, with its own names');
+ok(/AI Studio/.test(EK('credit', 'gemini').t) && /الفوترة/.test(EK('credit', 'gemini').t), 'no credit at Gemini: points at AI Studio billing');
+ok(/منطقتك/.test(EK('region', 'gemini').t) && /الباقة المجانية/.test(EK('region', 'gemini').t) && /AI Studio/.test(EK('region', 'gemini').t), 'a region without the free tier is said as it is, with the way out');
+ok(/منطقتك/.test(EK('region', 'openai').t) && !/الباقة المجانية/.test(EK('region', 'openai').t), 'another region problem does not talk about a free tier');
+ok(/Anthropic/.test(EK('key', 'anthropic').t) && /OpenAI/.test(EK('key', 'openai').t) && /Google/.test(EK('key', 'gemini').t), 'a refused key names the company to ask');
+ok(/دقيقة/.test(EK('key', 'gemini').t) && !/دقيقة/.test(EK('key', 'openai').t), 'only Google keys are said to need a minute after they are made');
+ok(EK('key', 'openai').a === 'settings' && EK('model', 'gemini').a === 'settings' && EK('credit', 'openai').a === null && EK('limit', 'gemini').a === null, 'the buttons follow the reason');
+ok(/النموذج/.test(EK('model', 'openai').t) && /حدّ/.test(EK('limit', 'anthropic').t) && /Google/.test(EK('limit', 'gemini').t), 'model and limit reasons');
+eq(EK('credit', 'openai', { message: 'You exceeded your current quota' }).d, 'You exceeded your current quota', 'the provider message is shown where it helps (credit)');
+eq(EK('busy', 'openai', { type: 'overloaded_error', status: 529, message: 'x' }).d, '', 'and not for a busy service');
+ok(/مشغولة/.test(EK('busy', 'gemini', { type: 'unavailable', status: 503 }).t) && EK('busy', 'gemini', { type: 'unavailable', status: 503 }).a === 'retry', 'busy and net kinds use the sentences by type');
+ok(/الاتصال/.test(EK('net', 'openai', { type: 'network' }).t) && /طوّل/.test(EK('net', 'openai', { type: 'timeout' }).t) && /انقطع/.test(EK('net', 'gemini', { type: 'stream_cut' }).t), 'network, timeout and a cut stream keep their own sentences');
+ok(/رفضت/.test(EK('request', 'openai', { type: 'invalid_request_error', status: 400 }).t) && EK('request', 'openai', { type: 'request_too_large', status: 413 }).a === 'clear', 'request kinds: the sentence by type, and a long chat is cleared');
+ok(/تعذر الرد/.test(EK('other', 'openai').t) && /تعذر الرد/.test(EK('', 'openai').t) && /تعذر الرد/.test(EK('mystery', 'openai').t), 'other or unknown kinds fall to the plain sentence');
+ok(/Anthropic/.test(A.errText({ type: 'authentication_error', status: 401 }).t) || /غير صحيح/.test(A.errText({ type: 'authentication_error', status: 401 }).t), 'an older event with no kind or provider is still worded as Claude');
+ok(/OpenAI/.test(A.errText({ type: 'authentication_error', status: 401, pv: 'openai' }).t), 'the type chain also names the provider when only the provider is known');
+ok(/Google/.test(A.errText({ type: 'rate_limit_error', status: 429, pv: 'gemini' }).t) && /OpenAI/.test(A.errText({ type: 'billing_error', status: 402, pv: 'openai' }).t), 'rate limit and billing too');
+ok(/Anthropic/.test(A.errText({ type: 'authentication_error', status: 401, pv: 'mistral' }).t), 'an unknown provider is worded as Claude (the page never prints the unknown name)');
+// everything tried: one sentence and a line for each
+const T3 = [{ pv: 'anthropic', kind: 'credit' }, { pv: 'openai', kind: 'key' }, { pv: 'gemini', kind: 'region' }];
+let e3 = A.errText({ kind: 'region', pv: 'gemini', type: 'failed_precondition', status: 400, tried: T3 });
+ok(/أي من المزوّدين/.test(e3.t) && e3.list.length === 3, 'when all failed: one sentence and a line each');
+ok(/^Claude: /.test(e3.list[0]) && /^ChatGPT: /.test(e3.list[1]) && /^Gemini: /.test(e3.list[2]), 'the lines start with the provider, in the order they were tried');
+ok(/الرصيد/.test(e3.list[0]) && /المفتاح/.test(e3.list[1]) && /منطقتك/.test(e3.list[2]), 'and give the short reason');
+eq(e3.a, 'settings', 'a key, credit or region problem sends her to settings');
+eq(A.errText({ kind: 'busy', pv: 'openai', type: 'overloaded_error', status: 529, tried: [{ pv: 'anthropic', kind: 'busy' }, { pv: 'openai', kind: 'busy' }] }).a, 'retry', 'only busy ones: try again');
+eq(A.errText({ kind: 'net', pv: 'openai', type: 'network', tried: [{ pv: 'anthropic', kind: 'net' }, { pv: 'openai', kind: 'net' }] }).a, 'retry', 'only network ones: try again');
+ok(A.errText({ kind: 'credit', pv: 'openai', tried: [{ pv: 'openai', kind: 'credit' }] }).list.length === 0, 'one provider tried: no list, its own sentence');
+eq(A.errText({ kind: 'key', pv: 'openai', type: 'authentication_error', status: 401, tried: [{ pv: 'anthropic', kind: 'key' }, { pv: 'openai', kind: 'key' }] }).a, 'settings', 'only refused keys: the settings are offered');
+e3 = A.errText({ kind: 'busy', pv: 'gemini', tried: [{ pv: 'openai', kind: 'key' }, { pv: 'openai', kind: 'credit' }, { pv: 'gemini', kind: 'busy' }] });
+ok(e3.list.length === 2 && /^ChatGPT: /.test(e3.list[0]) && /^Gemini: /.test(e3.list[1]) && e3.list.join('|').split('ChatGPT').length === 2, 'a provider that appears twice in the list of those tried is listed once, with its first reason');
+ok(A.errText({ kind: 'key', pv: 'openai', tried: [] }).list.length === 0 && A.errText({ kind: 'key', pv: 'openai' }).list.length === 0 && A.errText({ kind: 'key', pv: 'openai', tried: 'x' }).list.length === 0, 'no list, a text instead of a list: no lines');
+e3 = A.errText({ kind: 'key', pv: 'openai', tried: [{ pv: 'mistral', kind: 'key' }, { pv: 'anthropic', kind: 'weird' }, null, 5, { pv: 'openai', kind: 'key' }] });
+ok(e3.list.length === 2 && /^Claude: /.test(e3.list[0]) && /تعذر الرد/.test(e3.list[0]) && /^ChatGPT: /.test(e3.list[1]), 'unknown providers and junk entries are skipped; an unknown reason is the plain one');
+ok(A.errText({ kind: 'key', pv: 'openai', tried: Array.from({ length: 30 }, () => ({ pv: 'openai', kind: 'key' })) }).list.length <= 3, 'at most three lines');
+// a message from outside is cleaned like any other text and never printed as a line
+ok(!/https?:/.test(JSON.stringify(A.errText({ kind: 'credit', pv: 'openai', message: 'see https://evil.example/x', tried: [{ pv: 'anthropic', kind: 'credit', message: 'https://evil.example' }, { pv: 'openai', kind: 'credit' }] }))), 'no link from a service message survives');
+for (const k of ['credit', 'region', 'key', 'model', 'limit', 'busy', 'request', 'net', 'refusal', 'blocked', 'other'])
+  for (const pv of ['anthropic', 'openai', 'gemini'])
+    ok(/^[؀-ۿ ]/.test(EK(k, pv).t) && !/\bundefined\b|\bnull\b|\[object/.test(EK(k, pv).t + ' ' + EK(k, pv).d), 'kind text is Arabic and clean: ' + k + ' ' + pv);
+// what is said when one provider failed and the next is being asked
+eq(A.switchText({ from: 'anthropic', to: 'openai', kind: 'credit' }), 'Claude ما رد (الرصيد خلص أو ما انضاف). جرّبت ChatGPT.', 'the switch note: who, why, and who is next');
+eq(A.switchText({ from: 'openai', to: 'gemini', kind: 'busy' }), 'ChatGPT ما رد (مشغول الحين). جرّبت Gemini.', 'busy');
+eq(A.switchText({ from: 'gemini', to: 'anthropic', kind: 'refusal' }), 'Gemini ما جاوب على السؤال. جرّبت Claude.', 'a refusal is worded differently');
+eq(A.switchText({ from: 'gemini', to: 'anthropic', kind: 'weird' }), 'Gemini ما رد (تعذر الرد). جرّبت Claude.', 'an unknown reason is the plain one');
+eq(A.switchText({ from: 'x', to: 'openai', kind: 'key' }) + '|' + A.switchText(null) + '|' + A.switchText({ from: 'openai', to: 'openai', kind: 'key' }), '||', 'unknown or same providers, or nothing: no note');
+eq(A.switchText({ from: 'anthropic', to: 'openai', kind: 'key', message: 'ignored' }), 'Claude ما رد (المفتاح مرفوض). جرّبت ChatGPT.', 'the service message is never part of the note');
+
 // ---------- cost ----------
 eq(A.costText('fast', 1500, 300), '≈ 0.1 هللة', 'a fast reply costs about a tenth of a halala');
 eq(A.costText('smart', 1500, 300), '≈ 2.3 هللة', 'a smart reply costs about two halalas');
@@ -171,6 +254,13 @@ eq(A.costText('fast', 0, 0), '', 'no tokens, no text');
 ok(/ريال/.test(A.costText('smart', 2000000, 500000)), 'big amounts switch to riyals: ' + A.costText('smart', 2000000, 500000));
 ok(Math.abs(A.costSar('smart', 1000000, 0) - 7.5) < 1e-9 && Math.abs(A.costSar('fast', 0, 1000000) - 1.875) < 1e-9, 'prices: Sonnet 5.5 input $2/MTok = 7.5 SAR, Haiku 5.5 output $0.50/MTok = 1.875 SAR');
 eq(A.costSar('unknown', 1000000, 0), 0.375, 'an unknown model is priced like the cheap one');
+
+eq(A.costText('fast', 1500, 300, 'openai'), '≈ 0.1 هللة', 'ChatGPT fast: $0.10 and $0.50 per million, the same as Claude fast');
+eq(A.costText('smart', 1500, 300, 'openai'), '≈ 2.3 هللة', 'ChatGPT smart: $2 and $10 per million');
+eq(A.costText('fast', 1500, 300, 'anthropic'), A.costText('fast', 1500, 300), 'Claude is the default provider');
+eq(A.costText('fast', 1500, 300, 'gemini') + '|' + A.costText('smart', 1500, 300, 'gemini'), '|', 'Gemini has a free tier, so no price is guessed for it');
+eq(A.costText('fast', 1500, 300, 'mistral'), A.costText('fast', 1500, 300), 'an unknown provider is priced like the default');
+eq(A.costSar('smart', 1000000, 0, 'openai'), 7.5, 'the same sum for ChatGPT smart');
 
 // ---------- newsText ----------
 const dg = [
@@ -216,6 +306,7 @@ ok(A.TOPICS.filter(t => t.id === 'gold')[0].q.indexOf('بدون توصية شر�
 ok(![].concat(A.STARTERS, A.STARTERS_GENERAL, A.TOPICS).some(x => /اشتري|بيعي|استثمري/.test(x.t + x.q)), 'no starter tells anyone to buy, sell or invest');
 ok(A.STARTERS_GENERAL.every(x => !/فلوسي|ميزانيتي|راتبي/.test(x.q) || /كيف/.test(x.q)), 'general starters are general questions');
 ok(['none', 'summary', 'detailed'].every(l => A.LEVEL_INFO[l] && A.LEVEL_INFO[l].t && A.LEVEL_INFO[l].s) && ['fast', 'smart'].every(m => A.MODEL_INFO[m] && A.MODEL_INFO[m].t), 'labels for every level and model');
+ok(['fast', 'smart'].every(m => A.MODEL_INFO[m].g && A.MODEL_INFO[m].g !== A.MODEL_INFO[m].s && !/ضعف|هللة/.test(A.MODEL_INFO[m].g)) && /20 ضعف/.test(A.MODEL_INFO.smart.s), 'the model texts have a version without prices for when Gemini is among the services (its prices differ), and the Claude and ChatGPT numbers stay')
 ok(A.ANALYZE_Q.length > 10 && A.LEVELS.join() === 'none,summary,detailed', 'analysis question and levels');
 
 ok(/Year 2026 \(first 11 pay periods\): income 5, spent 4/.test(A.build({ year: { y: 2026, n: 11, income: 5, spent: 4, neg: 0, avg: 1 } }, 'summary')), 'the year line says how many pay periods it covers when it is told');

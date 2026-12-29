@@ -355,31 +355,40 @@ final class Bridge {
         a.runJs("window.__httpDone&&window.__httpDone(" + JSONObject.quote(id) + "," + status + "," + JSONObject.quote(safe) + ")");
     }
 
-    // ---- AI assistant: the user's own Anthropic key, one fixed address, nothing else (see AiPolicy and AiClient) ----
+    // ---- AI assistant: the user's own keys (Claude, ChatGPT, Gemini), one fixed address each, nothing else (see AiPolicy, AiProviders, AiClient, AiRouter) ----
 
-    /** {"has":true,"hint":"ab12","store":"secure"}. The key itself is never returned; hint is its last four characters. */
+    /**
+     * What the page may know about the saved keys: {"has":true,"hint":"ab12","store":"secure","pv":{"anthropic":{"has":true,"hint":"ab12","store":"secure"},
+     * "openai":{...},"gemini":{...}}}. A key itself is never returned; hint is its last four characters. The three top values describe the first provider that has one.
+     */
     @JavascriptInterface
     public String aiStatus() {
         try {
-            String key = aiKeys.get();
-            if (key == null) {
-                return "{\"has\":false,\"hint\":\"\",\"store\":\"none\"}";
-            }
-            return "{\"has\":true,\"hint\":" + Json.quote(AiPolicy.hint(key)) + ",\"store\":" + Json.quote(aiKeys.where()) + "}";
+            return aiKeys.statusJson();
         } catch (RuntimeException e) {
-            return "{\"has\":false,\"hint\":\"\",\"store\":\"none\"}";
+            return "{\"has\":false,\"hint\":\"\",\"store\":\"none\",\"pv\":{}}";
         }
     }
 
-    /** Saves a pasted key, encrypted. Answers "ok", "bad_format" (not a key of the expected shape) or "failed". */
+    /**
+     * Saves a pasted key for one provider ("anthropic", "openai" or "gemini"), encrypted. Answers "ok", "bad_format" (not a key of that provider's shape),
+     * "other:&lt;provider&gt;" (it is another provider's key: the page says which box it belongs in) or "failed".
+     */
     @JavascriptInterface
-    public String aiSetKey(String raw) {
-        String key = AiPolicy.normalizeKey(raw);
-        if (key == null) {
+    public String aiSetKeyFor(String provider, String raw) {
+        AiProviders.Provider p = AiProviders.byId(provider);
+        if (p == null) {
             return "bad_format";
         }
+        String key = AiProviders.normalizeKey(p.id, raw);
+        if (key == null) {
+            String other = AiProviders.detect(raw);
+            return other != null ? "other:" + other : "bad_format";
+        }
         try {
-            aiKeys.set(key);
+            if ("failed".equals(aiKeys.set(p.id, key))) {
+                return "failed";
+            }
             SecLog.info("ai-key-saved");
             return "ok";
         } catch (RuntimeException e) {
@@ -387,13 +396,17 @@ final class Bridge {
         }
     }
 
-    /** Removes the saved key and stops anything that is still running with it. */
+    /** Removes one provider's saved key and stops anything that is still running. */
     @JavascriptInterface
-    public void aiClearKey() {
+    public void aiClearKeyFor(String provider) {
+        AiProviders.Provider p = AiProviders.byId(provider);
+        if (p == null) {
+            return;
+        }
         cancelAllAi();
         SecLog.info("ai-key-removed");
         try {
-            aiKeys.clear();
+            aiKeys.clear(p.id);
         } catch (RuntimeException e) {
             // nothing more to remove
         }
@@ -401,9 +414,10 @@ final class Bridge {
 
     /**
      * Sends one question and streams the answer back through window.__aiEvt(id, kind, payload):
-     * kind "d" = a piece of text, "x" = finished ({"stop","in","out"}), "e" = failed ({"status","type","message","rid"}).
-     * Exactly one "x" or "e" ends every call (none after aiCancel). The page only chooses a mode, a model size and the
-     * text; the instructions, the address, the limits and the key are all fixed on this side.
+     * kind "d" = a piece of text, "s" = a provider failed before any text and the next one is being asked ({"from","to","kind","status","type","message"}),
+     * "x" = finished ({"stop","in","out","pv","md","fell":[...]}), "e" = failed ({"status","type","message","rid","kind","pv","tried":[...]}).
+     * Exactly one "x" or "e" ends every call (none after aiCancel). The page only chooses a mode, a model size, the text and the order of its providers
+     * ({"prov":["gemini","anthropic"]}); the instructions, the addresses, the limits and the keys are all fixed on this side, and only providers that have a saved key are asked.
      */
     @JavascriptInterface
     public void aiAsk(final String id, final String json) {
@@ -420,8 +434,18 @@ final class Bridge {
             aiEvt(id, "e", aiErr(0, "bad_request", "json", null));
             return;
         }
-        final String key = aiKeys.get();
-        if (key == null) {
+        final List<AiRouter.Slot> slots = new ArrayList<AiRouter.Slot>();
+        try {
+            for (String pid : AiProviders.order(json)) {
+                String key = aiKeys.get(pid);
+                if (key != null) {
+                    slots.add(new AiRouter.Slot(AiProviders.byId(pid), key));
+                }
+            }
+        } catch (RuntimeException e) {
+            slots.clear();
+        }
+        if (slots.isEmpty()) {
             aiEvt(id, "e", aiErr(0, "no_key", "", null));
             return;
         }
@@ -441,39 +465,44 @@ final class Bridge {
             public void run() {
                 final DeltaBatcher batch = new DeltaBatcher(40, 400);
                 try {
-                    AiClient.production().ask(key, req, new AiClient.Listener() {
+                    AiRouter.run(slots, req, new AiRouter.Out() {
                         @Override
                         public void onText(String piece) {
                             if (cancel.isOn()) {
                                 return;
                             }
-                            String out = batch.add(piece, System.currentTimeMillis());
-                            if (out != null) {
-                                aiEvt(id, "d", out);
+                            String text = batch.add(piece, System.currentTimeMillis());
+                            if (text != null) {
+                                aiEvt(id, "d", text);
                             }
                         }
 
                         @Override
-                        public void onDone(String stop, int tokensIn, int tokensOut) {
+                        public void onSwitch(String from, String to, AiRouter.Fail why) {
                             flush();
                             if (cancel.isOn()) {
                                 return;
                             }
-                            aiEvt(id, "x", "{\"stop\":" + Json.quote(stop == null ? "" : stop) + ",\"in\":" + Math.max(0, tokensIn)
-                                    + ",\"out\":" + Math.max(0, tokensOut) + "}");
+                            aiEvt(id, "s", AiRouter.switchJson(from, to, why));
                         }
 
                         @Override
-                        public void onError(int status, String type, String message, String requestId) {
+                        public void onDone(String stop, int tokensIn, int tokensOut, String provider, String model, List<AiRouter.Fail> fell) {
                             flush();
                             if (cancel.isOn()) {
                                 return;
                             }
-                            String m = message == null ? "" : message;
-                            if (m.contains(key)) {
-                                m = m.replace(key, "[key]"); // defence in depth: the key must never travel back to the page
+                            aiEvt(id, "x", AiRouter.doneJson(stop, tokensIn, tokensOut, provider, model, fell));
+                        }
+
+                        @Override
+                        public void onError(int status, String type, String message, String requestId, String kind, String provider, List<AiRouter.Fail> tried) {
+                            flush();
+                            if (cancel.isOn()) {
+                                return;
                             }
-                            aiEvt(id, "e", aiErr(status, type, m, requestId));
+                            // the router has already taken every saved key out of the texts: the keys never travel back to the page
+                            aiEvt(id, "e", AiRouter.errorJson(status, type, message, requestId, kind, provider, tried));
                         }
 
                         private void flush() {
@@ -482,7 +511,7 @@ final class Bridge {
                                 aiEvt(id, "d", rest);
                             }
                         }
-                    }, cancel);
+                    }, cancel, AiRouter.production());
                 } catch (RuntimeException e) {
                     if (!cancel.isOn()) {
                         aiEvt(id, "e", aiErr(0, "network", "", null));
@@ -541,9 +570,9 @@ final class Bridge {
         t.start();
     }
 
+    /** An error that no provider produced (a bad request, no key, too many calls at once): same shape as the router's. */
     private static String aiErr(int status, String type, String message, String rid) {
-        return "{\"status\":" + status + ",\"type\":" + Json.quote(type == null ? "" : type) + ",\"message\":"
-                + Json.quote(message == null ? "" : message) + ",\"rid\":" + (rid == null ? "null" : Json.quote(rid)) + "}";
+        return AiRouter.errorJson(status, type == null ? "" : type, message == null ? "" : message, rid, "other", "", new ArrayList<AiRouter.Fail>());
     }
 
     /** Json.quote leaves no raw line or paragraph separator and no control character, so the text is safe inside the script line. */

@@ -19,7 +19,9 @@ const SAFE = new Set(('أبقيه أبني أبنيه أسئلتي أساسي أ
   /* 1.16.1, sms.js: "the message amount equals the sum of two instalments" (يساوي, he / it equals) */
   'يساوي ' +
   /* 1.16.2, sms.js: "and the item's own amount becomes ..." (والأساسي: و + the own amount of the item, a noun; the app speaks about the item, not to her) */
-  'والأساسي').split(/\s+/));
+  'والأساسي ' +
+  /* 1.17.0, ai-core.js and ai.js: "another" (ثاني), "it gives" (يعطي: a Claude or ChatGPT subscription gives no credit), "to improve" (لتحسين: Google may use the free tier to improve its products) */
+  'ثاني يعطي لتحسين').split(/\s+/));
 const PRE = '(?:وب|ول|فب|فل|[وفلبك])?';
 const LOOKS = [
   new RegExp('^' + PRE + '(?!ال)[\\u0621-\\u064A]{3,}ي$'),

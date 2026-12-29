@@ -1,28 +1,88 @@
 /* ai-core.js: the pure parts of the assistant. No page globals, no network, no storage, so all of it is tested on its own.
-   - norm      her saved choices, always complete and valid
+   - norm      her saved choices, always complete and valid (which services she added, in which order, and which ones she agreed to)
+   - PROVIDERS Claude, ChatGPT and Gemini: names, key pages, model names and what each one needs; activeOrder, orderText, modelName
    - data      what may leave the phone about her items: control and direction characters dropped, things that look like
                account numbers, IBANs, emails or links replaced
    - build     the budget text the assistant sees, for each level (none / summary / detailed)
    - md        safe mini-markdown for the answers: everything is escaped first, only a few fixed tags are added afterwards
    - maskNums  the same idea as the page's hide mode, for text that is not made by fm()
-   - errText   one plain Arabic sentence (and a next step) for every error the phone can report
+   - errText   one plain Arabic sentence (and a next step) for every error the phone can report, worded for the service it came from;
+               switchText the short note shown when one service failed and the next one is being asked
    - newsText  the headlines block, payloadMsgs the conversation to send, costText a rough price, starters and topics */
 (function (W) {
   'use strict';
 
   var LEVELS = ['none', 'summary', 'detailed'];
-  var PRICE = { fast: [0.10, 0.50], smart: [2, 10] };   // US dollars per million tokens (input, output), as published
+  var PRICE = { fast: [0.10, 0.50], smart: [2, 10] };   // Claude (Haiku 5.5, Sonnet 5.5): US dollars per million tokens (input, output), as published
+  /* ChatGPT's two sizes (GPT-6 Luna, GPT-6.2 Sol) are published at the very same rates. Gemini has a free tier and its paid rates change
+     on January 1, so no price is guessed for it: the cost line is left out. */
+  var PRICES = { anthropic: PRICE, openai: PRICE, gemini: null };
   var SAR = 3.75;                                        // the riyal is pegged to the dollar
 
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
+  /* ---------- the services she can add ---------- */
+  var PROVIDERS = [
+    { id: 'anthropic', name: 'Claude', co: 'Anthropic', url: 'https://platform.claude.com/keys/api-keys', ph: 'sk-ant-…', start: 'sk-ant-',
+      model: { fast: 'Haiku 5.5', smart: 'Sonnet 5.5' }, free: 0,
+      pay: 'يشتغل برصيد تشترينه مسبقاً من صفحة الفوترة في حساب المطوّرين. اشتراك Claude (Pro أو Max) شي ثاني وما يعطي رصيد للمفتاح.',
+      steps: ['سجّلي دخول في حسابك عند Anthropic (أو سوّي حساب).', 'أضيفي رصيد صغير من صفحة الفوترة. الاستخدام العادي يكلّف هللات.',
+        'من صفحة المفاتيح اضغطي «Create key»، وانسخي المفتاح. يظهر لك مرة وحدة.', 'ارجعي هنا والصقيه.'] },
+    { id: 'openai', name: 'ChatGPT', co: 'OpenAI', url: 'https://platform.openai.com/api-keys', ph: 'sk-…', start: 'sk-',
+      model: { fast: 'GPT-6 Luna', smart: 'GPT-6.2 Sol' }, free: 0,
+      pay: 'يشتغل برصيد تشترينه مسبقاً من صفحة الفوترة في حساب OpenAI للمطوّرين. اشتراك ChatGPT (Plus أو Pro) شي ثاني وما يعطي رصيد للمفتاح.',
+      steps: ['سجّلي دخول في حسابك عند OpenAI (أو سوّي حساب). اشتراك ChatGPT شي ثاني وما يكفي للمفتاح.', 'أضيفي رصيد صغير من صفحة الفوترة (Billing). الاستخدام العادي يكلّف هللات.',
+        'من صفحة المفاتيح اضغطي «Create new secret key»، وانسخي المفتاح. يظهر لك مرة وحدة.', 'ارجعي هنا والصقيه.'] },
+    { id: 'gemini', name: 'Gemini', co: 'Google', url: 'https://aistudio.google.com/apikey', ph: 'AQ.…', start: 'AQ. أو AIza',
+      model: { fast: 'Gemini 3.5 Flash-Lite', smart: 'Gemini 3.8 Flash' }, free: 1,
+      pay: 'فيه باقة مجانية بحدود، وقد لا تتوفر في بعض الدول. حسب شروط Google، ما يُرسل عبر الباقة المجانية قد يُستخدم لتحسين منتجاتها.',
+      steps: ['سجّلي دخول بحساب Google في Google AI Studio.', 'من صفحة المفاتيح اضغطي «Create API key»، وانسخي المفتاح.',
+        'المفاتيح الجديدة تبدأ بـ AQ. وقد تحتاج دقيقة تقريباً قبل ما تشتغل.', 'ارجعي هنا والصقيه.'] }
+  ];
+  function prov(id) {
+    var i;
+    for (i = 0; i < PROVIDERS.length; i++) if (PROVIDERS[i].id === id) return PROVIDERS[i];
+    return null;
+  }
+  /* a list of service ids as she may have saved it: known ones only, no repeats, in her order */
+  function provIds(a) {
+    var out = [], i;
+    if (!Array.isArray(a)) return out;
+    for (i = 0; i < a.length && i < 100 && out.length < PROVIDERS.length; i++) if (prov(a[i]) && out.indexOf(a[i]) < 0) out.push(a[i]);
+    return out;
+  }
+  function modelName(id, tier) {
+    var p = prov(id);
+    return p ? (tier === 'smart' ? p.model.smart : p.model.fast) : '';
+  }
+  function orderText(ids) {
+    var out = [], i, p;
+    for (i = 0; Array.isArray(ids) && i < ids.length; i++) { p = prov(ids[i]); if (p) out.push(p.name); }
+    return out.join(' ثم ');
+  }
+
   /* ---------- her choices ---------- */
+  /* pv: the services she added, in the order she wants them asked. okp: the ones whose terms she read and agreed to (a service
+     she agreed to is always in the list). A save from before there were several services has only ok:1, which meant Claude. */
   function norm(a) {
     a = (a && typeof a === 'object') ? a : {};
+    var okp = Array.isArray(a.okp) ? provIds(a.okp) : (a.ok === 1 ? ['anthropic'] : []), pv = provIds(a.pv), i;
+    for (i = 0; i < okp.length; i++) if (pv.indexOf(okp[i]) < 0) pv.push(okp[i]);
     return {
       m: a.m === 'smart' ? 'smart' : 'fast',
       c: a.c === 'none' || a.c === 'detailed' ? a.c : 'summary',
-      ok: a.ok === 1 ? 1 : 0,        // she has read what is sent and agreed
-      card: a.card === 0 ? 0 : 1     // the card on the Month page
+      ok: okp.length ? 1 : 0,        // she has read what is sent and agreed (to at least one service)
+      card: a.card === 0 ? 0 : 1,    // the card on the Month page
+      pv: pv,
+      okp: okp
     };
+  }
+  /* the services a question goes to: her order, only those she agreed to and that really have a key on this phone */
+  function activeOrder(cfg, keys) {
+    var c = norm(cfg), out = [], i;
+    if (!keys || typeof keys !== 'object') return out;
+    for (i = 0; i < c.pv.length; i++) if (c.okp.indexOf(c.pv[i]) >= 0 && keys[c.pv[i]] === true) out.push(c.pv[i]);
+    return out;
   }
 
   /* ---------- text that leaves the phone ---------- */
@@ -190,36 +250,132 @@
   }
 
   /* ---------- errors, in words she can act on ---------- */
-  function errText(e) {
-    e = e || {};
-    var ty = String(e.type || ''), st = e.status | 0, why = data(e.message, 160), a = null, t, showWhy = false;
-    if (ty === 'no_key') { t = 'ما فيه مفتاح محفوظ. أضيفيه من إعدادات المساعد.'; a = 'settings'; }
-    else if (ty === 'authentication_error' || (!ty && st === 401) || st === 401) { t = 'المفتاح غير صحيح أو انتهت صلاحيته. تأكدي منه في حسابك في Anthropic وحدّثيه.'; a = 'settings'; }
-    else if (ty === 'billing_error' || st === 402) { t = 'فيه مشكلة في الرصيد أو الدفع بحسابك في Anthropic. راجعي صفحة الفوترة هناك.'; showWhy = true; }
-    else if (ty === 'permission_error' || st === 403) { t = 'المفتاح ما عنده صلاحية لهذا الطلب، أو النموذج غير متاح لحسابك.'; a = 'settings'; showWhy = true; }
-    else if (ty === 'not_found_error' || st === 404) { t = 'النموذج غير متاح الحين لحسابك. جرّبي الخيار الثاني من الإعدادات.'; a = 'settings'; showWhy = true; }
-    else if (ty === 'request_too_large' || st === 413) { t = 'المحادثة صارت طويلة. امسحيها وابدئي من جديد.'; a = 'clear'; }
-    else if (ty === 'rate_limit_error' || st === 429) { t = 'وصل مفتاحك حدّ الطلبات أو حدّ الصرف. انتظري شوي، أو راجعي حدودك في Anthropic.'; showWhy = true; }
-    else if (ty === 'overloaded_error' || st === 529) { t = 'الخدمة مشغولة الحين. جرّبي بعد شوي.'; a = 'retry'; }
-    else if (ty === 'timeout_error' || st === 504 || ty === 'timeout') { t = 'طوّل الرد وانقطع. تأكدي من النت وجرّبي مرة ثانية.'; a = 'retry'; }
-    else if (ty === 'invalid_request_error' || st === 400) { t = 'الخدمة رفضت الطلب. ممكن رصيد المفتاح أو حدّ الصرف خلص.'; a = 'settings'; showWhy = true; }
-    else if (ty === 'network') { t = 'تعذر الاتصال. تأكدي من الإنترنت وجرّبي مرة ثانية.'; a = 'retry'; }
-    else if (ty === 'stream_cut') { t = 'انقطع الرد في النص.'; a = 'retry'; }
-    else if (ty === 'bad_response' || ty === 'redirect') { t = 'وصل رد غير متوقع من الخدمة. جرّبي مرة ثانية.'; a = 'retry'; }
-    else if (ty === 'busy') { t = 'فيه طلبين شغّالين الحين. انتظري ثواني وجرّبي مرة ثانية.'; a = 'retry'; }
-    else if (ty === 'bad_request' || ty === 'blocked') { t = 'تعذر إرسال الطلب. جرّبي مرة ثانية، ولو تكرر امسحي المحادثة.'; a = 'retry'; }
-    else if (ty === 'api_error' || st >= 500) { t = 'صار خلل مؤقت عند الخدمة. جرّبي مرة ثانية بعد شوي.'; a = 'retry'; }
-    else { t = 'تعذر الرد الحين. جرّبي مرة ثانية.'; a = 'retry'; }
-    return { t: t, a: a, d: showWhy ? why : '', rid: /^[A-Za-z0-9_-]{1,80}$/.test(String(e.rid || '')) ? String(e.rid) : '' };
+  /* a few words on why a service did not answer: for one line of a list and for the note that the next one is being asked */
+  var SHORT = {
+    credit: 'الرصيد خلص أو ما انضاف', region: 'غير متاح في منطقتك', key: 'المفتاح مرفوض', model: 'النموذج غير متاح',
+    limit: 'وصل حدّ الطلبات', busy: 'مشغول الحين', request: 'رفض الطلب', net: 'تعذر الاتصال', blocked: 'تعذر إرسال الطلب', other: 'تعذر الرد'
+  };
+  var SHORT_REFUSAL = 'ما جاوب على السؤال';
+  function shortWhy(kind) { return kind === 'refusal' ? SHORT_REFUSAL : has(SHORT, kind) ? SHORT[kind] : SHORT.other; }
+  function switchText(s) {
+    var a = prov(s && s.from), b = prov(s && s.to), k;
+    if (!a || !b || a === b) return '';
+    k = String(s.kind || '');
+    return a.name + ' ' + (k === 'refusal' ? SHORT_REFUSAL : 'ما رد (' + shortWhy(k) + ')') + '. جرّبت ' + b.name + '.';
   }
 
-  /* ---------- what a reply cost (a rough guide: the real bill is on her Anthropic account) ---------- */
-  function costSar(model, tin, tout) {
-    var p = PRICE[model] || PRICE.fast;
-    return ((tin | 0) * p[0] + (tout | 0) * p[1]) / 1e6 * SAR;
+  var TXT = {
+    timeout: { t: 'طوّل الرد وانقطع. تأكدي من النت وجرّبي مرة ثانية.', a: 'retry' },
+    network: { t: 'تعذر الاتصال. تأكدي من الإنترنت وجرّبي مرة ثانية.', a: 'retry' },
+    cut: { t: 'انقطع الرد في النص.', a: 'retry' },
+    odd: { t: 'وصل رد غير متوقع من الخدمة. جرّبي مرة ثانية.', a: 'retry' },
+    big: { t: 'المحادثة صارت طويلة. امسحيها وابدئي من جديد.', a: 'clear' },
+    fault: { t: 'صار خلل مؤقت عند الخدمة. جرّبي مرة ثانية بعد شوي.', a: 'retry' },
+    refused: { t: 'الخدمة رفضت الطلب. ممكن رصيد المفتاح أو حدّ الصرف خلص.', a: 'settings', w: 1 },
+    local: { t: 'تعذر إرسال الطلب. جرّبي مرة ثانية، ولو تكرر امسحي المحادثة.', a: 'retry' },
+    plain: { t: 'تعذر الرد الحين. جرّبي مرة ثانية.', a: 'retry' }
+  };
+
+  /* the reason the phone gave (credit, region, key, model, limit, busy, request, net, refusal, blocked), worded for that service.
+     Null for "other" and for anything unknown: those are worded from the type and status below. */
+  function byKind(kind, p, ty, st) {
+    var co = p.co, nm = p.name;
+    switch (kind) {
+      case 'credit':
+        if (p.id === 'gemini') return { t: 'مفتاح Gemini يحتاج فوترة مفعّلة في Google AI Studio، أو باقة مجانية متاحة لحسابك. راجعي صفحة الفوترة في AI Studio.', a: null, w: 1 };
+        return { t: 'الرصيد خلص أو ما انضاف في حسابك في ' + co + '. اشتراك ' + (p.id === 'openai' ? 'ChatGPT (Plus أو Pro)' : 'Claude (Pro أو Max)') +
+          ' ما يعطي رصيد للمفتاح: الرصيد يُشترى من صفحة الفوترة في حساب المطوّرين.', a: null, w: 1 };
+      case 'region':
+        if (p.id === 'gemini') return { t: 'الباقة المجانية في Gemini غير متاحة في منطقتك. فعّلي الفوترة في Google AI Studio، أو استخدمي مزوّد ثاني.', a: 'settings', w: 1 };
+        return { t: 'خدمة ' + nm + ' غير متاحة في منطقتك. شيلي مفتاحها واستخدمي مزوّد ثاني.', a: 'settings', w: 1 };
+      case 'key':
+        if (ty === 'permission_error' || ty === 'permission_denied' || st === 403) return { t: 'المفتاح ما عنده صلاحية لهذا الطلب، أو النموذج غير متاح لحسابك في ' + co + '.', a: 'settings', w: 1 };
+        return { t: 'المفتاح غير صحيح أو انتهت صلاحيته. تأكدي منه في حسابك في ' + co + ' وحدّثيه.' +
+          (p.id === 'gemini' ? ' ولو أنشأتيه قبل شوي، انتظري دقيقة وجرّبي مرة ثانية.' : ''), a: 'settings' };
+      case 'model': return { t: 'النموذج غير متاح الحين لحسابك عند ' + co + '. جرّبي الخيار الثاني من الإعدادات.', a: 'settings', w: 1 };
+      case 'limit':
+        if (p.id === 'gemini') return { t: 'وصل مفتاحك حدّ الطلبات عند Google (الباقة المجانية حدودها أقل). انتظري شوي، أو راجعي حدودك في AI Studio.', a: null, w: 1 };
+        return { t: 'وصل مفتاحك حدّ الطلبات أو حدّ الصرف. انتظري شوي، أو راجعي حدودك في ' + co + '.', a: null, w: 1 };
+      case 'busy':
+        if (ty === 'timeout_error' || ty === 'deadline_exceeded' || ty === 'timeout' || st === 504) return TXT.timeout;
+        if (ty === 'api_error' || st === 500 || st === 502) return TXT.fault;
+        return { t: 'خدمة ' + nm + ' مشغولة الحين. جرّبي بعد شوي.', a: 'retry' };
+      case 'request': return ty === 'request_too_large' || st === 413 ? TXT.big : TXT.refused;
+      case 'net':
+        if (ty === 'timeout') return TXT.timeout;
+        if (ty === 'stream_cut') return TXT.cut;
+        if (ty === 'bad_response' || ty === 'redirect') return TXT.odd;
+        return TXT.network;
+      case 'refusal': return { t: 'ما جاوب ' + nm + ' على هذا السؤال. جرّبي تصيغينه بطريقة ثانية.', a: null };
+      case 'blocked': return TXT.local;
+    }
+    return null;
   }
-  function costText(model, tin, tout) {
-    var h = costSar(model, tin, tout) * 100;
+
+  /* the older wording, by the type and status of the error; the company is the one the error came from (Claude's, when it is not known) */
+  function byType(ty, st, p) {
+    var co = p.co;
+    if (ty === 'no_key') return { t: 'ما فيه مفتاح محفوظ. أضيفيه من إعدادات المساعد.', a: 'settings' };
+    if (ty === 'authentication_error' || st === 401) return { t: 'المفتاح غير صحيح أو انتهت صلاحيته. تأكدي منه في حسابك في ' + co + ' وحدّثيه.', a: 'settings' };
+    if (ty === 'billing_error' || ty === 'insufficient_quota' || st === 402) return { t: 'فيه مشكلة في الرصيد أو الدفع بحسابك في ' + co + '. راجعي صفحة الفوترة هناك.', a: null, w: 1 };
+    if (ty === 'permission_error' || st === 403) return { t: 'المفتاح ما عنده صلاحية لهذا الطلب، أو النموذج غير متاح لحسابك.', a: 'settings', w: 1 };
+    if (ty === 'not_found_error' || st === 404) return { t: 'النموذج غير متاح الحين لحسابك. جرّبي الخيار الثاني من الإعدادات.', a: 'settings', w: 1 };
+    if (ty === 'request_too_large' || st === 413) return TXT.big;
+    if (ty === 'rate_limit_error' || st === 429) return { t: 'وصل مفتاحك حدّ الطلبات أو حدّ الصرف. انتظري شوي، أو راجعي حدودك في ' + co + '.', a: null, w: 1 };
+    if (ty === 'overloaded_error' || st === 529) return { t: 'الخدمة مشغولة الحين. جرّبي بعد شوي.', a: 'retry' };
+    if (ty === 'timeout_error' || st === 504 || ty === 'timeout') return TXT.timeout;
+    if (ty === 'invalid_request_error' || st === 400) return TXT.refused;
+    if (ty === 'network') return TXT.network;
+    if (ty === 'stream_cut') return TXT.cut;
+    if (ty === 'bad_response' || ty === 'redirect') return TXT.odd;
+    if (ty === 'busy') return { t: 'فيه طلبين شغّالين الحين. انتظري ثواني وجرّبي مرة ثانية.', a: 'retry' };
+    if (ty === 'bad_request' || ty === 'blocked') return TXT.local;
+    if (ty === 'api_error' || st >= 500) return TXT.fault;
+    return TXT.plain;
+  }
+
+  /* which services failed, in the order they were asked: each of the known ones once, at most three */
+  function triedList(a) {
+    var out = [], seen = {}, i, x, p;
+    if (!Array.isArray(a)) return out;
+    for (i = 0; i < a.length && i < 20 && out.length < PROVIDERS.length; i++) {
+      x = a[i];
+      p = x && typeof x === 'object' ? prov(x.pv) : null;
+      if (p && !seen[p.id]) { seen[p.id] = 1; out.push({ p: p, kind: String(x.kind || '') }); }
+    }
+    return out;
+  }
+
+  function errText(e) {
+    e = (e && typeof e === 'object') ? e : {};
+    var ty = String(e.type || ''), st = e.status | 0, why = data(e.message, 160), kind = String(e.kind || ''),
+        p = prov(e.pv) || PROVIDERS[0], tried = triedList(e.tried), r, list = [], i, fix = false,
+        rid = /^[A-Za-z0-9_-]{1,80}$/.test(String(e.rid || '')) ? String(e.rid) : '';
+    if (tried.length >= 2) {
+      /* every service she added was asked and none answered: one sentence, then a line for each */
+      for (i = 0; i < tried.length; i++) {
+        list.push(tried[i].p.name + ': ' + shortWhy(tried[i].kind));
+        if (tried[i].kind === 'key' || tried[i].kind === 'credit' || tried[i].kind === 'region' || tried[i].kind === 'model') fix = true;
+      }
+      return { t: 'ما رد أي من المزوّدين اللي أضفتيهم.', a: fix ? 'settings' : 'retry', d: '', rid: rid, list: list };
+    }
+    r = byKind(kind, p, ty, st) || byType(ty, st, p);
+    return { t: r.t, a: r.a, d: r.w ? why : '', rid: rid, list: list };
+  }
+
+  /* ---------- what a reply cost (a rough guide: the real bill is on her account with the service) ---------- */
+  function priceOf(model, pv) {
+    var t = has(PRICES, pv) ? PRICES[pv] : PRICES.anthropic;   // a service nobody knows is priced like Claude
+    if (!t) return null;
+    return has(t, model) ? t[model] : t.fast;
+  }
+  function costSar(model, tin, tout, pv) {
+    var p = priceOf(model, pv);
+    return p ? ((tin | 0) * p[0] + (tout | 0) * p[1]) / 1e6 * SAR : 0;
+  }
+  function costText(model, tin, tout, pv) {
+    if (!priceOf(model, pv)) return '';
+    var h = costSar(model, tin, tout, pv) * 100;
     if (!(h >= 0) || !((tin | 0) + (tout | 0))) return '';
     if (h < 0.1) return 'أقل من 0.1 هللة';
     if (h < 100) return '≈ ' + (Math.round(h * 10) / 10) + ' هللة';
@@ -291,13 +447,15 @@
     detailed: { t: 'تفصيلي', s: 'يزيد عليها أسماء البنود ومبالغها، والأقساط والأهداف وآخر 3 فترات. أرقام الحسابات والآيبان والإيميلات والروابط تنحذف قبل الإرسال.' }
   };
   var MODEL_INFO = {
-    fast: { t: 'سريع واقتصادي', s: 'الأرخص (حوالي 1 هللة لكل عشر رسائل)، يكفي لأغلب الأسئلة.' },
-    smart: { t: 'أذكى وأدق', s: 'أغلى بحوالي 20 ضعف (حوالي 2 هللة للرسالة)، للتحليل الأعمق.' }
+    /* s: the numbers for Claude and ChatGPT (their prices are the same). g: used when Gemini is among the services, whose prices differ and which has a free tier */
+    fast: { t: 'سريع واقتصادي', s: 'الأرخص (حوالي 1 هللة لكل عشر رسائل)، يكفي لأغلب الأسئلة.', g: 'الأرخص عند كل خدمة، يكفي لأغلب الأسئلة.' },
+    smart: { t: 'أذكى وأدق', s: 'أغلى بحوالي 20 ضعف (حوالي 2 هللة للرسالة)، للتحليل الأعمق.', g: 'أغلى وأدق، للتحليل الأعمق. الفرق في السعر يختلف من خدمة لخدمة.' }
   };
 
   var api = {
     LEVELS: LEVELS, PRICE: PRICE, STARTERS: STARTERS, STARTERS_GENERAL: STARTERS_GENERAL, TOPICS: TOPICS, LEVEL_INFO: LEVEL_INFO, MODEL_INFO: MODEL_INFO,
     ANALYZE_Q: 'حلّلي صرفي هذي الفترة وقولي لي ملاحظاتك واقتراحاتك.',
+    PROVIDERS: PROVIDERS, PRICES: PRICES, prov: prov, activeOrder: activeOrder, orderText: orderText, modelName: modelName, switchText: switchText,
     norm: norm, data: data, build: build, md: md, maskNums: maskNums, errText: errText, costSar: costSar, costText: costText,
     newsText: newsText, payloadMsgs: payloadMsgs, esc: esc, n2: n2
   };

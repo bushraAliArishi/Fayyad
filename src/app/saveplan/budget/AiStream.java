@@ -11,7 +11,7 @@ import java.util.Map;
  * stream, and unknown event types must be ignored. Only text pieces of text blocks are passed on; thinking, signatures,
  * tool input and anything new are skipped.
  */
-final class AiStream implements SseReader.Sink {
+final class AiStream implements AiSink {
     /** Text beyond this is dropped and the reply ends with the stop reason "client_limit". */
     static final int MAX_TEXT = 60000;
 
@@ -39,7 +39,8 @@ final class AiStream implements SseReader.Sink {
         this.deadline = deadline;
     }
 
-    boolean finished() {
+    @Override
+    public boolean finished() {
         return finished;
     }
 
@@ -47,8 +48,15 @@ final class AiStream implements SseReader.Sink {
         return events;
     }
 
-    int textChars() {
+    @Override
+    public int textChars() {
         return chars;
+    }
+
+    /** Claude's stream has its own closing event (message_stop), so a stream that ends without it is a cut. */
+    @Override
+    public void end() {
+        // nothing to do
     }
 
     @Override

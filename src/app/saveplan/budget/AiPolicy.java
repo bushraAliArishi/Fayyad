@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
-import java.util.regex.Pattern;
 
 /**
  * Everything the phone decides about a call to the assistant, and nothing else: where the call may go, which model
@@ -31,7 +30,6 @@ final class AiPolicy {
     static final int MAX_CTX_CHARS = 14000;
     static final int MAX_NEWS_CHARS = 9000;
 
-    private static final Pattern KEY = Pattern.compile("^sk-ant-[A-Za-z0-9_-]{16,400}$");
     private static final String[] DAYS = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
 
     private AiPolicy() {
@@ -58,9 +56,11 @@ final class AiPolicy {
         final String system;
         /** pairs of {role, text}, roles "user" and "assistant", starting and ending with "user" */
         final List<String[]> messages;
+        /** "ping" (a connection test), "fast" or "smart": what the other providers pick their model, limit and effort by. */
+        final String tier;
 
         Request(String mode, String model, String effort, String thinking, int maxTokens, int maxTokensCompat,
-                String system, List<String[]> messages) {
+                String system, List<String[]> messages, String tier) {
             this.mode = mode;
             this.model = model;
             this.effort = effort;
@@ -69,6 +69,7 @@ final class AiPolicy {
             this.maxTokensCompat = maxTokensCompat;
             this.system = system;
             this.messages = messages;
+            this.tier = tier;
         }
 
         /**
@@ -77,8 +78,13 @@ final class AiPolicy {
          * Sampling settings (temperature, top_p, top_k) are never sent: the current models and API version reject them.
          */
         String bodyJson(boolean compat) {
+            return bodyJson(model, compat);
+        }
+
+        /** The same body for another Claude model name (the model is the only thing that differs). */
+        String bodyJson(String modelName, boolean compat) {
             StringBuilder b = new StringBuilder(system.length() + 1024);
-            b.append("{\"model\":").append(Json.quote(model));
+            b.append("{\"model\":").append(Json.quote(modelName));
             b.append(",\"max_tokens\":").append(compat ? maxTokensCompat : maxTokens);
             b.append(",\"stream\":true");
             b.append(",\"system\":").append(Json.quote(system));
@@ -105,24 +111,12 @@ final class AiPolicy {
 
     /** The key as pasted, cleaned (quotes and any whitespace removed), or null when it does not look like an Anthropic key. */
     static String normalizeKey(String raw) {
-        if (raw == null || raw.length() > 600) {
-            return null;
-        }
-        StringBuilder b = new StringBuilder();
-        for (int k = 0; k < raw.length(); k++) {
-            char c = raw.charAt(k);
-            if (Character.isWhitespace(c) || c == '"' || c == '\'' || c == ' ' || c == (char) 0x200B) {
-                continue;
-            }
-            b.append(c);
-        }
-        String s = b.toString();
-        return KEY.matcher(s).matches() ? s : null;
+        return AiProviders.normalizeKey(AiProviders.ANTHROPIC, raw);
     }
 
     /** The last four characters, for "which key is saved?" */
     static String hint(String key) {
-        return key == null || key.length() < 8 ? "" : key.substring(key.length() - 4);
+        return AiProviders.hint(key);
     }
 
     // ---- the request ----
@@ -207,12 +201,12 @@ final class AiPolicy {
         String news = mode.equals("news") ? data(Json.str(o.get("news")), MAX_NEWS_CHARS) : "";
         String system = system(mode, today, ctx, news, "m".equals(Json.str(o.get("g"))));
         if (ping) {
-            return new Request(mode, MODEL_FAST, "low", "disabled", 16, 64, system, msgs);
+            return new Request(mode, MODEL_FAST, "low", "disabled", 16, 64, system, msgs, "ping");
         }
         if (smart) {
-            return new Request(mode, MODEL_SMART, "medium", null, 6000, 6000, system, msgs);
+            return new Request(mode, MODEL_SMART, "medium", null, 6000, 6000, system, msgs, "smart");
         }
-        return new Request(mode, MODEL_FAST, "medium", "disabled", 2048, 4096, system, msgs);
+        return new Request(mode, MODEL_FAST, "medium", "disabled", 2048, 4096, system, msgs, "fast");
     }
 
     /** Text that came from the app or the internet: control and direction marks out, angle brackets softened, length capped. */
