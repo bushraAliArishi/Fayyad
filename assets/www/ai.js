@@ -31,7 +31,7 @@
   function snapshot(level) {
     var t = tot(M), d = S.m[M], cr = +d.cr || 0, rem = t.rem + cr, live = inPeriod(D.cur, M), det = level === 'detailed', m;
     var o = {
-      label: 'راتب ' + payName(M) + ' ' + D.cur + ' (يغطي ' + covName(M) + (M === 12 ? ' ' + (D.cur + 1) : '') + ')',
+      label: 'راتب ' + payName(M) + ' ' + D.cur + ' (يغطي ' + covName(M) + (covYear(D.cur, M) !== D.cur ? ' ' + covYear(D.cur, M) : '') + ')',
       live: live, payDay: D.pay || 26, income: msal(M), planned: t.plan, paid: t.paid, rem: rem, carry: cr
     };
     if (live) {
@@ -77,6 +77,9 @@
     if (c.c === 'none') return { text: '', ok: true };
     try { return { text: AIC.build(snapshot(c.c), c.c), ok: true }; } catch (e) { return { text: '', ok: false }; }
   }
+
+  /* a question the page wrote for her (a suggestion, a lesson, the analysis, the news) goes out in the form chosen in Settings; what she types goes out as typed */
+  function gt(s) { try { return window.GEN ? GEN.t(s) : s; } catch (e) { return s; } }
 
   /* ---------- state (memory only) ---------- */
   var ST = {
@@ -188,7 +191,7 @@
   function isLive(i) { return !!(ST.busy && ST.busy.kind === 'chat' && i === ST.convo.length - 1 && !ST.convo[i].done && !ST.convo[i].err); }
   function turnHtml(t, i) {
     var live = isLive(i);
-    return '<div class="ai-u">' + E(t.u) + '</div><div class="ai-a" id="ai-a' + i + '"' + (live ? ' aria-busy="true"' : '') + '>' + answerHtml(t, live, i === ST.convo.length - 1) + '</div>';
+    return '<div class="ai-u" data-gen-skip>' + E(t.u) + '</div><div class="ai-a" id="ai-a' + i + '"' + (live ? ' aria-busy="true"' : '') + '>' + answerHtml(t, live, i === ST.convo.length - 1) + '</div>';
   }
   function starters() { return cfg().c === 'none' ? AIC.STARTERS_GENERAL : AIC.STARTERS; }
   function startersHtml(n) {
@@ -581,14 +584,14 @@
     if (!ST.open) open('chat', el);
     if (ST.view !== 'chat') show('chat');
     if (ST.busy) { hint('انتظري الرد الحالي يخلص أو أوقفيه.'); return; }
-    send(s.q);
+    send(gt(s.q));
   }
   function topic(ix) {
     var tp = AIC.TOPICS[ix | 0];
     if (!tp) return;
     if (ST.busy) { hint('انتظري الرد الحالي يخلص أو أوقفيه.'); return; }
     ST.convo = []; ST.mode = 'learn';
-    send(tp.q, 'learn');
+    send(gt(tp.q), 'learn');
   }
 
   /* ---------- the news summary ---------- */
@@ -638,7 +641,7 @@
         var txt = AIC.newsText(dg);
         if (!txt) { newsFail(n, NOW); return; }
         n.status = 'streaming'; n.at = Date.now(); paintNews();
-        token.id = NAT.aiAsk({ mode: 'news', model: n.model, msgs: [{ r: 'u', t: NEWS_Q }], ctx: '', news: txt }, function (kind, payload) { onNews(token, n, kind, payload); });
+        token.id = NAT.aiAsk({ mode: 'news', model: n.model, msgs: [{ r: 'u', t: gt(NEWS_Q) }], ctx: '', news: txt }, function (kind, payload) { onNews(token, n, kind, payload); });
       }, !!force);
     } catch (e) { newsFail(n, NOW); }
   }
@@ -656,7 +659,7 @@
     if (ST.open) paintAll();
     refreshPage();
     var a = ST.after; ST.after = null;
-    if (a) { ST.convo = []; ST.mode = 'chat'; send(a.q, a.mode); }
+    if (a) { ST.convo = []; ST.mode = 'chat'; send(gt(a.q), a.mode); }
   }
   function onPing(token, kind, payload) {
     if (kind === 'd' || ST.busy !== token) return;
@@ -765,7 +768,7 @@
       open('chat', el);
       if (ST.busy) { hint('انتظري الرد الحالي يخلص أو أوقفيه.'); return true; }
       ST.convo = []; ST.mode = 'chat';
-      send(AIC.ANALYZE_Q, 'analysis');
+      send(gt(AIC.ANALYZE_Q), 'analysis');
       return true;
     } catch (e) { return false; }
   }

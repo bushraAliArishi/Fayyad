@@ -141,7 +141,7 @@ final class AiPolicy {
     /**
      * Checks what the page sent and builds the request.
      * Page JSON: {"mode":"chat|learn|analysis|news|ping","model":"fast|smart","ctx":"...","news":"...",
-     * "msgs":[{"r":"u|a","t":"..."}]}.
+     * "msgs":[{"r":"u|a","t":"..."}],"g":"m"}; "g" is how the user is addressed: "m" = masculine, anything else (or absent) = feminine.
      */
     static Request parse(String json, String today) throws Bad {
         if (json == null || json.length() > MAX_REQUEST_CHARS) {
@@ -205,7 +205,7 @@ final class AiPolicy {
 
         String ctx = ping ? "" : data(Json.str(o.get("ctx")), MAX_CTX_CHARS);
         String news = mode.equals("news") ? data(Json.str(o.get("news")), MAX_NEWS_CHARS) : "";
-        String system = system(mode, today, ctx, news);
+        String system = system(mode, today, ctx, news, "m".equals(Json.str(o.get("g"))));
         if (ping) {
             return new Request(mode, MODEL_FAST, "low", "disabled", 16, 64, system, msgs);
         }
@@ -283,17 +283,33 @@ final class AiPolicy {
         return "Mode: budget chat. Help with plans, spending, savings, installments (Tabby, Tamara) and goals, using the budget snapshot when it is present. Prefer small, doable steps over lectures.";
     }
 
+    /** The instructions are written for a woman; for a man the few words that name the user change ("g":"m" in the page's request). */
+    private static String forUser(String s, boolean male) {
+        if (!male) {
+            return s;
+        }
+        return s.replace("in the feminine form", "in the masculine form")
+                .replace("tell her not to", "tell him not to")
+                .replace("she can answer", "he can answer")
+                .replace("share her numbers", "share his numbers")
+                .replace("see her numbers", "see his numbers");
+    }
+
     static String system(String mode, String today, String ctx, String news) {
+        return system(mode, today, ctx, news, false);
+    }
+
+    static String system(String mode, String today, String ctx, String news, boolean male) {
         if (mode.equals("ping")) {
             return modeText(mode);
         }
         StringBuilder b = new StringBuilder(BASE.length() + ctx.length() + news.length() + 512);
-        b.append(BASE).append("\n\n").append(modeText(mode));
+        b.append(forUser(BASE, male)).append("\n\n").append(forUser(modeText(mode), male));
         b.append("\n\nToday is ").append(today).append(" in Riyadh (UTC+3).");
         if (ctx.length() > 0) {
             b.append("\n\n<budget_snapshot>\n").append(ctx).append("\n</budget_snapshot>");
         } else if (!mode.equals("learn") && !mode.equals("news")) {
-            b.append("\n\nNo budget snapshot is available: the user chose not to share her numbers. Give general guidance only and say you cannot see her numbers.");
+            b.append(forUser("\n\nNo budget snapshot is available: the user chose not to share her numbers. Give general guidance only and say you cannot see her numbers.", male));
         }
         if (news.length() > 0) {
             b.append("\n\n<news_headlines>\n").append(news).append("\n</news_headlines>");

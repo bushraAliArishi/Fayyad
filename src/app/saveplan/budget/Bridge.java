@@ -653,7 +653,7 @@ final class Bridge {
                     Intent s = new Intent(Intent.ACTION_SEND);
                     s.setType("text/plain");
                     s.putExtra(Intent.EXTRA_TEXT, text);
-                    a.startActivity(Intent.createChooser(s, "احفظي النسخة"));
+                    a.startActivity(Intent.createChooser(s, "حفظ النسخة"));
                 }
             });
             return "اختاري مكان حفظ النسخة من القائمة";

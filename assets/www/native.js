@@ -68,6 +68,31 @@
     if (kind === 'x' || kind === 'e') aiDrop(id); else aiArm(id);
     try { c.f(kind, payload); } catch (e) { setTimeout(function () { throw e; }, 0); }
   };
+  /* the assistant answers in the form chosen in Settings: the page says which with "g" (absent = feminine) */
+  function withG(req) {
+    try {
+      if (window.GEN && GEN.male() && req && typeof req === 'object' && !req.g) {
+        var o = {}, k;
+        for (k in req) if (Object.prototype.hasOwnProperty.call(req, k)) o[k] = req[k];
+        o.g = 'm';
+        return o;
+      }
+    } catch (e) {}
+    return req;
+  }
+  /* reminders are written by the page and shown by the phone, so they are put in the chosen form here */
+  function remindersG(json) {
+    try {
+      if (!(window.GEN && GEN.male())) return json;
+      var a = JSON.parse(json), i;
+      if (!Array.isArray(a)) return json;
+      for (i = 0; i < a.length; i++) if (a[i] && typeof a[i] === 'object') {
+        if (typeof a[i].title === 'string') a[i].title = GEN.t(a[i].title);
+        if (typeof a[i].body === 'string') a[i].body = GEN.t(a[i].body);
+      }
+      return JSON.stringify(a);
+    } catch (e) { return json; }
+  }
   function aiAsk(req, cb) {
     var id = 'a' + (++aiN) + '_' + Math.floor(Math.random() * 1e6).toString(36);
     aiCbs[id] = { f: cb, t: 0 };
@@ -76,7 +101,7 @@
     }
     if (!N || !N.aiAsk) { fail('network'); return id; }
     aiArm(id);
-    try { N.aiAsk(id, JSON.stringify(req)); } catch (e) { fail('network'); }
+    try { N.aiAsk(id, JSON.stringify(withG(req))); } catch (e) { fail('network'); }
     return id;
   }
   function aiCancel(id) {
@@ -102,7 +127,7 @@
     aiClearKey: function () { if (N && N.aiClearKey) { try { N.aiClearKey(); } catch (e) {} } for (var k in aiCbs) if (aiCbs.hasOwnProperty(k)) aiDrop(k); },
     aiAsk: aiAsk,
     aiCancel: aiCancel,
-    sched: function (json) { if (N) { try { N.scheduleReminders(json); } catch (e) {} } },
+    sched: function (json) { if (N) { try { N.scheduleReminders(remindersG(json)); } catch (e) {} } },
     notif: function () { if (!N) return 'na'; try { return N.notifStatus(); } catch (e) { return 'na'; } },
     askNotif: function () { if (N) { try { N.requestNotifPermission(); } catch (e) {} } },
     test: function () { if (N) { try { N.testNotification(); } catch (e) {} } },
@@ -126,7 +151,7 @@
       };
       i.click();
     },
-    toast: function (s) { if (N) { try { N.toast(String(s)); } catch (e) {} } },
+    toast: function (s) { if (N) { try { N.toast(window.GEN ? GEN.t(s) : String(s)); } catch (e) {} } },
     haptic: function (kind) { if (N) { try { N.haptic(kind | 0); } catch (e) {} } else { try { if (navigator.vibrate) navigator.vibrate(kind === 1 ? 24 : kind === 2 ? [14, 40, 22] : 8); } catch (e) {} } },
     version: function () { if (!N) return ''; try { return N.version(); } catch (e) { return ''; } },
     openSettings: function () { if (N) { try { N.openAppSettings(); } catch (e) {} } },

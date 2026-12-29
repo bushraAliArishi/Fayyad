@@ -1,5 +1,5 @@
 /* pet-px.js: the pixel look of the companion. Each character is drawn on a 32 x 32 grid from a few shapes (ellipses, polygons, lines), lit from the upper left in three tones,
-   outlined, then given a hand-made pixel face and props; the grid is built when asked and cached. Needs pet-art.js first (the colours and the eight moods). String-only: no images, no canvas. */
+   outlined, then given a hand-made pixel face and props; the grid is built when asked and cached. Needs pet-art.js first (the colours and the twelve moods). String-only: no images, no canvas. */
 /* pet-px.js: the pixel look. Every character is drawn on a 32 x 32 grid from a few shapes (ellipses, polygons, lines), lit from the upper left in three tones,
    outlined, then given a hand-made pixel face and props. Nothing is stored: the grid is built when asked and cached. String-only, no images, no canvas. */
 (function (W) {
@@ -82,10 +82,10 @@
 (function (W) {
   'use strict';
   var PET = W.PET = W.PET || {}, K = PET.pxK, N = K.N, put = K.put, bmp = K.bmp, ext = K.ext;
-  var STAGE = { 1: ['#FFF4D2', '#F5D687'], 2: ['#F8E9FF', '#DDC8F8'], 3: ['#F0E9FB', '#D9CCF1'], 4: ['#EEEBF5', '#DAD5E8'], 5: ['#E6E3F0', '#D0CBDF'], 6: ['#DED9E8', '#BFB7D2'], 7: ['#CBD0E2', '#A9B2D0'], 8: ['#C5E5F6', '#8EC6EA'] };
+  var STAGE = { 1: ['#FFF4D2', '#F5D687'], 2: ['#FFEDF3', '#F7CBE0'], 3: ['#F8E9FF', '#DDC8F8'], 4: ['#F0E9FB', '#D9CCF1'], 5: ['#EEEBF5', '#DAD5E8'], 6: ['#EAE7F2', '#D5CFE3'], 7: ['#E6E3F0', '#D0CBDF'], 8: ['#E2DEEC', '#C9C3DA'], 9: ['#DED9E8', '#BFB7D2'], 10: ['#D5D6E6', '#B4BAD6'], 11: ['#CBD0E2', '#A9B2D0'], 12: ['#C5E5F6', '#8EC6EA'] };
   function hx(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
   function mix(a, b, t) { var x = hx(a), y = hx(b), i, o = '#'; for (i = 0; i < 3; i++) { var v = Math.round(x[i] + (y[i] - x[i]) * t).toString(16); o += v.length < 2 ? '0' + v : v; } return o.toUpperCase(); }
-  /* ---------- the faces: the same eight moods for every character ---------- */
+  /* ---------- the faces: the same twelve moods for every character ---------- */
   var EYE = {
     round: { r: ['WD', 'DD', 'DD'], w: 2, h: 3, lash: 1, shut: ['DD'] },
     cry: { r: ['WD', 'DD', 'DD'], w: 2, h: 3, lash: 1, shut: ['DD'], tear: 1 },
@@ -132,6 +132,8 @@
   var CLOUD = ['..WWW.....', '.WWWWWW...', 'WWWWWWWWW.', '.WWWWWWWW.'];
   var DATE = ['.D.', 'DDD'];
   var PURSE = ['.fff.', 'fffff', 'fFFFf', 'fffff'];
+  var BALLOON = ['.KKK.', 'KWKKK', 'KWKKK', 'KKKKk', 'KKKkk', '.KKk.', '..k..', '..D..', '.D...', '..D..', '.D...'];
+  var COIN4 = ['.gg.', 'gGWg', 'gGGg', '.gg.'];
   function layer(cls, rows, x, y, pal, style) { var g = K.ctx('m', {}); bmp(g, rows, x, y, pal); return { cls: cls, c: g.c, style: style }; }
   function props(n, A, pat) {
     var L = [], h = A.hat || { x: 15, y: 5 }, hy = Math.max(h.y, 3), i, t = A.top == null ? 4 : A.top;
@@ -140,17 +142,27 @@
       L.push(layer('px-fall', COIN, 24, 5, null, 'animation-delay:0s'), layer('px-fall', COIN, 28, 11, null, 'animation-delay:.6s'), layer('px-fall', COIN, 21, 1, null, 'animation-delay:1.1s'), layer('px-fall', COIN, 1, 17, null, 'animation-delay:.3s'));
       L.push(layer('px-tw', SPARK, 27, 6, null, 'animation-delay:.2s'), layer('px-tw', SPARK, 1, 21, null, 'animation-delay:.8s'));
     } else if (n === 2) {
+      L.push(layer('px-bob', BALLOON, 26, 1, { D: '#7A6AA8' }), layer('px-tw', SPARK, 21, 3, { W: '#F3C44F' }), layer('px-tw', SPARK, 3, 14, { W: '#F3C44F' }, 'animation-delay:.9s'), layer('px-tw', SPARK, 1, 6, { W: '#A482EA' }, 'animation-delay:.5s'));
+    } else if (n === 3) {
       L.push(layer('px-tw', SPARK, 24, 6, { W: '#F3C44F' }), layer('px-tw', SPARK, 28, 12, { W: '#A482EA' }, 'animation-delay:.5s'), layer('px-tw', SPARK, 3, 14, { W: '#F3C44F' }, 'animation-delay:.9s'));
       L.push(layer('px-hr', HEART, 20, 2, null, 'animation-delay:.2s'), layer('px-hr', HEART, 27, 5, null, 'animation-delay:.9s'));
-    } else if (n === 3) {
+    } else if (n === 4) {
       L.push(layer('px-cup', CUP, 1, 24), layer('px-st', ['D', ' ', 'D'], 3, 20, { D: '#B7A4E8' }), layer('px-st', ['D', ' ', 'D'], 5, 20, { D: '#B7A4E8' }, 'animation-delay:.9s'), layer('px-tw', SPARK, 27, 9, { W: '#F3C44F' }));
-    } else if (n === 5) {
+    } else if (n === 6) {
+      L.push(layer('px-bob', COIN4, 3, 23), layer('px-tw', SPARK, 8, 21, { W: '#FFFFFF' }, 'animation-delay:.4s'));
+    } else if (n === 7) {
       var s = A.sweat || { x: 20, y: 8 };
       L.push(layer('px-drip', DROP, s.x, s.y));
-    } else if (n === 6) {
+    } else if (n === 8) {
+      var s2 = A.sweat || { x: 20, y: 8 };
+      L.push(layer('px-drip', DROP, s2.x, s2.y), layer('px-drip', DROP, s2.x + 4, s2.y + 4, null, 'animation-delay:.9s'));
+    } else if (n === 9) {
       var b = A.belly || { x: 16, y: 20 };
       L.push(layer('px-gr', ['.D.D.', 'D.D.D'], b.x - 2, b.y, { D: '#7A6AA8' }), layer('px-cup', DATE, 2, 26, { D: '#8A4F2E' }));
-    } else if (n === 7) {
+    } else if (n === 10) {
+      var c0 = Math.round(A.cx || 16), y0 = Math.max(0, Math.round(t) - 8);
+      L.push(layer('px-cloud', CLOUD, c0 - 5, y0, { W: '#E1E5F4' }), layer('px-cup', PURSE, 1, 24, { f: '#6F4428', F: '#A06E48' }));
+    } else if (n === 11) {
       var cx = Math.round(A.cx || 16), cy = Math.max(0, Math.round(t) - 9);
       L.push(layer('px-cloud', CLOUD, cx - 5, cy, { W: '#CDD3EA' }));
       for (i = 0; i < 3; i++) L.push(layer('px-rain', ['B', 'B'], cx - 3 + i * 3, cy + 5, null, 'animation-delay:' + (i * .5) + 's'));
@@ -213,7 +225,7 @@
   }
   /* opt = { ch, uid, stage, label, attrs, pat } -> an svg string, like PET.svg */
   PET.pix = function (n, opt) {
-    opt = opt || {}; n = Math.max(1, Math.min(8, n | 0));
+    opt = opt || {}; n = Math.max(1, Math.min(12, n | 0));
     var id = CH[opt.ch] ? opt.ch : (CH.camel ? 'camel' : Object.keys(CH)[0]), pat = opt.pat === 'n' || opt.pat === 'j' ? opt.pat : 'm', key = id + n + pat;
     var s = CACHE[key] || (CACHE[key] = build(id, n, pat)), m = PET.MOOD[n], uid = 'x' + n + (opt.uid || ''), st = opt.stage !== false, i, o;
     o = '<svg class="pt px pt-s' + n + ' pt-c-' + id + '" viewBox="0 0 32 32" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"' + (opt.label ? ' role="img" aria-label="' + opt.label + '"' : ' aria-hidden="true"') + (opt.attrs || '') + '>';
@@ -224,7 +236,7 @@
     else { o += grp('px-eo', s.fc.o.c) + grp('px-ec', s.fc.c.c) + grp('px-tear', s.fc.t.c); }
     o += '</g>';
     for (i = 0; i < s.pr.length; i++) o += grp(s.pr[i].cls, s.pr[i].c, s.pr[i].style);
-    if (n === 8) o += PET.pxWater(uid);
+    if (n === 12) o += PET.pxWater(uid);
     return o + '</svg>';
   };
   PET.pxHas = function (k) { return !!CH[k]; };

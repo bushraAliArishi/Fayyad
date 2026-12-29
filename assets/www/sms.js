@@ -193,7 +193,7 @@ function smsBlock(ts) {
   return { y: y, m: m };
 }
 function smsShift(b, k) { var t = b.y * 12 + b.m - 1 + k; return { y: Math.floor(t / 12), m: t % 12 + 1 }; }
-function smsCover(b) { return covName(b.m) + ' ' + (b.m === 12 ? b.y + 1 : b.y); }
+function smsCover(b) { return covName(b.m) + ' ' + covYear(b.y, b.m); }
 var SMS_RNG = [['blk', 'بداية الفترة الحالية'], ['30', 'آخر 30 يوم'], ['90', 'آخر 90 يوم'], ['180', 'آخر 6 أشهر'], ['yr', 'من بداية السنة'], ['all', 'كل الرسائل اللي على الجوال']];
 function smsRangeStart(rng) {
   var now = Date.now();
@@ -453,7 +453,7 @@ function smsReview(i) {
   var p = P[i], b = smsBlock(p.ts), Y = D.yrs[b.y], noYear = !Y, lockd = noYear || fxLocked(b.y, b.m), isOut = p.kind === 'out';
   var dupName = isOut && !noYear ? smsDupOf(p, b, Y) : null;
   var head = '<h3>' + ic('chat') + ' ' + (isOut ? 'عملية من البنك' : 'إيداع من البنك') + ' <small class="mut">(' + (i + 1) + ' من ' + P.length + ')</small></h3>' +
-    '<div class="mut" style="line-height:1.8">' + ic('calendar', 's') + ' ' + smsFmtDate(p.ts) + (p.card ? ' • بطاقة ' + esc(p.card) : '') + (p.src ? ' • ' + esc(p.src) : '') + '<br>تنحسب في <b>' + (noYear ? 'سنة ' + b.y + ' (غير موجودة في التطبيق)' : covName(b.m) + (b.m === 12 ? ' ' + (b.y + 1) : '') + ' (راتب ' + payName(b.m) + ')') + '</b></div>' +
+    '<div class="mut" style="line-height:1.8">' + ic('calendar', 's') + ' ' + smsFmtDate(p.ts) + (p.card ? ' • بطاقة ' + esc(p.card) : '') + (p.src ? ' • ' + esc(p.src) : '') + '<br>تنحسب في <b>' + (noYear ? 'سنة ' + b.y + ' (غير موجودة في التطبيق)' : covName(b.m) + (covYear(b.y, b.m) !== b.y ? ' ' + covYear(b.y, b.m) : '') + ' (راتب ' + payName(b.m) + ')') + '</b></div>' +
     (lockd && !noYear ? '<div class="mut" style="margin-top:6px">' + ic('lock', 's') + ' هذا الشهر مقفل: ' + (isOut ? 'تنضاف كمصروف مدفوع جديد بس، وما تنربط ببند موجود. وما تقدرين تحذفينها بعدين.' : 'ما ينضاف له دخل، تقدرين تتجاهلينها.') + '</div>' : '') +
     (noYear ? '<div class="mut" style="margin-top:6px">ما أقدر أضيفها لأن السنة هذي مو في التطبيق. تقدرين تتجاهلينها.</div>' : '') +
     (dupName ? '<div class="mut" style="margin-top:6px">' + ic('warn', 's') + ' عندك «' + esc(dupName) + '» مدفوع بنفس المبلغ في هذا الشهر. تأكدي إنها مو مسجلة قبل.</div>' : '') +

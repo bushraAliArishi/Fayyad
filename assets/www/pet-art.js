@@ -1,7 +1,7 @@
-/* pet-art.js: Wafra's pet engine. PET.svg(n, opt) returns one inline <svg> (n = 1..8, best to worst); opt.ch picks the character (pet-ch.js).
+/* pet-art.js: Wafra's pet engine. PET.svg(n, opt) returns one inline <svg> (n = 1..12, best to worst); opt.ch picks the character (pet-ch.js).
    "Soft 3D": every body part is a smooth shape filled with a radial gradient lit from the upper left, then a soft highlight, a soft shadow
    where parts meet, a bounce of light on the lower right and a soft contact shadow on the floor. No outlines, no images, no filters, no network:
-   it is only strings of SVG, so it runs (and is tested) without a browser. The faces and the props of the 8 moods are shared by every character. */
+   it is only strings of SVG, so it runs (and is tested) without a browser. The faces and the props of the 12 moods are shared by every character. */
 (function (W) {
   'use strict';
   var INK = '#2A1B4E';
@@ -111,7 +111,7 @@
     return g;
   }
 
-  /* ---------- faces: the same eight moods for every animal ---------- */
+  /* ---------- faces: the same twelve moods for every animal ---------- */
   var DK = '#2D1E55';
   function lashes(side) {
     var o = '<g stroke="' + DK + '" stroke-width="1.7" stroke-linecap="round" fill="none">';
@@ -172,20 +172,24 @@
     return o + '</g>';
   }
 
-  /* ---------- the eight moods (n = 1 richest .. 8 drowning in debt) ---------- */
+  /* ---------- the twelve moods (n = 1 richest .. 9 on the line, 10..12 in debt, 12 drowning) ---------- */
   var MOOD = {
-    1: { fat: 1,   perk: 1,   eyes: 'coin',   mouth: 'grin',  blush: .85, anim: 'pt-hop' },
-    2: { fat: .92, perk: 1,   eyes: 'arc',    mouth: 'open',  blush: .8,  anim: 'pt-hop' },
-    3: { fat: .84, perk: .9,  eyes: 'calm',   mouth: 'smile', blush: .65, anim: 'pt-bob' },
-    4: { fat: .74, perk: .8,  eyes: 'round',  mouth: 'flat',  blush: .4,  anim: 'pt-bob' },
-    5: { fat: .6,  perk: .5,  eyes: 'round',  mouth: 'wave',  blush: .3,  anim: 'pt-bob', brows: 'worry' },
-    6: { fat: .4,  perk: .3,  eyes: 'look',   mouth: 'oh',    blush: .2,  anim: 'pt-shiver', brows: 'sad', droop: .5 },
-    7: { fat: .3,  perk: 0,   eyes: 'cry',    mouth: 'frown', blush: .12, anim: 'pt-bob', brows: 'sad', droop: 1 },
-    8: { fat: .22, perk: 0,   eyes: 'spiral', mouth: 'shock', blush: .08, anim: 'pt-float', droop: 1, ring: 1 }
+    1:  { fat: 1,   perk: 1,   eyes: 'coin',   mouth: 'grin',  blush: .85, anim: 'pt-hop' },
+    2:  { fat: .96, perk: 1,   eyes: 'arc',    mouth: 'grin',  blush: .85, anim: 'pt-hop' },
+    3:  { fat: .92, perk: 1,   eyes: 'arc',    mouth: 'open',  blush: .8,  anim: 'pt-hop' },
+    4:  { fat: .84, perk: .9,  eyes: 'calm',   mouth: 'smile', blush: .65, anim: 'pt-bob' },
+    5:  { fat: .74, perk: .8,  eyes: 'round',  mouth: 'flat',  blush: .4,  anim: 'pt-bob' },
+    6:  { fat: .66, perk: .66, eyes: 'look',   mouth: 'flat',  blush: .34, anim: 'pt-bob' },
+    7:  { fat: .6,  perk: .5,  eyes: 'round',  mouth: 'wave',  blush: .3,  anim: 'pt-bob', brows: 'worry' },
+    8:  { fat: .5,  perk: .4,  eyes: 'round',  mouth: 'oh',    blush: .24, anim: 'pt-shiver', brows: 'worry', droop: .25 },
+    9:  { fat: .4,  perk: .3,  eyes: 'look',   mouth: 'oh',    blush: .2,  anim: 'pt-shiver', brows: 'sad', droop: .5 },
+    10: { fat: .34, perk: .12, eyes: 'look',   mouth: 'frown', blush: .15, anim: 'pt-bob', brows: 'sad', droop: .8 },
+    11: { fat: .3,  perk: 0,   eyes: 'cry',    mouth: 'frown', blush: .12, anim: 'pt-bob', brows: 'sad', droop: 1 },
+    12: { fat: .22, perk: 0,   eyes: 'spiral', mouth: 'shock', blush: .08, anim: 'pt-float', droop: 1, ring: 1 }
   };
   var STAGE = {
-    1: ['#FFF4D2', '#F5D687'], 2: ['#F8E9FF', '#DDC8F8'], 3: ['#F0E9FB', '#D9CCF1'], 4: ['#EEEBF5', '#DAD5E8'],
-    5: ['#E6E3F0', '#D0CBDF'], 6: ['#DED9E8', '#BFB7D2'], 7: ['#CBD0E2', '#A9B2D0'], 8: ['#C5E5F6', '#8EC6EA']
+    1: ['#FFF4D2', '#F5D687'], 2: ['#FFEDF3', '#F7CBE0'], 3: ['#F8E9FF', '#DDC8F8'], 4: ['#F0E9FB', '#D9CCF1'], 5: ['#EEEBF5', '#DAD5E8'], 6: ['#EAE7F2', '#D5CFE3'],
+    7: ['#E6E3F0', '#D0CBDF'], 8: ['#E2DEEC', '#C9C3DA'], 9: ['#DED9E8', '#BFB7D2'], 10: ['#D5D6E6', '#B4BAD6'], 11: ['#CBD0E2', '#A9B2D0'], 12: ['#C5E5F6', '#8EC6EA']
   };
 
   /* ---------- small soft things ---------- */
@@ -244,6 +248,19 @@
   function moth(x, y) {
     return '<g transform="translate(' + x + ' ' + y + ')"><g class="pt-drift"><g class="pt-moth"><ellipse cx="-5" cy="0" rx="5.4" ry="3.6" transform="rotate(-22 -5 0)" fill="#fff" opacity=".95"/><ellipse cx="5" cy="0" rx="5.4" ry="3.6" transform="rotate(22 5 0)" fill="#fff" opacity=".95"/></g><circle r="1.6" fill="' + DK + '"/></g></g>';
   }
+  /* the balloon of the overjoyed mood: a glossy red balloon on a string, drifting up and down */
+  function balloon(g, x, y) {
+    var d = 'M0 -22 C13 -22 18 -9 15 3 C12 14 5 19 0 21 C-5 19 -12 14 -15 3 C-18 -9 -13 -22 0 -22Z';
+    return '<g class="pt-drift"><g transform="translate(' + x + ' ' + y + ')">' +
+      '<path d="M0 25 C-5 33 5 39 0 47 C-4 53 2 57 0 63" fill="none" stroke="#7A6AA8" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>' +
+      g.part('bl', d, 'red', { hx: -5, hy: -10, hrx: 5, hry: 8, hrot: -20, ha: .85 }) + g.p('M-3.6 22 L3.6 22 L0 27.5Z', 'red') + '</g></g>';
+  }
+  /* the last coin of the careful mood: one coin standing on the floor, bobbing a little */
+  function loneCoin(g, x, y) {
+    return '<g transform="translate(' + x + ' ' + y + ')"><ellipse cx="0" cy="14" rx="13" ry="3.4" fill="' + g.url('gs') + '"/><g class="pt-bob">' +
+      g.e(0, 0, 13, 13, 'gold') + '<circle r="8" fill="none" stroke="#B98424" stroke-width="1.6" opacity=".7"/>' + g.sp(-4, -5, 5, 3.6, -30, .9) +
+      '<path d="M-2.6 -4.4 H2.6 M0 -4.4 V5" stroke="#B98424" stroke-width="1.8" stroke-linecap="round" opacity=".6"/></g></g>';
+  }
   function water(g) {
     var d = 'M-60 158 Q-45 150 -30 158 T0 158 T30 158 T60 158 T90 158 T120 158 T150 158 T180 158 T210 158 T240 158 L240 205 L-60 205Z';
     var d2 = 'M-60 167 Q-45 161 -30 167 T0 167 T30 167 T60 167 T90 167 T120 167 T150 167 T180 167 T210 167 T240 167 L240 205 L-60 205Z';
@@ -265,16 +282,25 @@
       o += coin(g, 150, 40, 7, 0) + coin(g, 178, 62, 6, .9) + coin(g, 124, 30, 5.5, 1.6) + coin(g, 26, 100, 6, .5);
       o += sparkle(g, 176, 36, .9, 'white', .3) + sparkle(g, 20, 62, .8, 'white', 1.2) + sparkle(g, 160, 100, .6, 'white', .7);
     } else if (n === 2) {
-      o += sparkle(g, 150, 44, 1, 'gold', 0) + sparkle(g, 176, 78, .7, 'violet', .8) + sparkle(g, 24, 104, .8, 'gold', .4) + heart(g, 130, 22, 1, .6) + heart(g, 180, 46, .7, 1.2);
+      o += balloon(g, 170, 48) + sparkle(g, 142, 24, .9, 'gold', 0) + sparkle(g, 24, 104, .8, 'gold', .4) + sparkle(g, 28, 56, .7, 'violet', .8);
     } else if (n === 3) {
+      o += sparkle(g, 150, 44, 1, 'gold', 0) + sparkle(g, 176, 78, .7, 'violet', .8) + sparkle(g, 24, 104, .8, 'gold', .4) + heart(g, 130, 22, 1, .6) + heart(g, 180, 46, .7, 1.2);
+    } else if (n === 4) {
       o += finjan(g, 14, 142) + sparkle(g, 166, 60, .7, 'gold', .2);
-    } else if (n === 5) {
+    } else if (n === 6) {
+      o += loneCoin(g, 30, 150);
+    } else if (n === 7) {
       var sw = A.sweat || { x: 100, y: 52 };
       o += drop(g, sw.x, sw.y, 1, 'pt-drip', 0);
-    } else if (n === 6) {
+    } else if (n === 8) {
+      var sw2 = A.sweat || { x: 100, y: 52 };
+      o += drop(g, sw2.x, sw2.y, 1, 'pt-drip', 0) + drop(g, sw2.x + 22, sw2.y + 8, .85, 'pt-drip', .9);
+    } else if (n === 9) {
       if (A.belly) o += '<g fill="none" stroke="' + INK + '" stroke-width="2.4" stroke-linecap="round" opacity=".5"><path class="pt-growl" d="M' + (A.belly.x - 8) + ' ' + A.belly.y + ' q3 -3 6 0 t6 0 t6 0"/><path class="pt-growl" style="animation-delay:.5s" d="M' + (A.belly.x - 4) + ' ' + (A.belly.y + 6) + ' q3 -3 6 0 t6 0"/></g>';
       o += dateFruit(g, 14, 158) + sparkle(g, 14, 150, .7, 'white', 0);
-    } else if (n === 7) {
+    } else if (n === 10) {
+      o += cloudP(g, tx - 6, Math.max(2, ty - 40), .5) + purse(g, 10, 146);
+    } else if (n === 11) {
       o += cloudP(g, tx - 12, Math.max(2, ty - 52), .68);
       var cx0 = tx + 1, cy0 = Math.max(2, ty - 52) + 42;
       o += drop(g, cx0, cy0, .8, 'pt-rain', 0) + drop(g, cx0 + 16, cy0, .8, 'pt-rain', .7) + drop(g, cx0 + 32, cy0, .8, 'pt-rain', 1.4) + drop(g, cx0 + 8, cy0, .7, 'pt-rain', 2.1) + drop(g, cx0 + 24, cy0, .7, 'pt-rain', 2.8);
@@ -289,7 +315,7 @@
 
   function svg(n, opt) {
     opt = opt || {};
-    n = Math.max(1, Math.min(8, n | 0));
+    n = Math.max(1, Math.min(12, n | 0));
     var m = MOOD[n], id = CH[opt.ch] ? opt.ch : (CH.camel ? 'camel' : ORDER[0]), uid = 'p' + n + (opt.uid || ''), ch = CH[id];
     var flat = !!opt.flat, g = ctx(uid, m, flat, opt.pat), st = STAGE[n], stage = opt.stage !== false && !flat, o = '', inner = '';
     g.ch = id; g.n = n; g.mark = !!opt.mark; g.face = function (a) { return face(g, a); }; g.half = function (h) { return m.ring ? ring(g, h) : ''; };
@@ -297,10 +323,10 @@
     if (opt.out) opt.out.A = g.A;
     if (stage) inner += '<rect x="4" y="4" width="192" height="192" rx="44" fill="' + g.url('st') + '"/>';
     inner += '<g' + (stage ? ' clip-path="url(#' + uid + 'kt)"' : '') + '>';
-    if (stage) inner += '<ellipse cx="100" cy="64" rx="96" ry="78" fill="' + g.url('gl') + '"/>' + (n === 7 ? '<rect x="4" y="4" width="192" height="192" fill="#6D7599" opacity=".3"/>' : '');
+    if (stage) inner += '<ellipse cx="100" cy="64" rx="96" ry="78" fill="' + g.url('gl') + '"/>' + (n === 11 ? '<rect x="4" y="4" width="192" height="192" fill="#6D7599" opacity=".3"/>' : n === 10 ? '<rect x="4" y="4" width="192" height="192" fill="#6D7599" opacity=".14"/>' : '');
     if (!flat) inner += '<ellipse cx="' + (g.A.fx || 108) + '" cy="172" rx="' + (g.A.fw || 66) + '" ry="9.5" fill="' + g.url('gs') + '"/>';
     inner += '<g class="' + (m.anim) + '">' + body + pr + '</g>';
-    if (n === 8 && !opt.bare) {
+    if (n === 12 && !opt.bare) {
       inner += water(g) + '<g fill="#fff" opacity=".85"><circle class="pt-fall" cx="40" cy="150" r="3"/><circle class="pt-fall" style="animation-delay:1.1s" cx="176" cy="146" r="2.6"/><circle class="pt-fall" style="animation-delay:1.8s" cx="26" cy="132" r="2.2"/></g>';
     }
     inner += '</g>';
@@ -339,6 +365,6 @@
     '.pt-poke{animation:pt-poke .6s cubic-bezier(.3,1.6,.5,1)}@keyframes pt-poke{0%{transform:scale(1)}30%{transform:scale(1.1,.9)}60%{transform:scale(.96,1.08)}100%{transform:scale(1)}}' +
     '@media (prefers-reduced-motion:reduce){.pt,.pt *{animation:none!important}}body.nomo .pt,body.nomo .pt *{animation:none!important}';
 
-  var api = { svg: svg, css: CSS, count: 8, add: add, chars: function () { return ORDER.map(function (k) { return { id: k, name: CH[k].name, cat: CH[k].cat, reg: CH[k].reg || '' }; }); }, has: function (k) { return !!CH[k]; }, MOOD: MOOD, MAT: MAT, face: face };
+  var api = { svg: svg, css: CSS, count: 12, add: add, chars: function () { return ORDER.map(function (k) { return { id: k, name: CH[k].name, cat: CH[k].cat, reg: CH[k].reg || '' }; }); }, has: function (k) { return !!CH[k]; }, MOOD: MOOD, MAT: MAT, face: face };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else W.PET = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -117,6 +117,11 @@ rep("h+=tilesHtml(t)+sgHtml(t,rem)+liveCards(t,rem)+splitMini(t);", "h+=petCard(
 rep("${evSettingsHtml()}${smsSettingsHtml()}", "${window.IDN?IDN.settingsHtml():''}${petSettingsHtml()}${evSettingsHtml()}${smsSettingsHtml()}")
 rep("evWireSettings();smsWireSettings();if(window.mkWireSettings)mkWireSettings();", "evWireSettings();smsWireSettings();if(window.IDN)IDN.wire();petWireSettings();if(window.mkWireSettings)mkWireSettings();")
 
+# ---- "طريقة الكلام" (gender.js): the page speaks in the feminine or the masculine, chosen first in Settings ----
+rep('<script src="native.js"></script>\n<script src="icons.js"></script>', '<script src="native.js"></script>\n<script src="gender.js"></script>\n<script src="icons.js"></script>')
+rep("""$('app').innerHTML=`<div class="card"><div class="rw" style="margin-top:0"><button class="bt g" data-go="f">""", """$('app').innerHTML=`${window.GEN?GEN.settingsHtml():''}<div class="card"><div class="rw" style="margin-top:0"><button class="bt g" data-go="f">""")
+rep("if(window.IDN)IDN.wire();petWireSettings();", "if(window.IDN)IDN.wire();if(window.GEN)GEN.wire();petWireSettings();")
+
 # ---- the assistant (ai-core.js + ai.js): a card on the Month page, a section in settings, the analysis button, a full-screen chat ----
 rep('<script src="pet.js"></script>\n<script src="motion.js"></script>', '<script src="pet.js"></script>\n<script src="ai-core.js"></script>\n<script src="ai.js"></script>\n<script src="motion.js"></script>')
 rep("+liveCards(t,rem)+splitMini(t);", "+liveCards(t,rem)+(window.AI?AI.card():'')+splitMini(t);")
@@ -162,6 +167,9 @@ rep("$('app').classList.remove('noan');", "$('app').classList.remove('noan','lkm
 rep("h=fxLockWrap(h);$('app').innerHTML=h}", "h=smsBanner(fxLockWrap(h));$('app').innerHTML=h}")
 rep("S.items.filter(i=>i.id!=o.k&&!i.pa).map(", "S.items.filter(i=>i.id!=o.k&&!i.pa&&i.rt==null).map(")
 rep("S.m[M].note=$('s4').value;save();go('m',M)}", "if(!fxLocked(fxSY(),M))S.m[M].note=$('s4').value;save();go('m',M)}")
+# the pay day decides which period is running now: when it changes in Settings, open that period (labels follow the pay day: covName / covYear)
+rep("D.pay=Math.min(31,Math.max(1,+$('s6').value||26));if(!fxLocked(fxSY(),M))S.m[M].note=$('s4').value;save();go('m',M)}",
+    "const op=D.pay||26;D.pay=Math.min(31,Math.max(1,+$('s6').value||26));if(!fxLocked(fxSY(),M))S.m[M].note=$('s4').value;save();go('m',D.pay!==op&&typeof fxBoot==='function'?(M=fxBoot().m):M)}")
 rep("Array.from({length:12},(_,k)=>`<option value=\"${k+1}\" ${k+1==M?'selected':''}>${covName(k+1)}</option>`).join('')",
     "(()=>{const cb=curBlock(),dm=fxLocked(D.cur,M)&&cb.y==D.cur?cb.m:M;return Array.from({length:12},(_,k)=>k+1).map(b=>`<option value=\"${b}\" ${b==dm?'selected':''}>${covName(b)}${fxLocked(D.cur,b)?' (فات)':''}</option>`).join('')})()")
 rep("b.textContent=`الإجمالي ${fm(a*n)}", "b.textContent=(fxLocked(D.cur,m)?'تبدين من شهر فات: الأقساط اللي تقع في شهور فاتت تنضاف كمدفوعة وما تتعدل بعدين. ':'')+`الإجمالي ${fm(a*n)}")

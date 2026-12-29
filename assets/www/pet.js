@@ -1,7 +1,8 @@
 /* pet.js: the little companion on the Month page, her picker and her settings.
-   Mood = what she may spend per day (after the commitments) against her own poverty line; the drawing is pet-art.js + pet-ch.js (soft 3D) or pet-px.js
-   (pixels), the rule is pet-core.js. It reads the page's own globals at call time (D, M, S, save, fm, esc, inPeriod, pend, sod, DAY, msal, isW, render, swPlay)
-   and never writes anything except D.pet = { on, name, line, three, ch, st }. Every entry point is wrapped so a mistake here can never break the Month page. */
+   Mood = what she may spend per day (after the commitments) as a percent of her daily pay, in twelve states; the drawing is pet-art.js + pet-ch.js (soft 3D) or
+   pet-px.js (pixels), the rule is pet-core.js. She speaks in the gender chosen in settings (D.gen, 'f' or 'm'). It reads the page's own globals at call time
+   (D, M, S, save, fm, esc, inPeriod, pend, sod, DAY, msal, isW, render, swPlay) and never writes anything except D.pet = { on, name, three, ch, st }.
+   Every entry point is wrapped so a mistake here can never break the Month page. */
 var petTaps = 0, petCat = 'all', petPv = 0;
 
 var PET_CARD_CSS =
@@ -49,19 +50,20 @@ var PET_CARD_CSS =
 /* her choices, always complete and valid (damaged or missing values fall back to the defaults) */
 function petNorm(p) {
   p = (p && typeof p === 'object') ? p : {};
-  var line = Math.round(+p.line);
-  if (!(line >= 5 && line <= 1000)) line = 50;
   var name = (typeof p.name === 'string' ? p.name : '').replace(/\s+/g, ' ').trim().slice(0, 14);
   var ch = (typeof p.ch === 'string' && PET.has(p.ch)) ? p.ch : 'camel';
   var st = (p.st !== 'd' && PET.pix && PET.pxHas && PET.pxHas(ch)) ? 'p' : 'd';   // pixels unless she chose the soft look
-  return { on: p.on !== 0, name: name || 'وفرة', line: line, three: p.three === 1, ch: ch, st: st };
+  return { on: p.on !== 0, name: name || 'وفرة', three: p.three === 1, ch: ch, st: st };
 }
 function petCfg() { return petNorm(typeof D === 'object' && D ? D.pet : null); }
+/* the gender she chose in settings: 'f' (the default) or 'm'; petT picks the wording */
+function petG() { try { return typeof D === 'object' && D && D.gen === 'm' ? 'm' : 'f'; } catch (e) { return 'f'; } }
+function petT(f, m) { return petG() === 'm' ? m : f; }
 function petSave(patch) {
-  var c = petCfg(), p = { on: c.on ? 1 : 0, name: c.name, line: c.line, three: c.three ? 1 : 0, ch: c.ch, st: c.st };
+  var c = petCfg(), p = { on: c.on ? 1 : 0, name: c.name, three: c.three ? 1 : 0, ch: c.ch, st: c.st };
   for (var k in patch) p[k] = patch[k];
   var n = petNorm(p);
-  D.pet = { on: n.on ? 1 : 0, name: n.name, line: n.line, three: n.three ? 1 : 0, ch: n.ch, st: n.st };
+  D.pet = { on: n.on ? 1 : 0, name: n.name, three: n.three ? 1 : 0, ch: n.ch, st: n.st };
   save();
 }
 /* the identity (نجدي / جنوبي / مزيج) only colours the trims; identity.js may not be there */
@@ -71,12 +73,19 @@ function petArt(n, c, o) {
   if (c.st === 'p' && PET.pix && PET.pxHas(c.ch)) return PET.pix(n, { ch: c.ch, uid: o.uid, stage: o.stage, pat: petPat() });
   return PET.svg(n, { ch: c.ch, uid: o.uid, stage: o.stage, pat: petPat() });
 }
-/* the same arithmetic as liveCards(): money still free after the unpaid commitments and savings, and the days left in this pay period */
+/* the pay of the live pay period and its length in days (the base salary and 30 days when the page is showing another period) */
+function petInc() {
+  try {
+    if (inPeriod(D.cur, M) && msal(M) > 0) { var pe = pend(D.cur, M); return { inc: msal(M), days: Math.max(1, Math.round((sod(pe[1]) - sod(pe[0])) / DAY) + 1), live: true }; }
+    var b = +S.s; return { inc: b > 0 ? b : 0, days: 30, live: false };
+  } catch (e) { return { inc: 0, days: 30, live: false }; }
+}
+/* the same arithmetic as liveCards(): money still free after the unpaid commitments and savings, the days left in this pay period, and the pay and length of the period */
 function petCtx(t, rem) {
   if (!inPeriod(D.cur, M) || !(msal(M) > 0)) return null;
   var res = t.r.filter(function (o) { return !o.p && !isW(o) && o.a > 0 && (o.c == 0 || o.c == 2); }).reduce(function (q, o) { return q + o.a; }, 0);
-  var e = pend(D.cur, M)[1], today = sod(new Date());
-  return { free: rem - res, left: Math.max(1, Math.round((sod(e) - today) / DAY) + 1) };
+  var e = pend(D.cur, M)[1], today = sod(new Date()), pi = petInc();
+  return { free: rem - res, left: Math.max(1, Math.round((sod(e) - today) / DAY) + 1), inc: pi.inc, days: pi.days };
 }
 function petK() { return Math.floor(Date.now() / 864e5) + petTaps; }   // a different line each day, and a new one on every tap
 
@@ -84,15 +93,15 @@ function petCard(t, rem) {
   try {
     var c = petCfg(); if (!c.on) return '';
     var x = petCtx(t, rem); if (!x) return '';
-    var m = PET.mood({ free: x.free, left: x.left, line: c.line }); if (!m) return '';
-    var n = c.three ? PET.to3(m.n) : m.n, idx = c.three ? PET.THREE.indexOf(n) : n, cnt = c.three ? 3 : 8, bars = '';
+    var m = PET.mood({ free: x.free, left: x.left, inc: x.inc, days: x.days }); if (!m) return '';
+    var g = petG(), n = c.three ? PET.to3(m.n) : m.n, idx = c.three ? PET.THREE.indexOf(n) : n, cnt = c.three ? 3 : PET.COUNT, bars = '';
     for (var i = 1; i <= cnt; i++) bars += '<i' + (i === idx ? ' class="on"' : '') + '></i>';
     var al = x.free < 0 ? 'ينقصك ' + fm(-x.free) + ' ريال للالتزامات' : 'المسموح اليوم ' + fm(x.free / x.left) + ' ريال';
     var nm = esc(c.name);
     return '<div class="card pet' + (c.st === 'p' ? ' px' : '') + '" data-n="' + n + '">' +
-      '<button type="button" class="pet-art" data-pet="1" aria-label="اضغطي على ' + nm + ' ليسولف">' + petArt(n, c, { uid: 'c' }) + '</button>' +
-      '<div class="pet-body"><div class="pet-hd"><b class="pet-nm">' + nm + '</b><span class="pet-chip">' + PET.name(n, c.three) + '</span></div>' +
-      '<p class="pet-say" aria-live="polite">' + esc(PET.line(n, petK())) + '</p>' +
+      '<button type="button" class="pet-art" data-pet="1" aria-label="' + petT('اضغطي', 'اضغط') + ' على ' + nm + ' ليسولف">' + petArt(n, c, { uid: 'c' }) + '</button>' +
+      '<div class="pet-body"><div class="pet-hd"><b class="pet-nm">' + nm + '</b><span class="pet-chip">' + PET.name(n, c.three, g) + '</span></div>' +
+      '<p class="pet-say" aria-live="polite">' + esc(PET.line(n, petK(), g)) + '</p>' +
       '<div class="pet-bars" aria-hidden="true">' + bars + '</div><div class="pet-al">' + al + '</div></div></div>';
   } catch (e) { return ''; }
 }
@@ -103,26 +112,34 @@ function petPoke(b) {
     var card = b.closest ? b.closest('.pet') : null; if (!card) return;
     petTaps++;
     var n = +card.getAttribute('data-n') || 3, say = card.querySelector('.pet-say');
-    if (say) say.textContent = PET.line(n, petK());
+    if (say) say.textContent = PET.line(n, petK(), petG());
     var sv = b.querySelector('svg');
     if (sv) { sv.classList.remove('pt-poke'); void sv.getBoundingClientRect(); sv.classList.add('pt-poke'); }
     try { NAT.haptic(0); } catch (e) { }
   } catch (e) { }
 }
 
-/* the table people read: what the daily allowance has to be for each mood, for her line */
+/* the table people read: what the daily allowance has to be, as a percent of the daily pay, for each mood (with the money that is for the pay of this period) */
 function petBandsHtml(c) {
-  var f = function (v) { return Math.round(v).toLocaleString('en-US'); }, b = PET.bands(c.line), rows;
+  var pi = petInc(), b = PET.bands(pi.inc, pi.days), g = petG(), has = pi.inc > 0;
+  var mo = function (v) { return fm(Math.round(v)); };
+  var row = function (nm, a, t) { return '<div class="ln"><span>' + nm + '</span><b>' + a + (has && t ? '<small class="mut" style="display:block;font-weight:400">' + t + '</small>' : '') + '</b></div>'; };
+  var rows = [], i, x;
   if (c.three) {
-    var cut = b[4].from;
-    rows = [[PET.NAMES3[1], f(cut) + ' ريال في اليوم فأكثر'], [PET.NAMES3[2], 'أقل من ' + f(cut) + ' ريال في اليوم'], [PET.NAMES3[3], 'الالتزامات أكبر من المتبقي']];
+    x = b[6];
+    rows = [row(PET.name(3, true, g), x.pFrom + '% فأكثر', 'من ' + mo(x.from) + ' ريال في اليوم'), row(PET.name(9, true, g), 'أقل من ' + x.pFrom + '%', 'أقل من ' + mo(x.from) + ' ريال في اليوم'), row(PET.name(11, true, g), 'الالتزامات أكبر من المتبقي', '')];
   } else {
-    rows = [[PET.NAMES[1], f(b[1].from) + ' فأكثر'], [PET.NAMES[2], 'من ' + f(b[2].from) + ' إلى ' + f(b[2].to)], [PET.NAMES[3], 'من ' + f(b[3].from) + ' إلى ' + f(b[3].to)],
-      [PET.NAMES[4], 'من ' + f(b[4].from) + ' إلى ' + f(b[4].to)], [PET.NAMES[5], 'من ' + f(b[5].from) + ' إلى ' + f(b[5].to)], [PET.NAMES[6], 'أقل من ' + f(b[6].to)],
-      [PET.NAMES[7], 'ينقصك أقل من ' + f(b[7].debt[1]) + ' ريال'], [PET.NAMES[8], 'ينقصك ' + f(b[8].debt[0]) + ' ريال فأكثر']];
-    rows = rows.map(function (r, i) { return i < 6 ? [r[0], r[1] + ' ريال في اليوم'] : r; });
+    for (i = 1; i <= 12; i++) {
+      x = b[i];
+      if (i === 1) rows.push(row(PET.name(i, false, g), x.pFrom + '% فأكثر', 'من ' + mo(x.from) + ' ريال في اليوم'));
+      else if (i < 9) rows.push(row(PET.name(i, false, g), 'من ' + x.pFrom + '% إلى ' + x.pTo + '%', 'من ' + mo(x.from) + ' إلى ' + mo(x.to) + ' ريال في اليوم'));
+      else if (i === 9) rows.push(row(PET.name(i, false, g), 'أقل من ' + x.pTo + '%', 'أقل من ' + mo(x.to) + ' ريال في اليوم'));
+      else if (i === 10) rows.push(row(PET.name(i, false, g), 'ينقصك أقل من ' + x.pTo + '% من راتبك', 'أقل من ' + mo(x.to) + ' ريال'));
+      else if (i === 11) rows.push(row(PET.name(i, false, g), 'ينقصك من ' + x.pFrom + '% إلى ' + x.pTo + '% من راتبك', 'من ' + mo(x.from) + ' إلى ' + mo(x.to) + ' ريال'));
+      else rows.push(row(PET.name(i, false, g), 'ينقصك ' + x.pFrom + '% فأكثر من راتبك', 'من ' + mo(x.from) + ' ريال فأكثر'));
+    }
   }
-  return rows.map(function (r) { return '<div class="ln"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>'; }).join('');
+  return rows.join('');
 }
 
 /* ---------- the picker: a big preview (tap it to see her eight moods), the categories, the characters, and the look (soft or pixels) ---------- */
@@ -136,8 +153,9 @@ function petChars() {
 function petCurName(c) { var l = PET.chars(); for (var i = 0; i < l.length; i++) if (l[i].id === c.ch) return l[i].name; return ''; }
 function petPickHtml() {
   var c = petCfg(), n = petPv || 3, chars = petChars(), h = '';
-  h += '<div class="pet-prev' + (c.st === 'p' ? ' px' : '') + '"><button type="button" id="ptpv" aria-label="شوفي مزاجها: اضغطي لتتغير">' + petArt(n, c, { uid: 'v' }) + '</button>' +
-    '<p><b id="ptpvn">' + PET.name(n, false) + '</b>اضغطي عليها وشوفي كيف تتغير حالتها من ثريّة إلى غرقانة.</p></div>';
+  var g = petG();
+  h += '<div class="pet-prev' + (c.st === 'p' ? ' px' : '') + '"><button type="button" id="ptpv" aria-label="' + petT('شوفي مزاجها: اضغطي لتتغير', 'شوف مزاجه: اضغط لتتغير') + '">' + petArt(n, c, { uid: 'v' }) + '</button>' +
+    '<p><b id="ptpvn">' + PET.name(n, false, g) + '</b>' + petT('اضغطي عليها وشوفي كيف تتغير حالتها', 'اضغط عليه وشوف كيف تتغير حالته') + ' من ' + PET.name(1, false, g) + ' إلى ' + PET.name(PET.COUNT, false, g) + '.</p></div>';
   h += '<div class="pet-chips" role="group" aria-label="التصنيف">' + PET_CATS.map(function (k) { return '<button type="button" data-cat="' + k[0] + '" aria-pressed="' + (petCat === k[0]) + '">' + k[1] + '</button>'; }).join('') + '</div>';
   h += '<div class="pet-grid" id="ptgrid">' + chars.filter(function (x) { return petCat === 'all' || x.cat === petCat; }).map(function (x) {
     var sel = x.id === c.ch;
@@ -164,8 +182,8 @@ function petPickWire() {
     try {
       var b = e.target && e.target.closest ? e.target.closest('button') : null; if (!b || !det.contains(b)) return;
       if (b.id === 'ptpv') {
-        petPv = (petPv || 3) % 8 + 1; var c = petCfg(), nb = $('ptpvn');
-        b.innerHTML = petArt(petPv, c, { uid: 'v' }); if (nb) nb.textContent = PET.name(petPv, false);
+        petPv = (petPv || 3) % PET.COUNT + 1; var c = petCfg(), nb = $('ptpvn');
+        b.innerHTML = petArt(petPv, c, { uid: 'v' }); if (nb) nb.textContent = PET.name(petPv, false, petG());
         try { NAT.haptic(0); } catch (x) { }
       } else if (b.dataset.cat) { petCat = b.dataset.cat; petPickFill('[data-cat="' + petCat + '"]'); }
       else if (b.dataset.ch) { petSave({ ch: b.dataset.ch }); petPickFill('[data-ch="' + b.dataset.ch + '"]'); }
@@ -178,16 +196,15 @@ function petRefresh() { try { var det = $('ptpick'); if (det && det.open) petPic
 
 function petSettingsHtml() {
   try {
-    var c = petCfg();
-    return '<h3 style="margin-top:14px"><span class="pet-hico' + (c.st === 'p' ? ' px' : '') + '" aria-hidden="true">' + petArt(4, c, { stage: false, uid: 'h' }) + '</span>الرفيقة الصغيرة</h3>' +
-      '<div class="swr"><span><b id="ptl">أظهري الرفيقة</b><small class="mut">كارد صغير في صفحة الشهر يتغيّر مزاجها حسب المتبقي</small></span>' +
+    var c = petCfg(), g = petG(), n3 = [PET.name(3, true, g), PET.name(9, true, g), PET.name(11, true, g)].join('، ');
+    return '<h3 style="margin-top:14px"><span class="pet-hico' + (c.st === 'p' ? ' px' : '') + '" aria-hidden="true">' + petArt(4, c, { stage: false, uid: 'h' }) + '</span>' + petT('الرفيقة الصغيرة', 'الرفيق الصغير') + '</h3>' +
+      '<div class="swr"><span><b id="ptl">' + petT('أظهري الرفيقة', 'أظهر الرفيق') + '</b><small class="mut">كارد صغير في صفحة الشهر يتغيّر ' + petT('مزاجها', 'مزاجه') + ' حسب المتبقي</small></span>' +
       '<button class="ink" id="pton" type="button" role="switch" aria-checked="' + c.on + '" aria-labelledby="ptl"><span class="ink-fill"></span><span class="ink-knob"></span></button></div>' +
-      '<label for="ptn">اسمها</label><input id="ptn" maxlength="14" value="' + esc(c.name) + '">' +
+      '<label for="ptn">' + petT('اسمها', 'اسمه') + '</label><input id="ptn" maxlength="14" value="' + esc(c.name) + '">' +
       '<details class="pet-pick" id="ptpick"><summary>الشخصية والشكل<span class="pet-cur" id="ptcur">' + esc(petCurName(c)) + '</span></summary><div class="pet-pk" id="ptpk"></div></details>' +
-      '<label for="ptline">حدّ الفقر اليومي (ريال في اليوم)</label><input id="ptline" type="number" inputmode="numeric" min="5" max="1000" value="' + c.line + '">' +
-      '<label for="ptmode">عدد الحالات</label><select id="ptmode"><option value="8"' + (c.three ? '' : ' selected') + '>8 حالات</option><option value="3"' + (c.three ? ' selected' : '') + '>3 حالات: مبسوطة، على خط الفقر، مديونة</option></select>' +
-      '<p class="mut">حدّ الفقر هو أقل مبلغ تحتاجينه في اليوم للأساسيات. كل ما اقترب المسموح لك يوميًا منه تقلق رفيقتك، ولو دخلتِ في دين تغرق. هذا تقدير يخصّك وما هو رقم رسمي.</p>' +
-      '<details class="pet-bands"><summary>كيف يتحدد مزاجها؟</summary><div id="ptb">' + petBandsHtml(c) + '</div></details>';
+      '<label for="ptmode">عدد الحالات</label><select id="ptmode"><option value="12"' + (c.three ? '' : ' selected') + '>' + PET.COUNT + ' حالة</option><option value="3"' + (c.three ? ' selected' : '') + '>3 حالات: ' + n3 + '</option></select>' +
+      '<p class="mut">' + petT('مزاجها', 'مزاجه') + ' يتغيّر حسب المسموح لك صرفه كل يوم بعد الالتزامات، كنسبة من راتبك اليومي (الراتب مقسوم على أيام الدورة). لو الالتزامات أكبر من المتبقي تدخل في دين، وكل ما كبر النقص نزلت درجة. هذا تقدير يخصّك وما هو رقم رسمي.</p>' +
+      '<details class="pet-bands"><summary>' + petT('كيف يتحدد مزاجها؟', 'كيف يتحدد مزاجه؟') + '</summary><div id="ptb">' + petBandsHtml(c) + '</div></details>';
   } catch (e) { return ''; }
 }
 function petWireSettings() {
@@ -196,7 +213,6 @@ function petWireSettings() {
     on.onclick = function () { var was = petCfg().on; petSave({ on: was ? 0 : 1 }); render(); swPlay('pton', was); };
     var bands = function () { var b = $('ptb'); if (b) b.innerHTML = petBandsHtml(petCfg()); };
     $('ptn').onchange = function () { petSave({ name: this.value }); this.value = petCfg().name; };
-    $('ptline').onchange = function () { var v = Math.round(+this.value); petSave({ line: v >= 5 && v <= 1000 ? v : 50 }); this.value = petCfg().line; bands(); };
     $('ptmode').onchange = function () { petSave({ three: this.value === '3' ? 1 : 0 }); bands(); };
     petPickWire();
   } catch (e) { }

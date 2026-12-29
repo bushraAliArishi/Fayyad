@@ -43,7 +43,7 @@ final class Reminders {
                 return;
             }
             NotificationChannel ch = new NotificationChannel(CHANNEL, "تنبيهات المناسبات", NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("تذكير قبل المناسبات اللي تتابعينها");
+            ch.setDescription("تذكير قبل المناسبات اللي في المتابعة");
             nm.createNotificationChannel(ch);
         }
     }

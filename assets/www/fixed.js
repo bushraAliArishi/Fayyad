@@ -5,13 +5,14 @@
    Data added to the database object D:
      D.fxs = [{f, a}]            salary history, f = month key, a = amount, sorted by f
      D.fxt = {itemId: [{f, a}]}  amount history per item; a === null means "stopped from this month"
-   A month key is year*12 + (block-1). A block is the app's "month" (salary paid on day D.pay covers the next month).
+   A month key is year*12 + (block-1). A block is the app's "month": the salary paid on day D.pay opens it. Its name (covName) is the month it mostly
+   covers: the next month when D.pay is 16 or later, the same month when D.pay is 1 to 15 (covYear gives the year of that name).
    Months filled from a history carry S.m[b].au[id] = 1. A month she edited herself has no mark and is never overwritten. */
 
 function fxId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function fxK(y, b) { return y * 12 + b - 1; }
 function fxYB(k) { return [Math.floor(k / 12), k % 12 + 1]; }
-function fxLabel(k) { var a = fxYB(k); return AM[a[1] % 12] + ' ' + (a[1] === 12 ? a[0] + 1 : a[0]); }
+function fxLabel(k) { var a = fxYB(k); return covName(a[1]) + ' ' + covYear(a[0], a[1]); }
 function fxLabelP(k) { var a = fxYB(k); return fxLabel(k) + ' (راتب ' + AM[a[1] - 1] + ')'; }
 function fxNow() { var c = curBlock(); return fxK(c.y, c.m); }
 function fxSY() { return (typeof S !== 'undefined' && S && S.y) || D.cur; }
