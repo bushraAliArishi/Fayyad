@@ -99,9 +99,9 @@ const NAMES = ['دائرة', 'مربع', 'مثلث', 'معين', 'علامة ز�
   // ---------- 2. the page «ألعاب» ----------
   await ev(() => go('g-games')); await page.waitForTimeout(400);
   const tiles = await ev(() => [...document.querySelectorAll('#sg-games .gm-tile')].map(t => ({ id: t.dataset.gm, name: t.querySelector('b').textContent, pl: t.querySelector('.gm-pv').classList.contains('gmp'), dpl: t.querySelector('.gm-pv').getAttribute('data-pl'), svg: !!t.querySelector('.gm-pv svg'), best: t.querySelector('[data-gmb]').textContent, h: t.getBoundingClientRect().height, blurb: t.querySelector('small').textContent.length })));
-  ok(tiles.map(t => t.id).join() === 'snake,crates,duel,pairs,seeds,tower,waves,cross,rocks,tanks,bounce,channel,soccer' && tiles.map(t => t.name).join() === 'القافلة,صناديق التمر,مضربان,أزواج,المنقلة,البرج,الموجات,العبور,الصخور,الدبابتان,الكرة القافزة,المجرى,كرة قدم', 'thirteen tiles in order: القافلة، صناديق التمر، مضربان، أزواج، المنقلة، البرج، الموجات، العبور، الصخور، الدبابتان، الكرة القافزة، المجرى، كرة قدم', tiles.map(t => t.id + ':' + t.name));
+  ok(tiles.map(t => t.id).join() === 'snake,crates,duel,pairs,seeds,tower,waves,cross,rocks,tanks,bounce,channel,soccer,lanes,gaps,five,code,order' && tiles.map(t => t.name).join() === 'القافلة,صناديق التمر,مضربان,أزواج,المنقلة,البرج,الموجات,العبور,الصخور,الدبابتان,الكرة القافزة,المجرى,كرة قدم,الطريق,الفجوات,خمسة في صف,الشفرة,ترتيب الأرقام', 'eighteen tiles in order: القافلة، صناديق التمر، مضربان، أزواج، المنقلة، البرج، الموجات، العبور، الصخور، الدبابتان، الكرة القافزة، المجرى، كرة قدم، الطريق، الفجوات، خمسة في صف، الشفرة، ترتيب الأرقام', tiles.map(t => t.id + ':' + t.name));
   ok(tiles.every(t => t.svg && t.h >= 72 && t.blurb > 20 && /لم تُلعب بعد/.test(t.best)), 'every tile has a small picture, a description, is at least 72 px tall and says «لم تُلعب بعد»', tiles);
-  ok(tiles.map(t => t.pl).join() === 'false,false' + ',true'.repeat(11) && tiles.map(t => t.dpl).join() === '0,0' + ',1'.repeat(11), 'the pictures of the eleven newer games are in the plain look, the two oldest ones in the app\'s own look until «شكل اللعب» is on', tiles.map(t => t.pl));
+  ok(tiles.map(t => t.pl).join() === 'false,false' + ',true'.repeat(16) && tiles.map(t => t.dpl).join() === '0,0' + ',1'.repeat(16), 'the pictures of the sixteen newer games are in the plain look, the two oldest ones in the app\'s own look until «شكل اللعب» is on', tiles.map(t => t.pl));
   const lk = await ev(() => { const b = document.getElementById('gmlk'); return b && { role: b.getAttribute('role'), on: b.getAttribute('aria-checked'), lab: document.getElementById(b.getAttribute('aria-labelledby')).textContent, h: b.getBoundingClientRect().height, small: b.closest('.swr').querySelector('small').textContent }; });
   ok(lk && lk.role === 'switch' && lk.on === 'false' && lk.lab === 'شكل اللعب' && /القافلة وصناديق التمر/.test(lk.small), 'the switch «شكل اللعب» is off by default, named, and its note names the two older games', lk);
   ok(await ev(() => D.gm === undefined), 'nothing is saved before the first game (D.gm is absent)');
@@ -109,10 +109,10 @@ const NAMES = ['دائرة', 'مربع', 'مثلث', 'معين', 'علامة ز�
   // the switch: on gives the older games the plain look, off takes it away, and the saved value is back to what it was
   await page.click('#gmlk'); await page.waitForTimeout(150);
   const lkOn = await ev(() => ({ chk: document.getElementById('gmlk').getAttribute('aria-checked'), gm: JSON.stringify(D.gm), pl: [...document.querySelectorAll('#sg-games .gm-pv')].map(p => p.classList.contains('gmp') + ':' + p.getAttribute('data-pl')) }));
-  ok(lkOn.chk === 'true' && lkOn.gm === JSON.stringify({ s: 0, c: 0, snd: 0, lk: 1 }) && lkOn.pl.join() === Array(13).fill('true:1').join(), '«شكل اللعب» on: the switch says so, D.gm = {s:0,c:0,snd:0,lk:1}, all thirteen pictures are plain', lkOn);
+  ok(lkOn.chk === 'true' && lkOn.gm === JSON.stringify({ s: 0, c: 0, snd: 0, lk: 1 }) && lkOn.pl.join() === Array(18).fill('true:1').join(), '«شكل اللعب» on: the switch says so, D.gm = {s:0,c:0,snd:0,lk:1}, all eighteen pictures are plain', lkOn);
   await page.click('#gmlk'); await page.waitForTimeout(150);
   const lkOff = await ev(() => ({ chk: document.getElementById('gmlk').getAttribute('aria-checked'), gm: JSON.stringify(D.gm), pl: [...document.querySelectorAll('#sg-games .gm-pv')].map(p => p.classList.contains('gmp')).join() }));
-  ok(lkOff.chk === 'false' && lkOff.gm === JSON.stringify({ s: 0, c: 0, snd: 0 }) && lkOff.pl === 'false,false' + ',true'.repeat(11), 'and off again: D.gm has no lk field, the two older pictures are back in the app\'s own look', lkOff);
+  ok(lkOff.chk === 'false' && lkOff.gm === JSON.stringify({ s: 0, c: 0, snd: 0 }) && lkOff.pl === 'false,false' + ',true'.repeat(16), 'and off again: D.gm has no lk field, the two older pictures are back in the app\'s own look', lkOff);
 
   // ---------- 3. «مضربان»: the ready card, the choices and what is kept ----------
   await page.click('.gm-tile[data-gm="duel"]'); await page.waitForSelector('#gmv'); await page.waitForTimeout(350);
@@ -391,7 +391,7 @@ const NAMES = ['دائرة', 'مربع', 'مثلث', 'معين', 'علامة ز�
     const got = await ev(v => { D.gm = JSON.parse(JSON.stringify(v)); if (v.b && Object.prototype.hasOwnProperty.call(v.b, '__proto__')) { D.gm = v; } const b = GAMES.best(); go('g-games'); const html = document.getElementById('sg-games').innerHTML; return { b: b.b, lk: b.lk, hasTag: /<img|undefined|NaN|null/i.test(html) }; }, v);
     ok(JSON.stringify(got.b) === JSON.stringify(want) && got.lk === wl && !got.hasTag, 'damaged D.gm.b / lk ' + JSON.stringify(v).slice(0, 90) + ' reads as b=' + JSON.stringify(want) + ' lk=' + wl, got);
   }
-  { const many = {}; for (let i = 0; i < 100; i++) many['k' + i] = i + 1; const n = await ev(m => { D.gm = { b: m }; return Object.keys(GAMES.best().b).length; }, many); ok(n === 64, 'a saved b with 100 keys is read as 64 keys at most', n); }
+  { const many = {}; for (let i = 0; i < 100; i++) many['k' + i] = i + 1; const n = await ev(m => { D.gm = { b: m }; return Object.keys(GAMES.best().b).length; }, many); ok(n === 96, 'a saved b with 100 keys is read as 96 keys at most', n); }
   { // a damaged last choice falls back to the default, and the texts on the tiles follow the values
     await ev(() => { D.gm = { b: { duelm: 99, duell: 50, pairsz: 7, duel0: 2, duel1: 3, pairs0: 9, pairs2: 30 } }; go('g-games'); });
     const tx = await ev(() => [...document.querySelectorAll('[data-gmb]')].map(e => e.textContent));
@@ -412,7 +412,7 @@ const NAMES = ['دائرة', 'مربع', 'مثلث', 'معين', 'علامة ز�
   ok(re.best.s === 4 && re.best.c === 9 && re.best.b.duel1 === 2 && re.best.b.pairs1 === 8 && re.best.lk === 1 && re.sum === 'القافلة 4 · صناديق التمر 9', 'after opening the page again the older bests, the new bests, the last choices and the switch are all still there', re);
   await B.ev(() => go('g-games')); await B.page.waitForTimeout(300);
   const tx2 = await B.ev(() => ({ t: [...document.querySelectorAll('[data-gmb]')].map(e => e.textContent), pl: [...document.querySelectorAll('.gm-pv')].map(p => p.classList.contains('gmp')).join(), sw: document.getElementById('gmlk').getAttribute('aria-checked') }));
-  ok(/أعلى نتيجة 4/.test(tx2.t[0]) && /أقل حركات 8 · متوسطة/.test(tx2.t[3]) && /أطول سلسلة فوز 2 · متوسط/.test(tx2.t[2]) && tx2.pl === Array(13).fill('true').join() && tx2.sw === 'true', 'the tiles say so, all thirteen pictures are plain and the switch is on after a reload', tx2);
+  ok(/أعلى نتيجة 4/.test(tx2.t[0]) && /أقل حركات 8 · متوسطة/.test(tx2.t[3]) && /أطول سلسلة فوز 2 · متوسط/.test(tx2.t[2]) && tx2.pl === Array(18).fill('true').join() && tx2.sw === 'true', 'the tiles say so, all eighteen pictures are plain and the switch is on after a reload', tx2);
   ok(B.errs.length === 0, 'no errors or requests while reopening the page', B.errs.slice(0, 3));
   await B.ctx.close();
 

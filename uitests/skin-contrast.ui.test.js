@@ -11,7 +11,7 @@
 //        ONLY="console dark" node skin-contrast.ui.test.js   (one look + theme)
 //        SKINS=drawn,glass node skin-contrast.ui.test.js     (other looks in the main pass; default console,arcade)
 //        GAMESONLY=1 node skin-contrast.ui.test.js           (only the games pass, all five looks)   NOGAMES=1 leaves the games pass out
-//        NEWONLY=1 node skin-contrast.ui.test.js             (only the nine newer games; NEWIDS=soccer,tower picks some of them)
+//        NEWONLY=1 node skin-contrast.ui.test.js             (only the fourteen newer games; NEWIDS=soccer,tower picks some of them)
 const { chromium } = require('playwright');
 const H = require('./pet.harness.js');
 let fails = 0, passes = 0;
@@ -25,8 +25,8 @@ const GSCREENS = [['g-games', null, 'games page'],
 const PSCREENS = [['game:duel:ready', null, 'duel ready'], ['game:duel:play', null, 'duel playing'], ['game:duel:pause', null, 'duel paused'], ['game:duel:over', null, 'duel over'],
   ['game:pairs:ready', null, 'pairs ready'], ['game:pairs:play', null, 'pairs playing'], ['game:pairs:pause', null, 'pairs paused'], ['game:pairs:over', null, 'pairs over'],
   ['game:snake:ready:lk', null, 'snake ready plain'], ['game:snake:over:lk', null, 'snake over plain'], ['game:crates:ready:lk', null, 'crates ready plain'], ['game:crates:over:lk', null, 'crates over plain']];
-const NEWIDS = (process.env.NEWIDS ? process.env.NEWIDS.split(',') : ['seeds', 'tower', 'waves', 'cross', 'rocks', 'tanks', 'bounce', 'channel', 'soccer']);
-const ENDS = ['waves', 'cross', 'rocks', 'channel', 'soccer'];   // the games that end by themselves when nobody touches them (the others wait for the player)
+const NEWIDS = (process.env.NEWIDS ? process.env.NEWIDS.split(',') : ['seeds', 'tower', 'waves', 'cross', 'rocks', 'tanks', 'bounce', 'channel', 'soccer', 'lanes', 'gaps', 'five', 'code', 'order']);
+const ENDS = ['waves', 'cross', 'rocks', 'channel', 'soccer', 'lanes', 'gaps'];   // the games that end by themselves when nobody touches them (the others wait for the player)
 const NSCREENS = [];
 NEWIDS.forEach(id => { ['ready', 'play', 'pause'].concat(ENDS.includes(id) ? ['over'] : []).forEach(st => NSCREENS.push(['game:' + id + ':' + st, null, id + ' ' + st])); });
 const FEW = (process.env.FEW || 'month,fixed').split(',');   // the screens the other two regions are checked on (the regions only change colours, so two screens show them)

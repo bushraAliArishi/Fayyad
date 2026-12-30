@@ -1,5 +1,5 @@
-// One generic pass over every game of the app (1.23.0: thirteen games) on the real page, the same checks for each one, on seven phone sizes:
-//   1. the wiring: the scripts in their order, one inline script, the helpers of games-cv.js, thirteen tiles in order with a picture and a note
+// One generic pass over every game of the app (1.26.0: eighteen games) on the real page, the same checks for each one, on seven phone sizes:
+//   1. the wiring: the scripts in their order, one inline script, the helpers of games-cv.js, eighteen tiles in order with a picture and a note
 //   2. every game on every size: the ready card (words, choices, the «بدء» key reachable and not covered), start, the numbers, the picture inside the field, the controls
 //      (named, 44 px at least, inside the screen, not on the field), pause and resume, the Escape key, the phone's back key, leaving, the focus coming back
 //   3. a monkey pass: every game gets a few hundred random touches, drags, two fingers, cancelled touches, keys and key presses, with the clock moving between them
@@ -18,8 +18,8 @@ function group(label, list) {
   if (!bad.length) console.log('ok   ' + label + ': ' + list.length + ' checks');
   else bad.forEach(c => console.log('FAIL ' + label + ': ' + c[1] + (c[2] !== undefined ? '  -> ' + JSON.stringify(c[2]) : '')));
 }
-const ALL = ['snake', 'crates', 'duel', 'pairs', 'seeds', 'tower', 'waves', 'cross', 'rocks', 'tanks', 'bounce', 'channel', 'soccer'];
-const NAMES = { snake: 'القافلة', crates: 'صناديق التمر', duel: 'مضربان', pairs: 'أزواج', seeds: 'المنقلة', tower: 'البرج', waves: 'الموجات', cross: 'العبور', rocks: 'الصخور', tanks: 'الدبابتان', bounce: 'الكرة القافزة', channel: 'المجرى', soccer: 'كرة قدم' };
+const ALL = ['snake', 'crates', 'duel', 'pairs', 'seeds', 'tower', 'waves', 'cross', 'rocks', 'tanks', 'bounce', 'channel', 'soccer', 'lanes', 'gaps', 'five', 'code', 'order'];
+const NAMES = { snake: 'القافلة', crates: 'صناديق التمر', duel: 'مضربان', pairs: 'أزواج', seeds: 'المنقلة', tower: 'البرج', waves: 'الموجات', cross: 'العبور', rocks: 'الصخور', tanks: 'الدبابتان', bounce: 'الكرة القافزة', channel: 'المجرى', soccer: 'كرة قدم', lanes: 'الطريق', gaps: 'الفجوات', five: 'خمسة في صف', code: 'الشفرة', order: 'ترتيب الأرقام' };
 const OLD = ['snake', 'crates'];   // the two games of 1.22.0 have their own screen (games.js) with the same outer parts
 const IDS = process.env.IDS ? process.env.IDS.split(',') : ALL;
 const SIZES = (process.env.SIZES ? process.env.SIZES.split(',') : ['320x568', '360x640', '390x844', '430x932', '640x360', '667x375', '844x390']).map(s => s.split('x').map(Number));
@@ -154,20 +154,20 @@ const SKIP = (process.env.SKIP || '').split(',').filter(Boolean);
     const A = await mk(); await A.boot();
     const w = await A.ev(() => ({
       scripts: [...document.querySelectorAll('script[src]')].map(s => s.getAttribute('src')), links: [...document.querySelectorAll('link[rel="stylesheet"]')].map(l => l.getAttribute('href')),
-      inline: document.querySelectorAll('script:not([src])').length, cores: ['duel', 'pairs', 'seeds', 'tower', 'waves', 'cross', 'rocks', 'tanks', 'bounce', 'channel', 'soccer'].map(k => typeof GAMEC[k]),
+      inline: document.querySelectorAll('script:not([src])').length, cores: ['duel', 'pairs', 'seeds', 'tower', 'waves', 'cross', 'rocks', 'tanks', 'bounce', 'channel', 'soccer', 'lanes', 'gaps', 'five', 'code', 'order'].map(k => typeof GAMEC[k]),
       cv: GAMES.host.cv ? ['make', 'slide', 'hold', 'tap', 'dpad', 'joy', 'clamp'].map(k => typeof GAMES.host.cv[k]) : null, kit: Object.isFrozen(GAMES.kit)
     }));
-    const order = ['debts.js', 'games-core.js', 'games-duel-core.js', 'games-pairs-core.js', 'games-seeds-core.js', 'games-tower-core.js', 'games-waves-core.js', 'games-cross-core.js', 'games-rocks-core.js', 'games-tanks-core.js', 'games-bounce-core.js', 'games-channel-core.js', 'games-soccer-core.js', 'games.js', 'games-host.js', 'games-cv.js', 'games-duel.js', 'games-pairs.js', 'games-seeds.js', 'games-tower.js', 'games-waves.js', 'games-cross.js', 'games-rocks.js', 'games-tanks.js', 'games-bounce.js', 'games-channel.js', 'games-soccer.js'].map(f => w.scripts.indexOf(f));
+    const order = ['debts.js', 'games-core.js', 'games-duel-core.js', 'games-pairs-core.js', 'games-seeds-core.js', 'games-tower-core.js', 'games-waves-core.js', 'games-cross-core.js', 'games-rocks-core.js', 'games-tanks-core.js', 'games-bounce-core.js', 'games-channel-core.js', 'games-soccer-core.js', 'games-lanes-core.js', 'games-gaps-core.js', 'games-five-core.js', 'games-code-core.js', 'games-order-core.js', 'games.js', 'games-host.js', 'games-cv.js', 'games-duel.js', 'games-pairs.js', 'games-seeds.js', 'games-tower.js', 'games-waves.js', 'games-cross.js', 'games-rocks.js', 'games-tanks.js', 'games-bounce.js', 'games-channel.js', 'games-soccer.js', 'games-lanes.js', 'games-gaps.js', 'games-five.js', 'games-code.js', 'games-order.js'].map(f => w.scripts.indexOf(f));
     ok(order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), 'the scripts load in this order: the rule files, games.js, the host, games-cv.js, then the games (in the order of the tiles)', order);
     ok(w.links.indexOf('games-plain.css') === w.links.indexOf('games.css') + 1, 'games-plain.css is linked right after games.css', w.links);
     ok(w.inline === 1, 'the page still has exactly one inline script', w.inline);
-    ok(w.cores.every(t => t === 'object'), 'the rules of the eleven newer games are all there (GAMEC.*)', w.cores);
+    ok(w.cores.every(t => t === 'object'), 'the rules of the sixteen newer games are all there (GAMEC.*)', w.cores);
     ok(w.cv && w.cv.every(t => t === 'function') && w.kit, 'games-cv.js has make, slide, hold, tap, dpad, joy and clamp, and GAMES.kit is frozen', w);
     await A.ev(() => go('g-games')); await A.page.waitForTimeout(300);
     const t = await A.ev(() => [...document.querySelectorAll('#sg-games .gm-tile')].map(e => ({ id: e.dataset.gm, tag: e.tagName, name: e.querySelector('b').textContent, blurb: e.querySelector('small').textContent, best: e.querySelector('[data-gmb]').textContent, svg: !!e.querySelector('.gm-pv svg[aria-hidden="true"]'), go: !!e.querySelector('.gm-go'), h: e.getBoundingClientRect().height, text: e.textContent.replace(/\s+/g, ' ') })));
-    ok(t.map(x => x.id).join() === ALL.join() && t.map(x => x.name).join() === ALL.map(i => NAMES[i]).join(), 'thirteen tiles, in order: ' + ALL.map(i => NAMES[i]).join('، '), t.map(x => x.id));
+    ok(t.map(x => x.id).join() === ALL.join() && t.map(x => x.name).join() === ALL.map(i => NAMES[i]).join(), 'eighteen tiles, in order: ' + ALL.map(i => NAMES[i]).join('، '), t.map(x => x.id));
     ok(t.every(x => x.tag === 'BUTTON' && x.svg && x.go && x.h >= 72 && x.blurb.length > 25 && x.text.indexOf(x.name) >= 0 && /لم تُلعب بعد/.test(x.best)), 'every tile is a button of 72 px or more with its name, a picture, a description and «لم تُلعب بعد»', t.filter(x => !(x.tag === 'BUTTON' && x.svg && x.go && x.h >= 72 && x.blurb.length > 25)));
-    ok(new Set(t.map(x => x.name)).size === 13 && new Set(t.map(x => x.blurb)).size === 13 && t.every(x => !/[<>&"]/.test(x.name + x.blurb)), 'the names and the descriptions are all different and carry no markup characters');
+    ok(new Set(t.map(x => x.name)).size === 18 && new Set(t.map(x => x.blurb)).size === 18 && t.every(x => !/[<>&"]/.test(x.name + x.blurb)), 'the names and the descriptions are all different and carry no markup characters');
     ok(await A.ev(() => D.gm === undefined), 'nothing is saved before the first game is opened');
     ok(A.errs.length === 0, 'no errors, dialogs or network requests while loading', A.errs.slice(0, 3));
     await A.ctx.close();
@@ -183,7 +183,7 @@ const SKIP = (process.env.SKIP || '').split(',').filter(Boolean);
       // the page «ألعاب» itself
       await ev(() => go('g-games')); await page.waitForTimeout(300);
       const pg = await ev(() => { const ts = [...document.querySelectorAll('#sg-games .gm-tile')].map(e => { const b = e.getBoundingClientRect(); return [b.left, b.right, b.height]; }); return { docw: document.documentElement.scrollWidth, vw: innerWidth, ts }; });
-      group(tag + ' / the page «ألعاب»', [[pg.docw <= pg.vw, 'no sideways scrolling', [pg.docw, pg.vw]], [pg.ts.length === 13, 'thirteen tiles', pg.ts.length], [pg.ts.every(t => t[0] >= -0.5 && t[1] <= pg.vw + 0.5 && t[2] >= 72), 'every tile fits the width and is 72 px or more tall', pg.ts]]);
+      group(tag + ' / the page «ألعاب»', [[pg.docw <= pg.vw, 'no sideways scrolling', [pg.docw, pg.vw]], [pg.ts.length === 18, 'eighteen tiles', pg.ts.length], [pg.ts.every(t => t[0] >= -0.5 && t[1] <= pg.vw + 0.5 && t[2] >= 72), 'every tile fits the width and is 72 px or more tall', pg.ts]]);
       for (const id of IDS) {
         const old = OLD.includes(id), lab = tag + ' / ' + NAMES[id];
         await openByTile(A, id);
@@ -358,9 +358,9 @@ const SKIP = (process.env.SKIP || '').split(',').filter(Boolean);
       changed[id].again = again;
       await ev(() => GAMES.close());
     }
-    ok(IDS.filter(id => !OLD.includes(id)).every(id => changed[id].want.every(x => changed[id].pressed.indexOf(x) >= 0) && changed[id].saved && changed[id].again.join() === changed[id].pressed.join()), 'every choice that is pressed shows as pressed, is saved, and is still there when the game is opened again', changed);
+    ok(IDS.filter(id => !OLD.includes(id)).every(id => changed[id].want.every(x => changed[id].pressed.indexOf(x) >= 0) && (changed[id].want.length === 0 || changed[id].saved) && changed[id].again.join() === changed[id].pressed.join()), 'every choice that is pressed shows as pressed, is saved, and is still there when the game is opened again (a game with no choice, like «الشفرة», has nothing to save)', changed);
     const keys = await ev(() => Object.keys(D.gm.b));
-    ok(keys.length <= 64 && keys.every(k => /^[a-z][a-z0-9]{0,15}$/.test(k)) && await ev(() => Object.values(D.gm.b).every(v => Number.isInteger(v) && v >= 0 && v <= 999999)), 'the saved values stay inside the rules: at most 64 keys, plain names, whole numbers from 0 to 999999', keys);
+    ok(keys.length <= 96 && keys.every(k => /^[a-z][a-z0-9]{0,15}$/.test(k)) && await ev(() => Object.values(D.gm.b).every(v => Number.isInteger(v) && v >= 0 && v <= 999999)), 'the saved values stay inside the rules: at most 96 keys, plain names, whole numbers from 0 to 999999', keys);
     const db = await ev(() => { save(); return sessionStorage.getItem('__fakedb'); });
     const B = await mk({ db }); await B.boot();
     const rl = [];

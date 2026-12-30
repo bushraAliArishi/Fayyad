@@ -47,7 +47,7 @@
 
   /* ---------- what is kept: D.gm ---------- */
   var MAXV = 999999;
-  var BKEY = /^[a-z][a-z0-9]{0,15}$/, BMAX = 64;
+  var BKEY = /^[a-z][a-z0-9]{0,15}$/, BMAX = 96;
   function num(v) { v = Math.floor(Number(v)); return v > 0 ? Math.min(v, MAXV) : 0; }
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
   /* b: a fresh plain object holding only short lower-case keys with whole numbers; anything else (a list, text, a key such as __proto__) is dropped */
